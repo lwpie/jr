@@ -1,0 +1,13 @@
+{
+  "note": "PLACEHOLDER ASSUMPTION - NOT the official 2026-27 New Year's Eve plan. Only Yamanote Line (both directions), every 12 min, departures from Tokyo 25:00-28:30 (i.e. 01/01 01:00-04:30), running/dwell times copied from a real late-evening SaturdayHoliday local. Replace 'services' with the officially announced pattern when JR East publishes it, then re-run src/build_allnight.py.",
+  "calendar": "SaturdayHoliday",
+  "services": [
+    {"name": "山手線 外回り (placeholder)", "template": {"railway": "JR-East.Yamanote", "direction": "OuterLoop"},
+     "from": "東京", "to": "東京", "loop": true, "laps": 2,
+     "first_dep": "25:00", "last_dep": "28:30", "headway_min": 12},
+    {"name": "山手線 内回り (placeholder)", "template": {"railway": "JR-East.Yamanote", "direction": "InnerLoop"},
+     "from": "東京", "to": "東京", "loop": true, "laps": 2,
+     "first_dep": "25:00", "last_dep": "28:30", "headway_min": 12}
+  ],
+  "extra_allnight_stations": []
+}

@@ -1,0 +1,2129 @@
+[
+ {
+  "id": 1,
+  "line": "東海道本線",
+  "from": "東京",
+  "to": "熱海",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 1,
+  "rule_text": "東海道本線中東京・熱海間",
+  "common_name": "東海道線（列車線）・京浜東北線・山手線（東京–品川）・横須賀線（東京–品川、横浜–大船）",
+  "eigyo_km": 104.6,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1999-06-01"
+  ],
+  "added_detail": [
+   {
+    "from": "東京",
+    "to": "平塚",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "平塚",
+    "to": "熱海",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   }
+  ],
+  "junctions": [
+   "東京",
+   "品川",
+   "川崎",
+   "鶴見",
+   "東神奈川",
+   "横浜",
+   "大船",
+   "茅ケ崎",
+   "熱海"
+  ],
+  "note": "本线（大井町・川崎経由）。東海道本線（新幹線）東京–熱海 不属于区间（第156条第2号イ（注））。国府津 接 御殿場線（区间外），熱海 以西为 JR東海（区间外）。"
+ },
+ {
+  "id": 2,
+  "line": "東海道本線",
+  "from": "品川",
+  "to": "鶴見",
+  "via": "新川崎経由",
+  "kind": "幹線",
+  "added": "1985-04-20",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 2,
+  "rule_text": "品川・新川崎・鶴見・羽沢横浜国大間",
+  "common_name": "品鶴線（横須賀線・湘南新宿ライン・相鉄線直通）",
+  "eigyo_km": 17.8,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "品川",
+    "to": "鶴見",
+    "date": "1985-04-20",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "品川",
+   "武蔵小杉",
+   "鶴見"
+  ],
+  "note": "途中站：西大井・武蔵小杉・新川崎。鶴見 没有品鶴線站台，列车通过不停，但営業キロ上的分歧点是 鶴見。编入日期 1985-04-20 仅据二次资料（Wikipedia）。"
+ },
+ {
+  "id": 3,
+  "line": "東海道本線",
+  "from": "鶴見",
+  "to": "羽沢横浜国大",
+  "via": null,
+  "kind": "幹線",
+  "added": "2019-11-30",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 2,
+  "rule_text": "品川・新川崎・鶴見・羽沢横浜国大間",
+  "common_name": "相鉄・JR直通線（東海道貨物線）",
+  "eigyo_km": 8.8,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "鶴見",
+    "to": "羽沢横浜国大",
+    "date": "2019-11-30",
+    "original": false,
+    "evidence": "primary(rule text changed between 2019-11-14 and 2020-02-22 snapshots)+secondary(exact date)",
+    "source": "https://web.archive.org/web/20200222012928/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html"
+   }
+  ],
+  "junctions": [
+   "鶴見",
+   "羽沢横浜国大"
+  ],
+  "note": "JR 部分为尽头（羽沢横浜国大 以远为 相模鉄道）。列车在 武蔵小杉–羽沢横浜国大 间不停车，不停 鶴見（有第160条の2的区間外乗車特例）。"
+ },
+ {
+  "id": 4,
+  "line": "山手線",
+  "from": "品川",
+  "to": "田端",
+  "via": "新宿経由",
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 3,
+  "rule_text": "山手線",
+  "common_name": "山手線・埼京線・湘南新宿ライン（山手貨物線）",
+  "eigyo_km": 20.6,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "品川",
+    "to": "田端",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "品川",
+   "代々木",
+   "新宿",
+   "池袋",
+   "田端"
+  ],
+  "note": "線路名称上的 山手線 仅为 品川–新宿–田端。环状运行的 東京–品川 属 東海道本線，田端–東京 属 東北本線。代々木–新宿 与 中央本線 重复。"
+ },
+ {
+  "id": 5,
+  "line": "赤羽線",
+  "from": "池袋",
+  "to": "赤羽",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 4,
+  "rule_text": "赤羽線",
+  "common_name": "埼京線",
+  "eigyo_km": 5.5,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "池袋",
+    "to": "赤羽",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "池袋",
+   "赤羽"
+  ],
+  "note": null
+ },
+ {
+  "id": 6,
+  "line": "南武線",
+  "from": "川崎",
+  "to": "立川",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 5,
+  "rule_text": "南武線",
+  "common_name": "南武線",
+  "eigyo_km": 35.5,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "川崎",
+    "to": "立川",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "川崎",
+   "尻手",
+   "武蔵小杉",
+   "府中本町",
+   "立川"
+  ],
+  "note": "尻手–新鶴見信号場–鶴見 的货运支线（5.4km）没有旅客営業キロ，不作为独立经路。"
+ },
+ {
+  "id": 7,
+  "line": "南武線",
+  "from": "尻手",
+  "to": "浜川崎",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 5,
+  "rule_text": "南武線",
+  "common_name": "南武支線（浜川崎支線）",
+  "eigyo_km": 4.1,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "尻手",
+    "to": "浜川崎",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "尻手",
+   "浜川崎"
+  ],
+  "note": null
+ },
+ {
+  "id": 8,
+  "line": "鶴見線",
+  "from": "鶴見",
+  "to": "扇町",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 6,
+  "rule_text": "鶴見線",
+  "common_name": "鶴見線",
+  "eigyo_km": 7.0,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "鶴見",
+    "to": "扇町",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "鶴見",
+   "浅野",
+   "武蔵白石",
+   "浜川崎",
+   "扇町"
+  ],
+  "note": null
+ },
+ {
+  "id": 9,
+  "line": "鶴見線",
+  "from": "浅野",
+  "to": "海芝浦",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 6,
+  "rule_text": "鶴見線",
+  "common_name": "海芝浦支線",
+  "eigyo_km": 1.7,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "浅野",
+    "to": "海芝浦",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "浅野",
+   "海芝浦"
+  ],
+  "note": "尽头支线。"
+ },
+ {
+  "id": 10,
+  "line": "鶴見線",
+  "from": "武蔵白石",
+  "to": "大川",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 6,
+  "rule_text": "鶴見線",
+  "common_name": "大川支線",
+  "eigyo_km": 1.0,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "武蔵白石",
+    "to": "大川",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "武蔵白石",
+   "大川"
+  ],
+  "note": "尽头支线。列车实际从 安善 分歧、不停 武蔵白石（営業キロ上的分歧站是 武蔵白石；第160条の2有 武蔵白石・安善間 的区間外乗車特例）。"
+ },
+ {
+  "id": 11,
+  "line": "武蔵野線",
+  "from": "府中本町",
+  "to": "西船橋",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 7,
+  "rule_text": "武蔵野線",
+  "common_name": "武蔵野線",
+  "eigyo_km": 71.8,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1978-10-02"
+  ],
+  "added_detail": [
+   {
+    "from": "府中本町",
+    "to": "新松戸",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "新松戸",
+    "to": "西船橋",
+    "date": "1978-10-02",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "府中本町",
+   "西国分寺",
+   "武蔵浦和",
+   "南浦和",
+   "新松戸",
+   "西船橋"
+  ],
+  "note": "鶴見–府中本町（武蔵野南線・货运）没有旅客営業キロ。联络支线不作为独立的旅客运价经路：大宮支線（西浦和–与野）「旅客運賃・料金は原則として南浦和駅経由で計算」、国立支線（新小平–国立）「西国分寺駅経由扱い」、北小金/馬橋支線「新松戸駅経由扱い」（均据二次资料 Wikipedia「武蔵野線」）。"
+ },
+ {
+  "id": 12,
+  "line": "横浜線",
+  "from": "東神奈川",
+  "to": "八王子",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 8,
+  "rule_text": "横浜線",
+  "common_name": "横浜線",
+  "eigyo_km": 42.6,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "東神奈川",
+    "to": "八王子",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "東神奈川",
+   "橋本",
+   "八王子"
+  ],
+  "note": "新横浜 接 東海道新幹線（区间外）。"
+ },
+ {
+  "id": 13,
+  "line": "根岸線",
+  "from": "横浜",
+  "to": "大船",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 9,
+  "rule_text": "根岸線",
+  "common_name": "根岸線（京浜東北線）",
+  "eigyo_km": 22.1,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "横浜",
+    "to": "大船",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "横浜",
+   "大船"
+  ],
+  "note": null
+ },
+ {
+  "id": 14,
+  "line": "横須賀線",
+  "from": "大船",
+  "to": "久里浜",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 10,
+  "rule_text": "横須賀線",
+  "common_name": "横須賀線",
+  "eigyo_km": 23.9,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "大船",
+    "to": "久里浜",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "大船",
+   "久里浜"
+  ],
+  "note": "尽头线。"
+ },
+ {
+  "id": 15,
+  "line": "相模線",
+  "from": "茅ケ崎",
+  "to": "橋本",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 11,
+  "rule_text": "相模線",
+  "common_name": "相模線",
+  "eigyo_km": 33.3,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "茅ケ崎",
+    "to": "橋本",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "茅ケ崎",
+   "橋本"
+  ],
+  "note": "1973年当初还包含 寒川–西寒川 支线（1984-04-01 废止）。"
+ },
+ {
+  "id": 16,
+  "line": "伊東線",
+  "from": "熱海",
+  "to": "伊東",
+  "via": null,
+  "kind": "幹線",
+  "added": "2004-10-16",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 12,
+  "rule_text": "伊東線",
+  "common_name": "伊東線",
+  "eigyo_km": 16.9,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "熱海",
+    "to": "伊東",
+    "date": "2004-10-16",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2004_1/20040807.pdf"
+   }
+  ],
+  "junctions": [
+   "熱海",
+   "伊東"
+  ],
+  "note": "JR 部分为尽头（伊東 以远为 伊豆急行）。"
+ },
+ {
+  "id": 17,
+  "line": "中央本線",
+  "from": "神田",
+  "to": "代々木",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 13,
+  "rule_text": "中央本線中東京・塩尻間",
+  "common_name": "中央線快速・中央総武緩行線",
+  "eigyo_km": 8.3,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "神田",
+    "to": "代々木",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "神田",
+   "御茶ノ水",
+   "代々木"
+  ],
+  "note": "规则写作「東京・塩尻間」，其中 東京–神田（1.3km）与 東北本線、代々木–新宿（0.7km）与 山手線 重复；線路名称上的 中央本線 是 神田–代々木 与 新宿–塩尻。重复区间不另立条目。"
+ },
+ {
+  "id": 18,
+  "line": "中央本線",
+  "from": "新宿",
+  "to": "岡谷",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 13,
+  "rule_text": "中央本線中東京・塩尻間",
+  "common_name": "中央線快速・中央本線（中央東線）",
+  "eigyo_km": 200.1,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "2004-10-16",
+   "2014-04-01"
+  ],
+  "added_detail": [
+   {
+    "from": "新宿",
+    "to": "大月",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "大月",
+    "to": "韮崎",
+    "date": "2004-10-16",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2004_1/20040807.pdf"
+   },
+   {
+    "from": "韮崎",
+    "to": "岡谷",
+    "date": "2014-04-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2013/20131114.pdf"
+   }
+  ],
+  "junctions": [
+   "新宿",
+   "西国分寺",
+   "立川",
+   "八王子",
+   "小淵沢",
+   "岡谷"
+  ],
+  "note": "甲府 接 身延線（JR東海・区间外）。"
+ },
+ {
+  "id": 19,
+  "line": "中央本線",
+  "from": "岡谷",
+  "to": "塩尻",
+  "via": "みどり湖経由",
+  "kind": "幹線",
+  "added": "2014-04-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 13,
+  "rule_text": "中央本線中東京・塩尻間",
+  "common_name": "中央本線（塩嶺トンネル経由の本線）",
+  "eigyo_km": 11.7,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "岡谷",
+    "to": "塩尻",
+    "date": "2014-04-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2013/20131114.pdf"
+   }
+  ],
+  "junctions": [
+   "岡谷",
+   "塩尻"
+  ],
+  "note": "塩尻 以西的 中央本線（JR東海）在区间外。"
+ },
+ {
+  "id": 20,
+  "line": "中央本線",
+  "from": "岡谷",
+  "to": "塩尻",
+  "via": "辰野経由",
+  "kind": "幹線",
+  "added": "2014-04-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 14,
+  "rule_text": "岡谷・辰野・塩尻間",
+  "common_name": "辰野支線",
+  "eigyo_km": 27.7,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "岡谷",
+    "to": "塩尻",
+    "date": "2014-04-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2013/20131114.pdf"
+   }
+  ],
+  "junctions": [
+   "岡谷",
+   "塩尻"
+  ],
+  "note": "途中 辰野 接 飯田線（JR東海・区间外）。"
+ },
+ {
+  "id": 21,
+  "line": "青梅線",
+  "from": "立川",
+  "to": "奥多摩",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 15,
+  "rule_text": "青梅線",
+  "common_name": "青梅線",
+  "eigyo_km": 37.2,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "立川",
+    "to": "奥多摩",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "立川",
+   "拝島",
+   "奥多摩"
+  ],
+  "note": "拝島 以远为尽头。"
+ },
+ {
+  "id": 22,
+  "line": "五日市線",
+  "from": "拝島",
+  "to": "武蔵五日市",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 16,
+  "rule_text": "五日市線",
+  "common_name": "五日市線",
+  "eigyo_km": 11.1,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "拝島",
+    "to": "武蔵五日市",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "拝島",
+   "武蔵五日市"
+  ],
+  "note": "尽头线。"
+ },
+ {
+  "id": 23,
+  "line": "八高線",
+  "from": "八王子",
+  "to": "倉賀野",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 17,
+  "rule_text": "八高線",
+  "common_name": "八高線",
+  "eigyo_km": 92.0,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1999-06-01"
+  ],
+  "added_detail": [
+   {
+    "from": "八王子",
+    "to": "高麗川",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "高麗川",
+    "to": "倉賀野",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   }
+  ],
+  "junctions": [
+   "八王子",
+   "拝島",
+   "高麗川",
+   "倉賀野"
+  ],
+  "note": null
+ },
+ {
+  "id": 24,
+  "line": "小海線",
+  "from": "小淵沢",
+  "to": "野辺山",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2014-04-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 18,
+  "rule_text": "小海線中小淵沢・野辺山間",
+  "common_name": "小海線",
+  "eigyo_km": 23.4,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "小淵沢",
+    "to": "野辺山",
+    "date": "2014-04-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2013/20131114.pdf"
+   }
+  ],
+  "junctions": [
+   "小淵沢",
+   "野辺山"
+  ],
+  "note": "野辺山 以远（信濃川上 方面）在区间外；区间内部分为尽头。"
+ },
+ {
+  "id": 25,
+  "line": "篠ノ井線",
+  "from": "塩尻",
+  "to": "篠ノ井",
+  "via": null,
+  "kind": "幹線",
+  "added": "2014-04-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 19,
+  "rule_text": "篠ノ井線",
+  "common_name": "篠ノ井線",
+  "eigyo_km": 66.7,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "2025-03-15"
+  ],
+  "added_detail": [
+   {
+    "from": "塩尻",
+    "to": "松本",
+    "date": "2014-04-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2013/20131114.pdf"
+   },
+   {
+    "from": "松本",
+    "to": "篠ノ井",
+    "date": "2025-03-15",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2024/nagano/20241213_na03.pdf"
+   }
+  ],
+  "junctions": [
+   "塩尻",
+   "松本",
+   "篠ノ井"
+  ],
+  "note": "2026-03-14 改正时条文表记由「篠ノ井線中塩尻・篠ノ井間」改为「篠ノ井線」（全线），范围不变。"
+ },
+ {
+  "id": 26,
+  "line": "大糸線",
+  "from": "松本",
+  "to": "白馬",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2025-03-15",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 20,
+  "rule_text": "大糸線中松本・白馬間",
+  "common_name": "大糸線",
+  "eigyo_km": 59.7,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "2026-03-14"
+  ],
+  "added_detail": [
+   {
+    "from": "松本",
+    "to": "穂高",
+    "date": "2025-03-15",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2024/nagano/20241213_na03.pdf"
+   },
+   {
+    "from": "穂高",
+    "to": "白馬",
+    "date": "2026-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2025/nagano/20251212_na02.pdf"
+   }
+  ],
+  "junctions": [
+   "松本",
+   "白馬"
+  ],
+  "note": "白馬 以远（信濃森上・南小谷 方面）在区间外；区间内部分为尽头。"
+ },
+ {
+  "id": 27,
+  "line": "東北本線",
+  "from": "東京",
+  "to": "黒磯",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 21,
+  "rule_text": "東北本線中東京・黒磯間（第16条の2の規定にかかわらず、東北本線（新幹線）東京・那須塩原間を除く。）",
+  "common_name": "宇都宮線・京浜東北線・山手線（東京–田端）・上野東京ライン",
+  "eigyo_km": 163.3,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1999-06-01",
+   "2004-10-16"
+  ],
+  "added_detail": [
+   {
+    "from": "東京",
+    "to": "小山",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "小山",
+    "to": "宇都宮",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   },
+   {
+    "from": "宇都宮",
+    "to": "黒磯",
+    "date": "2004-10-16",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2004_1/20040807.pdf"
+   }
+  ],
+  "junctions": [
+   "東京",
+   "神田",
+   "秋葉原",
+   "日暮里",
+   "田端",
+   "赤羽",
+   "南浦和",
+   "大宮",
+   "小山",
+   "宇都宮",
+   "宝積寺",
+   "黒磯"
+  ],
+  "note": "本线（王子・川口・浦和経由）。黒磯 以远（高久 方面）在区间外。東北新幹線 在区间外。"
+ },
+ {
+  "id": 28,
+  "line": "東北本線",
+  "from": "日暮里",
+  "to": "赤羽",
+  "via": "尾久経由",
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 22,
+  "rule_text": "日暮里・尾久・赤羽間",
+  "common_name": "宇都宮線・高崎線列車線（尾久支線）",
+  "eigyo_km": 7.6,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "日暮里",
+    "to": "赤羽",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "日暮里",
+   "赤羽"
+  ],
+  "note": "列车不停 日暮里（无站台）；第160条の2有 日暮里・上野間 等区間外乗車特例。"
+ },
+ {
+  "id": 29,
+  "line": "東北本線",
+  "from": "赤羽",
+  "to": "大宮",
+  "via": "武蔵浦和経由",
+  "kind": "幹線",
+  "added": "1985-09-30",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 23,
+  "rule_text": "赤羽・武蔵浦和・大宮間",
+  "common_name": "埼京線",
+  "eigyo_km": 18.0,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "赤羽",
+    "to": "大宮",
+    "date": "1985-09-30",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "赤羽",
+   "武蔵浦和",
+   "大宮"
+  ],
+  "note": null
+ },
+ {
+  "id": 30,
+  "line": "常磐線",
+  "from": "日暮里",
+  "to": "浪江",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 24,
+  "rule_text": "常磐線中日暮里・浪江間",
+  "common_name": "常磐線（快速・各駅停車）",
+  "eigyo_km": 268.6,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1999-06-01",
+   "2004-10-16",
+   "2008-03-15",
+   "2009-03-14",
+   "2020-03-14"
+  ],
+  "added_detail": [
+   {
+    "from": "日暮里",
+    "to": "土浦",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "土浦",
+    "to": "勝田",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   },
+   {
+    "from": "勝田",
+    "to": "日立",
+    "date": "2004-10-16",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2004_1/20040807.pdf"
+   },
+   {
+    "from": "日立",
+    "to": "高萩",
+    "date": "2008-03-15",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2007_2/20071214.pdf"
+   },
+   {
+    "from": "高萩",
+    "to": "いわき",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   },
+   {
+    "from": "いわき",
+    "to": "浪江",
+    "date": "2020-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2019/20191029_ho04.pdf"
+   }
+  ],
+  "junctions": [
+   "日暮里",
+   "新松戸",
+   "我孫子",
+   "友部",
+   "水戸",
+   "浪江"
+  ],
+  "note": "いわき 接 磐越東線（区间外）。浪江 以远（桃内 方面）在区间外。仙台近郊区間 自 小高 以北，中间隔着 桃内，两区间不相连。"
+ },
+ {
+  "id": 31,
+  "line": "川越線",
+  "from": "大宮",
+  "to": "高麗川",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 25,
+  "rule_text": "川越線",
+  "common_name": "川越線・埼京線",
+  "eigyo_km": 30.6,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "大宮",
+    "to": "高麗川",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "大宮",
+   "高麗川"
+  ],
+  "note": null
+ },
+ {
+  "id": 32,
+  "line": "高崎線",
+  "from": "大宮",
+  "to": "高崎",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 26,
+  "rule_text": "高崎線（第16条の2の規定にかかわらず、高崎線（新幹線）大宮・高崎間を除く。）",
+  "common_name": "高崎線",
+  "eigyo_km": 74.7,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1999-06-01"
+  ],
+  "added_detail": [
+   {
+    "from": "大宮",
+    "to": "熊谷",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "熊谷",
+    "to": "高崎",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   }
+  ],
+  "junctions": [
+   "大宮",
+   "倉賀野",
+   "高崎"
+  ],
+  "note": "上越新幹線（大宮–高崎，含 本庄早稲田）在区间外。"
+ },
+ {
+  "id": 33,
+  "line": "上越線",
+  "from": "高崎",
+  "to": "水上",
+  "via": null,
+  "kind": "幹線",
+  "added": "1999-06-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 27,
+  "rule_text": "上越線中高崎・水上間",
+  "common_name": "上越線",
+  "eigyo_km": 59.1,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "2004-10-16",
+   "2009-03-14"
+  ],
+  "added_detail": [
+   {
+    "from": "高崎",
+    "to": "新前橋",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   },
+   {
+    "from": "新前橋",
+    "to": "渋川",
+    "date": "2004-10-16",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2004_1/20040807.pdf"
+   },
+   {
+    "from": "渋川",
+    "to": "水上",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "高崎",
+   "新前橋",
+   "渋川",
+   "水上"
+  ],
+  "note": "水上 以远（湯檜曽 方面）在区间外。"
+ },
+ {
+  "id": 34,
+  "line": "吾妻線",
+  "from": "渋川",
+  "to": "大前",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2014-10-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 28,
+  "rule_text": "吾妻線",
+  "common_name": "吾妻線",
+  "eigyo_km": 55.3,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "渋川",
+    "to": "大前",
+    "date": "2014-10-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2014/20140513.pdf"
+   }
+  ],
+  "junctions": [
+   "渋川",
+   "大前"
+  ],
+  "note": "尽头线。"
+ },
+ {
+  "id": 35,
+  "line": "両毛線",
+  "from": "小山",
+  "to": "新前橋",
+  "via": null,
+  "kind": "幹線",
+  "added": "1999-06-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 29,
+  "rule_text": "両毛線",
+  "common_name": "両毛線",
+  "eigyo_km": 84.4,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "小山",
+    "to": "新前橋",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   }
+  ],
+  "junctions": [
+   "小山",
+   "新前橋"
+  ],
+  "note": null
+ },
+ {
+  "id": 36,
+  "line": "水戸線",
+  "from": "小山",
+  "to": "友部",
+  "via": null,
+  "kind": "幹線",
+  "added": "1999-06-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 30,
+  "rule_text": "水戸線",
+  "common_name": "水戸線",
+  "eigyo_km": 50.2,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "小山",
+    "to": "友部",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   }
+  ],
+  "junctions": [
+   "小山",
+   "友部"
+  ],
+  "note": null
+ },
+ {
+  "id": 37,
+  "line": "日光線",
+  "from": "宇都宮",
+  "to": "日光",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2008-03-15",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 31,
+  "rule_text": "日光線",
+  "common_name": "日光線",
+  "eigyo_km": 40.5,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "宇都宮",
+    "to": "日光",
+    "date": "2008-03-15",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2007_2/20071214.pdf"
+   }
+  ],
+  "junctions": [
+   "宇都宮",
+   "日光"
+  ],
+  "note": "尽头线。"
+ },
+ {
+  "id": 38,
+  "line": "烏山線",
+  "from": "宝積寺",
+  "to": "烏山",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2009-03-14",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 32,
+  "rule_text": "烏山線",
+  "common_name": "烏山線",
+  "eigyo_km": 20.4,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "宝積寺",
+    "to": "烏山",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "宝積寺",
+   "烏山"
+  ],
+  "note": "尽头线。"
+ },
+ {
+  "id": 39,
+  "line": "水郡線",
+  "from": "水戸",
+  "to": "常陸大子",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2014-04-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 33,
+  "rule_text": "水郡線中水戸・常陸大子間",
+  "common_name": "水郡線",
+  "eigyo_km": 55.6,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "水戸",
+    "to": "常陸大子",
+    "date": "2014-04-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2013/20131114.pdf"
+   }
+  ],
+  "junctions": [
+   "水戸",
+   "上菅谷",
+   "常陸大子"
+  ],
+  "note": "常陸大子 以远（下野宮 方面）在区间外；区间内部分为尽头。"
+ },
+ {
+  "id": 40,
+  "line": "水郡線",
+  "from": "上菅谷",
+  "to": "常陸太田",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2014-04-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 34,
+  "rule_text": "上菅谷・常陸太田間",
+  "common_name": "水郡線（常陸太田支線）",
+  "eigyo_km": 9.5,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "上菅谷",
+    "to": "常陸太田",
+    "date": "2014-04-01",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2013/20131114.pdf"
+   }
+  ],
+  "junctions": [
+   "上菅谷",
+   "常陸太田"
+  ],
+  "note": "尽头线。"
+ },
+ {
+  "id": 41,
+  "line": "信越本線",
+  "from": "高崎",
+  "to": "横川",
+  "via": null,
+  "kind": "幹線",
+  "added": "2009-03-14",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 35,
+  "rule_text": "信越本線中高崎・横川間",
+  "common_name": "信越本線",
+  "eigyo_km": 29.7,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "高崎",
+    "to": "横川",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "高崎",
+   "横川"
+  ],
+  "note": "尽头线（横川–軽井沢 已于1997年废止）。"
+ },
+ {
+  "id": 42,
+  "line": "信越本線",
+  "from": "篠ノ井",
+  "to": "長野",
+  "via": null,
+  "kind": "幹線",
+  "added": "2025-03-15",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 36,
+  "rule_text": "篠ノ井・長野間",
+  "common_name": "信越本線（篠ノ井線・しなの鉄道直通列車）",
+  "eigyo_km": 9.3,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "篠ノ井",
+    "to": "長野",
+    "date": "2025-03-15",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2024/nagano/20241213_na03.pdf"
+   }
+  ],
+  "junctions": [
+   "篠ノ井",
+   "長野"
+  ],
+  "note": "作为区间内 JR 线为尽头。長野 站的 北陸新幹線・しなの鉄道北しなの線 在区间外。"
+ },
+ {
+  "id": 43,
+  "line": "総武本線",
+  "from": "東京",
+  "to": "銚子",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 37,
+  "rule_text": "総武本線",
+  "common_name": "総武快速線・総武本線",
+  "eigyo_km": 120.5,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "2009-03-14"
+  ],
+  "added_detail": [
+   {
+    "from": "東京",
+    "to": "成東",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "成東",
+    "to": "銚子",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "東京",
+   "錦糸町",
+   "西船橋",
+   "千葉",
+   "佐倉",
+   "成東",
+   "松岸",
+   "銚子"
+  ],
+  "note": "松岸–銚子 为尽头。小岩–金町・小岩–越中島貨物 的货运支线没有旅客営業キロ。"
+ },
+ {
+  "id": 44,
+  "line": "総武本線",
+  "from": "錦糸町",
+  "to": "御茶ノ水",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 37,
+  "rule_text": "総武本線",
+  "common_name": "中央・総武緩行線",
+  "eigyo_km": 4.3,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "錦糸町",
+    "to": "御茶ノ水",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "錦糸町",
+   "秋葉原",
+   "御茶ノ水"
+  ],
+  "note": null
+ },
+ {
+  "id": 45,
+  "line": "京葉線",
+  "from": "東京",
+  "to": "蘇我",
+  "via": null,
+  "kind": "幹線",
+  "added": "1986-03-03",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 38,
+  "rule_text": "京葉線",
+  "common_name": "京葉線",
+  "eigyo_km": 43.0,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1988-12-01",
+   "1990-03-10"
+  ],
+  "added_detail": [
+   {
+    "from": "東京",
+    "to": "新木場",
+    "date": "1990-03-10",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "新木場",
+    "to": "南船橋",
+    "date": "1988-12-01",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "南船橋",
+    "to": "千葉みなと",
+    "date": "1986-03-03",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "千葉みなと",
+    "to": "蘇我",
+    "date": "1988-12-01",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "東京",
+   "市川塩浜",
+   "南船橋",
+   "蘇我"
+  ],
+  "note": null
+ },
+ {
+  "id": 46,
+  "line": "京葉線",
+  "from": "市川塩浜",
+  "to": "西船橋",
+  "via": null,
+  "kind": "幹線",
+  "added": "1988-12-01",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 38,
+  "rule_text": "京葉線",
+  "common_name": "京葉線（高谷支線）・武蔵野線直通",
+  "eigyo_km": 5.9,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "市川塩浜",
+    "to": "西船橋",
+    "date": "1988-12-01",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "市川塩浜",
+   "西船橋"
+  ],
+  "note": null
+ },
+ {
+  "id": 47,
+  "line": "京葉線",
+  "from": "西船橋",
+  "to": "南船橋",
+  "via": null,
+  "kind": "幹線",
+  "added": "1986-03-03",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 38,
+  "rule_text": "京葉線",
+  "common_name": "京葉線（二俣支線）・武蔵野線直通",
+  "eigyo_km": 5.4,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "西船橋",
+    "to": "南船橋",
+    "date": "1986-03-03",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "西船橋",
+   "南船橋"
+  ],
+  "note": null
+ },
+ {
+  "id": 48,
+  "line": "外房線",
+  "from": "千葉",
+  "to": "安房鴨川",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 39,
+  "rule_text": "外房線",
+  "common_name": "外房線",
+  "eigyo_km": 93.3,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "2004-10-16",
+   "2009-03-14"
+  ],
+  "added_detail": [
+   {
+    "from": "千葉",
+    "to": "茂原",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "茂原",
+    "to": "大原",
+    "date": "2004-10-16",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2004_1/20040807.pdf"
+   },
+   {
+    "from": "大原",
+    "to": "安房鴨川",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "千葉",
+   "蘇我",
+   "大網",
+   "安房鴨川"
+  ],
+  "note": null
+ },
+ {
+  "id": 49,
+  "line": "内房線",
+  "from": "蘇我",
+  "to": "安房鴨川",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 40,
+  "rule_text": "内房線",
+  "common_name": "内房線",
+  "eigyo_km": 119.4,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "1999-06-01",
+   "2009-03-14"
+  ],
+  "added_detail": [
+   {
+    "from": "蘇我",
+    "to": "木更津",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "木更津",
+    "to": "君津",
+    "date": "1999-06-01",
+    "original": false,
+    "evidence": "primary(date)+secondary(section list)",
+    "source": "https://www.jreast.co.jp/press/1998_2/19990105/"
+   },
+   {
+    "from": "君津",
+    "to": "安房鴨川",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "蘇我",
+   "木更津",
+   "安房鴨川"
+  ],
+  "note": null
+ },
+ {
+  "id": 50,
+  "line": "成田線",
+  "from": "佐倉",
+  "to": "松岸",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 41,
+  "rule_text": "成田線",
+  "common_name": "成田線（本線）",
+  "eigyo_km": 75.4,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [
+   "2009-03-14"
+  ],
+  "added_detail": [
+   {
+    "from": "佐倉",
+    "to": "成田",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   },
+   {
+    "from": "成田",
+    "to": "松岸",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "佐倉",
+   "成田",
+   "香取",
+   "松岸"
+  ],
+  "note": null
+ },
+ {
+  "id": 51,
+  "line": "成田線",
+  "from": "我孫子",
+  "to": "成田",
+  "via": null,
+  "kind": "幹線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 41,
+  "rule_text": "成田線",
+  "common_name": "成田線（我孫子支線）",
+  "eigyo_km": 32.9,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "我孫子",
+    "to": "成田",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "我孫子",
+   "成田"
+  ],
+  "note": null
+ },
+ {
+  "id": 52,
+  "line": "成田線",
+  "from": "成田",
+  "to": "成田空港",
+  "via": null,
+  "kind": "幹線",
+  "added": "1991-03-19",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 41,
+  "rule_text": "成田線",
+  "common_name": "成田線（空港支線）",
+  "eigyo_km": 10.8,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "成田",
+    "to": "成田空港",
+    "date": "1991-03-19",
+    "original": false,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "成田",
+   "成田空港"
+  ],
+  "note": "尽头线。"
+ },
+ {
+  "id": 53,
+  "line": "鹿島線",
+  "from": "香取",
+  "to": "鹿島サッカースタジアム",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2009-03-14",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 42,
+  "rule_text": "鹿島線",
+  "common_name": "鹿島線",
+  "eigyo_km": 17.4,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "香取",
+    "to": "鹿島サッカースタジアム",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "香取",
+   "鹿島サッカースタジアム"
+  ],
+  "note": "JR 部分为尽头（以远为 鹿島臨海鉄道）。鹿島サッカースタジアム 是臨時駅。"
+ },
+ {
+  "id": 54,
+  "line": "久留里線",
+  "from": "木更津",
+  "to": "上総亀山",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "2009-03-14",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 43,
+  "rule_text": "久留里線",
+  "common_name": "久留里線",
+  "eigyo_km": 32.2,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "木更津",
+    "to": "上総亀山",
+    "date": "2009-03-14",
+    "original": false,
+    "evidence": "primary",
+    "source": "https://www.jreast.co.jp/press/2008/20081218.pdf"
+   }
+  ],
+  "junctions": [
+   "木更津",
+   "上総亀山"
+  ],
+  "note": "尽头线。久留里–上総亀山（9.6km）自 2026-09-21 起停运、バス代行，JR東日本 于 2026-10-23 宣布放弃铁路修复，预定 2027-04-01 废止。2026年12月时规则上仍是全线在区间内。"
+ },
+ {
+  "id": 55,
+  "line": "東金線",
+  "from": "大網",
+  "to": "成東",
+  "via": null,
+  "kind": "地方交通線",
+  "added": "original",
+  "source": "https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_snapshot": "https://web.archive.org/web/20260512061412/https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/02.html",
+  "source_mirror": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044987.pdf",
+  "rule_item": 44,
+  "rule_text": "東金線",
+  "common_name": "東金線",
+  "eigyo_km": 13.8,
+  "kind_source": "https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000045167.pdf",
+  "extended": [],
+  "added_detail": [
+   {
+    "from": "大網",
+    "to": "成東",
+    "date": "1973-04-01",
+    "original": true,
+    "evidence": "secondary",
+    "source": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+   }
+  ],
+  "junctions": [
+   "大網",
+   "成東"
+  ],
+  "note": null
+ }
+]

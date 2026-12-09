@@ -1,0 +1,1187 @@
+{
+ "version": "2026-12-08-v3",
+ "note": "折り返し乗車の特例 (区間外乗車) usable while riding under 旅客営業規則 第157条第2項 (大回り乗車) inside the 東京近郊区間. Station names are the node names of data/parquet/tokyo_segments.parquet. Each instance is matched against the route in BOTH riding directions. pattern = consecutive route stations; '^' / '$' = that end of the pattern must be a terminus of the route (first or last station). Reading used for 大回り: the route must CONTAIN the stretch named by the article; a side written with 以遠 may extend arbitrarily, a side written as a bare station name must be the terminus of the route (this is why 尾久 and, in 第7号, 新川崎/西大井 need anchors). junction = the 左方の駅 of the section (it is ON the route; leaving the gates is only normal there when it is the destination, otherwise leaving ends the trip, 第157条第3項); section = junction followed by the off-route stations in order. kind 'any' = no condition on trains; kind 'pass' = 第160条の4: at least one of the two trains (the one that carries the rider over the junction into the section, the one that carries the rider out of the section over the junction) runs through the junction without stopping; both stopping is not allowed. grade 'a' = covered by the wording of the article; 'grey' = outside the wording, the community wiki reports an oral JR East answer that it may be ridden (尾久問題). turn_at: 'end' = the needed train only calls at the far end of the section; 'any' = any station of the section (timetable fact used by the route optimiser only).",
+ "sources": {
+  "text": "JR東日本 旅客営業規則 第2編 第4章 第2節（乗車券の効力） 第160条の2・第160条の4・第160条の6: https://www.jreast.co.jp/ryokaku/02_hen/04_syo/02_setsu/12.html (Internet Archive snapshot 20261115203318); see research/turnback_text.md",
+  "community": "https://wikiwiki.jp/omawari/折り返し乗車の特例 , https://wikiwiki.jp/omawari/尾久問題 ; see research/turnback_community.md, research/turnback_practice.md, research/turnback_crosscheck.md"
+ },
+ "rules": [
+  {
+   "id": "160-2-1",
+   "article": "第160条の2 第1号",
+   "kind": "any",
+   "grade": "a",
+   "text": "西日暮里以遠（田端方面）の各駅と三河島以遠（南千住方面）の各駅との相互間 → 日暮里・東京間（定期乗車券にあっては、特別車両定期乗車券を除くものとし、日暮里・上野間に限る。）",
+   "instances": [
+    {
+     "iid": "160-2-1",
+     "pattern": [
+      "西日暮里",
+      "日暮里",
+      "三河島"
+     ],
+     "junction": "日暮里",
+     "section": [
+      "日暮里",
+      "鶯谷",
+      "上野",
+      "御徒町",
+      "秋葉原",
+      "神田",
+      "東京"
+     ],
+     "turn_at": "any"
+    }
+   ]
+  },
+  {
+   "id": "160-2-2",
+   "article": "第160条の2 第2号",
+   "kind": "any",
+   "grade": "a",
+   "text": "日暮里、鶯谷又は西日暮里以遠（田端方面）若しくは三河島以遠（南千住方面）の各駅と、尾久駅との相互間（特別車両定期乗車券を使用する旅客を除く｡） → 日暮里・上野間及び鶯谷・上野間",
+   "instances": [
+    {
+     "iid": "160-2-2a",
+     "pattern": [
+      "^",
+      "尾久",
+      "日暮里",
+      "西日暮里"
+     ],
+     "junction": "日暮里",
+     "section": [
+      "日暮里",
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-2b",
+     "pattern": [
+      "^",
+      "尾久",
+      "日暮里",
+      "三河島"
+     ],
+     "junction": "日暮里",
+     "section": [
+      "日暮里",
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-2c",
+     "pattern": [
+      "^",
+      "尾久",
+      "日暮里",
+      "$"
+     ],
+     "junction": "日暮里",
+     "section": [
+      "日暮里",
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-2d",
+     "pattern": [
+      "^",
+      "尾久",
+      "日暮里",
+      "鶯谷",
+      "$"
+     ],
+     "junction": "鶯谷",
+     "section": [
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "oku-grey",
+   "article": "（尾久問題）第160条の2 第1号・第2号の文言外",
+   "kind": "any",
+   "grade": "grey",
+   "text": "経路が 尾久 を通り抜けて 赤羽 方面へ続く場合（赤羽以遠（尾久経由）⇔ 西日暮里以遠／三河島以遠）に 日暮里・上野間 を折り返す。条文は『尾久駅』発着のみ。",
+   "instances": [
+    {
+     "iid": "oku-grey-w",
+     "pattern": [
+      "赤羽",
+      "尾久",
+      "日暮里",
+      "西日暮里"
+     ],
+     "junction": "日暮里",
+     "section": [
+      "日暮里",
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "oku-grey-m",
+     "pattern": [
+      "赤羽",
+      "尾久",
+      "日暮里",
+      "三河島"
+     ],
+     "junction": "日暮里",
+     "section": [
+      "日暮里",
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "oku-grey-e",
+     "pattern": [
+      "赤羽",
+      "尾久",
+      "日暮里",
+      "$"
+     ],
+     "junction": "日暮里",
+     "section": [
+      "日暮里",
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "oku-grey-u",
+     "pattern": [
+      "赤羽",
+      "尾久",
+      "日暮里",
+      "鶯谷",
+      "$"
+     ],
+     "junction": "鶯谷",
+     "section": [
+      "鶯谷",
+      "上野"
+     ],
+     "turn_at": "end"
+    }
+   ],
+   "comment": "-m can also be argued from 第69条第1項第2号 (日暮里以遠 ⇔ 赤羽以遠: 王子経由 / 尾久経由) together with 第1号; -w rests only on the sub-path reading of 第2号 and is weaker. ja.wikipedia reads 第1号 as including trains via 尾久 (which would allow 日暮里・東京間); the conservative section 日暮里・上野 is used here."
+  },
+  {
+   "id": "160-2-3",
+   "article": "第160条の2 第3号",
+   "kind": "any",
+   "grade": "a",
+   "text": "西大井以遠（武蔵小杉方面）の各駅と品川以遠（高輪ゲートウェイ方面）の各駅との相互間 → 品川・大崎間",
+   "instances": [
+    {
+     "iid": "160-2-3",
+     "pattern": [
+      "西大井",
+      "品川",
+      "高輪ゲートウェイ"
+     ],
+     "junction": "品川",
+     "section": [
+      "品川",
+      "大崎"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-3e",
+     "pattern": [
+      "西大井",
+      "品川",
+      "$"
+     ],
+     "junction": "品川",
+     "section": [
+      "品川",
+      "大崎"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-2-4",
+   "article": "第160条の2 第4号",
+   "kind": "any",
+   "grade": "a",
+   "text": "横浜以遠（保土ケ谷又は桜木町方面）の各駅と羽沢横浜国大駅との各駅相互間 → 鶴見・武蔵小杉間",
+   "instances": [
+    {
+     "iid": "160-2-4",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-2-5",
+   "article": "第160条の2 第5号",
+   "kind": "any",
+   "grade": "a",
+   "text": "新川崎駅と羽沢横浜国大駅との相互間 → 新川崎・武蔵小杉間",
+   "instances": [
+    {
+     "iid": "160-2-5",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "新川崎",
+      "$"
+     ],
+     "junction": "新川崎",
+     "section": [
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-2-6",
+   "article": "第160条の2 第6号",
+   "kind": "any",
+   "grade": "a",
+   "compound": true,
+   "text": "鶴見、新子安、東神奈川又は川崎以遠（蒲田又は尻手方面）、国道以遠（鶴見小野方面）若しくは大口以遠（菊名方面）の各駅と羽沢横浜国大駅との各駅相互間 → 鶴見・横浜間、新子安・横浜間、東神奈川・横浜間及び鶴見・武蔵小杉間",
+   "comment": "Two consecutive excursions: first 鶴見→武蔵小杉 (pre), then (junction)→横浜. pre_section is ridden first when the rider starts at 羽沢横浜国大 (last when the rider ends there).",
+   "instances": [
+    {
+     "iid": "160-2-6a",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "川崎"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "pre_junction": "鶴見",
+     "pre_section": [
+      "鶴見",
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-6b",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "国道"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "pre_junction": "鶴見",
+     "pre_section": [
+      "鶴見",
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-6c",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "大口"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "pre_junction": "鶴見",
+     "pre_section": [
+      "鶴見",
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-6d",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "$"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "pre_junction": "鶴見",
+     "pre_section": [
+      "鶴見",
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-6e",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "新子安",
+      "$"
+     ],
+     "junction": "新子安",
+     "section": [
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "pre_junction": "鶴見",
+     "pre_section": [
+      "鶴見",
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-6f",
+     "pattern": [
+      "^",
+      "羽沢横浜国大",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "$"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "pre_junction": "鶴見",
+     "pre_section": [
+      "鶴見",
+      "新川崎",
+      "武蔵小杉"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-2-7",
+   "article": "第160条の2 第7号",
+   "kind": "any",
+   "grade": "a",
+   "text": "鶴見、新子安、東神奈川又は川崎以遠（蒲田又は尻手方面）、国道以遠（鶴見小野方面）若しくは大口以遠（菊名方面）の各駅と、新川崎、西大井又は武蔵小杉以遠（武蔵中原又は向河原方面）の各駅との相互間 → 鶴見・横浜間、新子安・横浜間及び東神奈川・横浜間",
+   "instances": [
+    {
+     "iid": "160-2-7a-n",
+     "pattern": [
+      "^",
+      "新川崎",
+      "鶴見",
+      "川崎"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7a-k",
+     "pattern": [
+      "^",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "川崎"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7a-w",
+     "pattern": [
+      "^",
+      "西大井",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "川崎"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7a-c",
+     "pattern": [
+      "武蔵中原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "川崎"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7a-m",
+     "pattern": [
+      "向河原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "川崎"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7b-n",
+     "pattern": [
+      "^",
+      "新川崎",
+      "鶴見",
+      "国道"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7b-k",
+     "pattern": [
+      "^",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "国道"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7b-w",
+     "pattern": [
+      "^",
+      "西大井",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "国道"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7b-c",
+     "pattern": [
+      "武蔵中原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "国道"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7b-m",
+     "pattern": [
+      "向河原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "国道"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7c-n",
+     "pattern": [
+      "^",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "大口"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7c-k",
+     "pattern": [
+      "^",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "大口"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7c-w",
+     "pattern": [
+      "^",
+      "西大井",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "大口"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7c-c",
+     "pattern": [
+      "武蔵中原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "大口"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7c-m",
+     "pattern": [
+      "向河原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "大口"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7d-n",
+     "pattern": [
+      "^",
+      "新川崎",
+      "鶴見",
+      "$"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7d-k",
+     "pattern": [
+      "^",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "$"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7d-w",
+     "pattern": [
+      "^",
+      "西大井",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "$"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7d-c",
+     "pattern": [
+      "武蔵中原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "$"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7d-m",
+     "pattern": [
+      "向河原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "$"
+     ],
+     "junction": "鶴見",
+     "section": [
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7e-n",
+     "pattern": [
+      "^",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "$"
+     ],
+     "junction": "新子安",
+     "section": [
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7e-k",
+     "pattern": [
+      "^",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "$"
+     ],
+     "junction": "新子安",
+     "section": [
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7e-w",
+     "pattern": [
+      "^",
+      "西大井",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "$"
+     ],
+     "junction": "新子安",
+     "section": [
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7e-c",
+     "pattern": [
+      "武蔵中原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "$"
+     ],
+     "junction": "新子安",
+     "section": [
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7e-m",
+     "pattern": [
+      "向河原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "$"
+     ],
+     "junction": "新子安",
+     "section": [
+      "新子安",
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7f-n",
+     "pattern": [
+      "^",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "$"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7f-k",
+     "pattern": [
+      "^",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "$"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7f-w",
+     "pattern": [
+      "^",
+      "西大井",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "$"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7f-c",
+     "pattern": [
+      "武蔵中原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "$"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-7f-m",
+     "pattern": [
+      "向河原",
+      "武蔵小杉",
+      "新川崎",
+      "鶴見",
+      "新子安",
+      "東神奈川",
+      "$"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    }
+   ],
+   "comment": "The far side is 「新川崎、西大井又は武蔵小杉以遠（武蔵中原又は向河原方面）」: 新川崎 / 西大井 are bare station names (terminus of the route), only the 南武線 directions from 武蔵小杉 may extend. A route that continues 西大井 -> 品川 is NOT covered (鶴見問題)."
+  },
+  {
+   "id": "160-2-8",
+   "article": "第160条の2 第8号",
+   "kind": "any",
+   "grade": "a",
+   "text": "武蔵白石又は浜川崎以遠（小田栄又は昭和方面）の各駅と、大川駅との相互間 → 武蔵白石・安善間",
+   "instances": [
+    {
+     "iid": "160-2-8a",
+     "pattern": [
+      "^",
+      "大川",
+      "武蔵白石",
+      "浜川崎"
+     ],
+     "junction": "武蔵白石",
+     "section": [
+      "武蔵白石",
+      "安善"
+     ],
+     "turn_at": "end"
+    },
+    {
+     "iid": "160-2-8b",
+     "pattern": [
+      "^",
+      "大川",
+      "武蔵白石",
+      "$"
+     ],
+     "junction": "武蔵白石",
+     "section": [
+      "武蔵白石",
+      "安善"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-4-kanda",
+   "article": "第160条の4 第2項（神田・東京間）",
+   "kind": "pass",
+   "grade": "a",
+   "text": "神田・東京 間（第160条の4 第1項・第2項の列挙。条件は preamble 160-4-1 / 160-4-2）",
+   "instances": [
+    {
+     "iid": "160-4-kanda",
+     "pattern": [
+      "秋葉原",
+      "神田",
+      "御茶ノ水"
+     ],
+     "junction": "神田",
+     "section": [
+      "神田",
+      "東京"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-4-yoyogi",
+   "article": "第160条の4 第2項（代々木・新宿間）",
+   "kind": "pass",
+   "grade": "a",
+   "text": "代々木・新宿 間（第160条の4 第1項・第2項の列挙。条件は preamble 160-4-1 / 160-4-2）",
+   "instances": [
+    {
+     "iid": "160-4-yoyogi",
+     "pattern": [
+      "原宿",
+      "代々木",
+      "千駄ケ谷"
+     ],
+     "junction": "代々木",
+     "section": [
+      "代々木",
+      "新宿"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-4-shimmaebashi",
+   "article": "第160条の4 第2項（新前橋・高崎間）",
+   "kind": "pass",
+   "grade": "a",
+   "text": "新前橋・高崎 間（第160条の4 第1項・第2項の列挙。条件は preamble 160-4-1 / 160-4-2）",
+   "instances": [
+    {
+     "iid": "160-4-shimmaebashi",
+     "pattern": [
+      "前橋",
+      "新前橋",
+      "群馬総社"
+     ],
+     "junction": "新前橋",
+     "section": [
+      "新前橋",
+      "井野",
+      "高崎問屋町",
+      "高崎"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-4-kuragano",
+   "article": "第160条の4 第2項（倉賀野・高崎間）",
+   "kind": "pass",
+   "grade": "a",
+   "text": "倉賀野・高崎 間（第160条の4 第1項・第2項の列挙。条件は preamble 160-4-1 / 160-4-2）",
+   "instances": [
+    {
+     "iid": "160-4-kuragano",
+     "pattern": [
+      "北藤岡",
+      "倉賀野",
+      "新町"
+     ],
+     "junction": "倉賀野",
+     "section": [
+      "倉賀野",
+      "高崎"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-4-higashikanagawa",
+   "article": "第160条の4 第2項（東神奈川・横浜間）",
+   "kind": "pass",
+   "grade": "a",
+   "text": "東神奈川・横浜 間（第160条の4 第1項・第2項の列挙。条件は preamble 160-4-1 / 160-4-2）",
+   "instances": [
+    {
+     "iid": "160-4-higashikanagawa",
+     "pattern": [
+      "大口",
+      "東神奈川",
+      "新子安"
+     ],
+     "junction": "東神奈川",
+     "section": [
+      "東神奈川",
+      "横浜"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  },
+  {
+   "id": "160-4-shiojiri",
+   "article": "第160条の4 第2項（塩尻・松本間）",
+   "kind": "pass",
+   "grade": "a",
+   "text": "塩尻・松本 間（第160条の4 第1項・第2項の列挙。条件は preamble 160-4-1 / 160-4-2）",
+   "instances": [
+    {
+     "iid": "160-4-shiojiri",
+     "pattern": [
+      "みどり湖",
+      "塩尻",
+      "小野(中)"
+     ],
+     "junction": "塩尻",
+     "section": [
+      "塩尻",
+      "広丘",
+      "村井",
+      "平田",
+      "南松本",
+      "松本"
+     ],
+     "turn_at": "end"
+    }
+   ]
+  }
+ ],
+ "not_modelled": [
+  {
+   "article": "第160条の6（日暮里・上野間、折り返して直通運転する列車）",
+   "why": "no regular train reverses inside the section and runs through; nothing to model"
+  },
+  {
+   "article": "第160条の4 第1項のみに掲げる区間（宝積寺・宇都宮 ほか）",
+   "why": "not listed in 第2項, so not usable while riding under 第157条第2項"
+  },
+  {
+   "article": "第160条の3（特定都区市内等における折返し乗車の特例）",
+   "why": "only for tickets issued under 第86条・第87条 (特定都区市内 / 東京山手線内 発着); a minimum-fare 大回り ticket is not one"
+  },
+  {
+   "article": "鶴見問題: 品川–西大井–武蔵小杉–新川崎–鶴見–{川崎｜国道｜終点}",
+   "why": "第7号の文言外 (西大井 is not written with 以遠; official figure ends at 西大井); the community wiki says 認められない; no reported JR answer allowing it. Not offered even as a grey switch."
+  }
+ ],
+ "preamble": {
+  "160-2": "第160条の2　次の各号に掲げる各駅相互間発着（第157条第2項の規定により当該区間を乗車する場合を含む。）の乗車券を所持する旅客は、当該各号に定める区間のうち左方の駅以外の駅において途中で出場しない限り、当該区間について乗車券面の区間外であっても乗車することができる。",
+  "160-4-1": "第160条の4　次に掲げる区間の左方の駅を通過する列車に乗車するため、同駅から分岐する線区にまたがる乗車券を所持する（次に掲げる区間の左方の駅を通過する列車からの乗継を含む。）旅客（定期乗車券を所持する旅客を除く。）が、同区間を乗車する場合は、当該区間のうち左方の駅以外の駅において途中で出場しない限り、乗車券面の区間外であっても乗車することができる。",
+  "160-4-2": "2　次に掲げる区間に限り、第157条第2項の規定により乗車中の場合は、前項に準じて当該区間について乗車券面の区間外であっても乗車することができる。"
+ },
+ "policy": {
+  "note": "Modelling defaults (S1-S5 of research/turnback_crosscheck.md). The articles say nothing about overlap with the rider's own route, about how often a section may be ridden, or about where to turn round; these are assumptions.",
+  "overlap": "allow-but-flag. Levels: O0 no shared station; O1 the section shares a station with the route; O2 it shares a segment with the route; O3 it contains the route's own first or last station. O3 is kept out of headline figures. A conservative 'forbid' figure is reported alongside.",
+  "grey": "off by default; reported as a separately labelled variant",
+  "pass": "enter-pass/leave-stop, enter-stop/leave-pass and both-pass are allowed; both-stop is not",
+  "endpoints": "allowed for kind 'any' where the article names the station; never for kind 'pass'",
+  "use": "one out-and-back per excursion; the rider may turn round, change or wait at any station of the section but not leave the gates"
+ }
+}

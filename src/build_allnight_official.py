@@ -1,0 +1,803 @@
+#!/usr/bin/env python3
+"""Convert JR East's OFFICIAL New-Year timetable events (December 2026 timetable, 12/31 ~19:00 -> 1/1 ~09:00)
+into the night-train file read by src/schedule.py and tests/validate_itinerary.py, and cross-check the regular
+trains of the official tables against the open (mini-tokyo-3d / ODPT) SaturdayHoliday timetable.
+
+Reads  data/raw/jreast_night/night_events.csv   (one row per train x station x 着/発; see the task notes)
+       data/parquet/tt_trains.parquet, tt_stops.parquet, tt_station_map.parquet, tokyo_stations.parquet
+Writes data/allnight_official.json
+Run:   .venv/bin/python -I src/build_allnight_official.py [--out PATH] [--csv PATH] [--quiet]
+
+Output schema (superset of data/allnight_trains.json):
+  note, source, calendar, counts, crosscheck (regular-train check, see below)
+  allnight_stations: [sid]   stations with >= 1 stop (arr or dep in [1500, 1710] = 25:00-28:30) of a
+                             non-limited-express extra train AND inside one of the six officially ANNOUNCED
+                             all-night sections (the stations kept open by the all-night service).  Stations that
+                             only see an isolated special train outside those sections (the 青梅線 stations of the
+                             快速 武蔵御嶽神社初日の出号: no train for ~110 min after the last regular train, so the
+                             station cannot be assumed open) are listed in allnight_stations_outside_announced
+                             and are NOT in the set, unless built with --allnight-outside-announced.
+  trains: [{train_id, railway, direction, type, number, name, dest, stops:[{sid, arr, dep}], next, prev,
+            dates, source_cols}]
+          every EXTRA train ('◆ ... 運転' whose dates include 12月31日 or 1月1日).  Times are absolute minutes
+          since 2026-12-31 00:00.  A train that runs over several mini-tokyo railways (e.g. 外房線 -> 京葉線) is
+          split into one record per railway, linked by next/prev (same physical train: no transfer needed),
+          exactly like the mini-tokyo through-running records.  Station sids may be null outside our network.
+  replacements: [{...train record..., cancel:{number, day, railways}}]
+          every '時変' train: the official (changed) times; cancel = the regular SaturdayHoliday instance it
+          replaces: train number + service day (0 = 12/31, 1 = 1/1; a train whose first departure is before
+          03:30 on 1/1 belongs to service day 0, the same rule as build_timetable.py) + the mini-tokyo railways
+          of the regular instance (train numbers are NOT unique across railways, e.g. 2338B is both a 京浜東北
+          and a 中央・総武各停 number).  Consumers drop every regular record with that number on those railways
+          from that service day and add the replacement records instead.
+
+  cancellations: [{number, day, railways, open_record, superseded_by, reason}]
+          regular open-data instances that the official tables do NOT list and whose slot is taken by an
+          official extra train (the late 12/31 and early 1/1 trains are renumbered 9xxx/8xxx, e.g. 2361G ->
+          9361G, 461A -> 9461A).  Same cancel semantics as replacements (without a new train: the extra train is
+          already in 'trains').  Two detectors: (1) reverse_check + superseded (instance expected strictly inside
+          a table's per-phase window), (2) slot_twins (instance whose number no official column carries and whose
+          stop-to-stop hops coincide with ONE extra train: catches the instances at the edges of / between the
+          evening, night and morning phases, which (1) cannot see; the official site marks them '◆ … は運休').
+
+Conversion rules
+  * a train = one (tbl, col); 'pass' rows are dropped; consecutive 着/発 rows of one station are merged into
+    arr/dep (a station with only 発 gets arr = dep, only 着 gets dep = arr).
+  * the same physical train listed in several tables (through services) is merged: columns with the same
+    train_no and class that share a (station, time +-1 min) are one train.
+  * station name -> sid exactly as build_timetable.py maps mini-tokyo names (NFKC, ヶ/ヵ/ッ, ALIAS, suffix).
+  * railway per stop-to-stop hop: the mini-tokyo railway that runs that hop in the SaturdayHoliday data,
+    preferring the railways of the official table(s); fallback: a railway serving both stations.
+  * type: 特急 in the train name -> JR-East.LimitedExpress (all-reserved New-Year specials included), 快速 ->
+    JR-East.Rapid, else JR-East.Local.
+  * an extra train that is already in the open SaturdayHoliday data with identical times on that service
+    day (e.g. '◆ 12月27日までの土曜・休日と12月30・31日運転' trains) is not added twice; an extra train that
+    shares number + day with a '時変' train of the same day is superseded by the 時変 times.
+
+Cross-check (section 'crosscheck', also printed): every REGULAR train ('土休日', '全日', and the '臨停' notes
+that do not apply on 12/31-1/1) is matched by train number to the SaturdayHoliday instance (service day 0 or
+1 as above) and every official time is compared with the open data (着 -> arr, 発 -> dep).  The reverse
+direction (open-data trains inside a table's window that the official table does not list) is reported too.
+"""
+import argparse, json, os, re, sys
+from collections import Counter, defaultdict
+
+import duckdb
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PQ = os.path.join(ROOT, 'data/parquet')
+sys.path.insert(0, os.path.join(ROOT, 'src'))
+_argv, sys.argv = sys.argv, sys.argv[:1]
+import build_timetable as BT  # noqa: E402  (norm / strip_suffix / ALIAS: the tt_station_map normalisation)
+sys.argv = _argv
+
+CSV = os.path.join(ROOT, 'data/raw/jreast_night/night_events.csv')
+OUT = os.path.join(ROOT, 'data/allnight_official.json')
+DAY_START = BT.DAY_START          # 03:30
+AN_LO, AN_HI = 1500, 1710         # 25:00 - 28:30
+LTD = 'JR-East.LimitedExpress'
+
+# official table (first 3 chars of tbl) -> mini-tokyo railways, preferred first
+TABLE_RAILWAYS = {
+    '101': ['Tokaido', 'Ito'], '102': ['ShonanShinjuku'], '103': ['Sagami'],
+    '213': ['Sobu', 'Narita', 'NaritaAirportBranch', 'SobuRapid'], '214': ['Kashima'],
+    '215': ['NaritaAbikoBranch', 'Narita'], '216': ['Togane'], '217': ['Kururi'], '220': ['Sotobo'],
+    '221': ['Uchibo'], '222': ['SobuRapid', 'Yokosuka'], '223': ['Chuo', 'ChuoRapid'], '236': ['Agatsuma'],
+    '237': ['Ryomo'], '238': ['Takasaki', 'Joetsu'], '239': ['Utsunomiya'], '240': ['Joban'], '241': ['Nikko'],
+    '242': ['Karasuyama'], '246': ['Mito'], '608': ['Yokohama'], '623': ['KeihinTohokuNegishi'],
+    '624': ['Keiyo', 'KeiyoFutamataBranch', 'KeiyoKoyaBranch'], '628': ['SaikyoKawagoe', 'SotetsuDirect'],
+    '630': ['Yamanote'], '641': ['JobanLocal'], '642': ['JobanRapid', 'Joban'], '652': ['Ome', 'Itsukaichi'],
+    '658': ['ChuoRapid'], '659': ['ChuoSobuLocal'], '661': ['Tsurumi', 'TsurumiUmiShibauraBranch',
+                                                            'TsurumiOkawaBranch'],
+    '702': ['NambuBranch'], '703': ['Nambu'], '705': ['Hachiko'], '706': ['Hachiko', 'Kawagoe'],
+    '708': ['Musashino', 'MusashinoKunitachiBranch', 'MusashinoNishiUrawaBranch', 'MusashinoOmiyaBranch'],
+}
+
+# the six officially announced all-night sections: (label, railway whose local train defines the stations, a, b)
+#   (label, [(railway, a, b), ...]): the stations of each piece = the longest open-data train record of that
+#   railway between a and b (a = None: every station of the railway)
+ANNOUNCED = [('山手線 全線', [('Yamanote', None, None)]),
+             ('京浜東北・根岸線 桜木町–大宮', [('KeihinTohokuNegishi', '桜木町', '大宮')]),
+             ('中央・総武線各駅停車 三鷹–千葉', [('ChuoSobuLocal', '三鷹', '千葉')]),
+             ('中央線快速 三鷹–高尾', [('ChuoRapid', '三鷹', '高尾')]),
+             ('横須賀線 横浜–逗子', [('Yokosuka', '横浜', '逗子')]),
+             ('総武本線・成田線 千葉–成田', [('Sobu', '千葉', '佐倉'), ('Narita', '佐倉', '成田')])]
+
+
+def hm(m):
+    return '-' if m is None else f'{m // 60:02d}:{m % 60:02d}'
+
+
+def stamp(m):
+    d, r = divmod(m, 1440)
+    return f"{'12/31' if d == 0 else '01/0' + str(d)} {hm(r)}"
+
+
+def applies(note):
+    """does a ◆ / 時変 date note include 12/31 or 1/1?"""
+    return '1月1日' in note or re.search(r'12月[\d・]*31日', note) is not None
+
+
+def classify(note):
+    if note in ('土休日', '全日') or note.startswith('臨停'):
+        return 'regular'
+    if note.startswith('◆'):
+        return 'extra' if applies(note) else 'skip'
+    if note.startswith('時変'):
+        return 'replace' if applies(note) else 'regular'
+    return 'unknown'
+
+
+def train_type(name):
+    if '特急' in (name or ''):
+        return LTD
+    if '快速' in (name or ''):
+        return 'JR-East.Rapid'
+    return 'JR-East.Local'
+
+
+# ----------------------------------------------------------------------------------------------- loading
+def sid_mapper(con):
+    our = [r[0] for r in con.execute(f"select sid from '{PQ}/tokyo_stations.parquet'").fetchall()]
+    ourset = set(our)
+    key2sid = defaultdict(list)
+    for s in our:
+        key2sid[BT.strip_suffix(s)].append(s)
+    cache = {}
+
+    def f(name):
+        if name not in cache:
+            k = BT.norm(name)
+            sid = None
+            if name in BT.ALIAS and BT.ALIAS[name] in ourset:
+                sid = BT.ALIAS[name]
+            elif k in BT.ALIAS and BT.ALIAS[k] in ourset:
+                sid = BT.ALIAS[k]
+            elif len(key2sid.get(k, [])) == 1:
+                sid = key2sid[k][0]
+            cache[name] = sid
+        return cache[name]
+    return f
+
+
+def load_columns(con, path, sidf):
+    rows = con.execute(f"""select tbl, tbl_title, col, train_no, train_name, op_note, phase, seq, station, ad, kind,
+                                  abs_min, origin_note, dest_note
+                           from read_csv_auto('{path}', all_varchar=false) order by tbl, col, seq""").fetchall()
+    cols = {}
+    for tbl, title, col, no, name, note, phase, seq, st, ad, kind, t, on, dn in rows:
+        c = cols.get((tbl, col))
+        if c is None:
+            c = cols[(tbl, col)] = {'tbl': tbl, 'title': title, 'col': int(col), 'no': no, 'name': name,
+                                    'note': note, 'phase': phase, 'cls': classify(note), 'stops': [],
+                                    'origin_note': on, 'dest_note': dn}
+        if kind != 'time' or t is None:
+            continue
+        t = int(t)
+        S = c['stops']
+        if S and S[-1]['name'] == st and ad == '発' and S[-1]['_d'] is None:
+            S[-1]['dep'], S[-1]['_d'] = t, t
+            continue
+        s = {'name': st, 'sid': sidf(st), 'arr': t, 'dep': t, '_a': t if ad == '着' else None,
+             '_d': t if ad == '発' else None, 'tbl': tbl}
+        S.append(s)
+    return cols
+
+
+def cluster(cols):
+    """merge columns of the same train (same train_no and class, sharing a station with equal time +-1)"""
+    groups = defaultdict(list)
+    for k, c in cols.items():
+        if c['stops']:
+            groups[(c['cls'], c['no'])].append(k)
+    out = []
+    for (cls, no), keys in groups.items():
+        par = {k: k for k in keys}
+
+        def find(x):
+            while par[x] != x:
+                par[x] = par[par[x]]
+                x = par[x]
+            return x
+        for i, a in enumerate(keys):
+            for b in keys[i + 1:]:
+                if any(x['name'] == y['name'] and (abs(x['arr'] - y['arr']) <= 1 or abs(x['dep'] - y['dep']) <= 1
+                                                   or abs(x['arr'] - y['dep']) <= 1 or abs(x['dep'] - y['arr']) <= 1)
+                       for x in cols[a]['stops'] for y in cols[b]['stops']):
+                    par[find(a)] = find(b)
+        comp = defaultdict(list)
+        for k in keys:
+            comp[find(k)].append(k)
+        for ks in comp.values():
+            ks.sort()
+            out.append(merge(cols, ks))
+    return out
+
+
+def merge(cols, ks):
+    allst = []
+    for rank, k in enumerate(ks):
+        for j, s in enumerate(cols[k]['stops']):
+            allst.append((s['arr'], s['dep'], rank, j, dict(s)))
+    allst.sort(key=lambda x: x[:4])
+    res = []
+    for *_, s in allst:
+        dup = None
+        for p in res[-3:]:
+            if p['name'] == s['name'] and min(abs(p['arr'] - s['arr']), abs(p['dep'] - s['dep']),
+                                              abs(p['dep'] - s['arr']), abs(p['arr'] - s['dep'])) <= 1:
+                dup = p
+        if dup is None:
+            res.append(s)
+        else:
+            dup['arr'], dup['dep'] = min(dup['arr'], s['arr']), max(dup['dep'], s['dep'])
+            dup['tbls'] = dup.get('tbls', {dup['tbl']}) | {s['tbl']}
+    first = cols[ks[0]]
+    flat = [x for s in res for x in (s['arr'], s['dep'])]
+    return {'no': first['no'], 'name': first['name'], 'cls': first['cls'],
+            'notes': sorted({cols[k]['note'] for k in ks}), 'phase': first['phase'],
+            'cols': [f'{k[0]}/{k[1]}' for k in ks], 'tbls': [k[0] for k in ks],
+            'titles': sorted({cols[k]['title'] for k in ks}), 'stops': res,
+            'monotone': all(b >= a for a, b in zip(flat, flat[1:])),
+            'origin_note': next((cols[k]['origin_note'] for k in ks if cols[k]['origin_note']), None),
+            'dest_note': next((cols[k]['dest_note'] for k in ks if cols[k]['dest_note']), None)}
+
+
+class OpenTT:
+    """The SaturdayHoliday open timetable (tt_*.parquet)."""
+
+    def __init__(self, con):
+        self.recs = {}
+        for tid, rw, num, typ, dr, nxt, prv in con.execute(f"""
+                select train_id, railway, number, type, direction, next_ids, prev_ids from '{PQ}/tt_trains.parquet'
+                where calendar = 'SaturdayHoliday'""").fetchall():
+            self.recs[tid] = {'id': tid, 'railway': rw, 'number': num, 'type': typ, 'direction': dr,
+                              'next': list(nxt or []), 'prev': list(prv or []), 'stops': []}
+        for tid, sid, a, d in con.execute(f"""select s.train_id, s.sid, s.arr_min, s.dep_min
+                from '{PQ}/tt_stops.parquet' s join '{PQ}/tt_trains.parquet' t using (train_id)
+                where t.calendar = 'SaturdayHoliday' order by s.train_id, s.seq""").fetchall():
+            self.recs[tid]['stops'].append((sid, a, d))
+        self.by_num = defaultdict(list)
+        self.hop_rails = defaultdict(Counter)
+        for r in self.recs.values():
+            self.by_num[r['number']].append(r)
+            for (x, _, _), (y, _, _) in zip(r['stops'], r['stops'][1:]):
+                if x and y:
+                    self.hop_rails[(x, y)][r['railway']] += 1
+        self.st_rails = defaultdict(set)
+        for sid, rw in con.execute(f"select sid, railway from '{PQ}/tt_station_map.parquet' where sid is not null").fetchall():
+            self.st_rails[sid].add(rw)
+
+
+# ----------------------------------------------------------------------------------------------- railways
+def hop_railways(tr, tt):
+    pref = []
+    for t in tr['tbls']:
+        for r in TABLE_RAILWAYS.get(t[:3], []):
+            if 'JR-East.' + r not in pref:
+                pref.append('JR-East.' + r)
+    out, prev = [], None
+    S = tr['stops']
+    for a, b in zip(S, S[1:]):
+        x, y = a['sid'], b['sid']
+        rw = None
+        if x and y:
+            c = tt.hop_rails.get((x, y)) or tt.hop_rails.get((y, x))
+            if c:
+                rw = next((p for p in pref if p in c), None)
+                if rw is None and prev in c:
+                    rw = prev
+                if rw is None:
+                    rw = c.most_common(1)[0][0]
+            else:
+                both = tt.st_rails.get(x, set()) & tt.st_rails.get(y, set())
+                rw = next((p for p in pref if p in both), None) or (prev if prev in both else None) or \
+                    (sorted(both)[0] if both else None)
+        if rw is None:
+            rw = prev or (pref[0] if pref else 'JR-East.Unknown')
+        out.append(rw)
+        prev = rw
+    return out
+
+
+def emit_records(tr, tt, base_id, direction, extra_fields):
+    """split a merged train into one record per railway (linked by next/prev)"""
+    S = tr['stops']
+    rails = hop_railways(tr, tt)
+    parts, start = [], 0
+    for i in range(1, len(rails) + 1):
+        if i == len(rails) or rails[i] != rails[start]:
+            parts.append((start, i, rails[start]))      # hops start..i-1 -> stops start..i
+            start = i
+    recs = []
+    for k, (a, b, rw) in enumerate(parts):
+        rid = base_id if len(parts) == 1 else f'{base_id}.{k + 1}'
+        recs.append({'train_id': rid, 'railway': rw, 'direction': direction, 'type': train_type(tr['name']),
+                     'number': tr['no'], 'name': tr['name'], 'dest': tr['dest_note'] or S[-1]['name'],
+                     'stops': [{'sid': s['sid'], 'name': s['name'], 'arr': s['arr'], 'dep': s['dep']}
+                               for s in S[a:b + 1]],
+                     'next': [], 'prev': [], 'notes': tr['notes'], 'source_cols': tr['cols'], **extra_fields})
+    for x, y in zip(recs, recs[1:]):
+        x['next'].append(y['train_id'])
+        y['prev'].append(x['train_id'])
+    return recs
+
+
+def direction_of(tr):
+    t = tr['titles'][0]
+    for w in ('外回り', '内回り', '下り', '上り', '南行', '北行'):
+        if t.endswith(w):
+            return w
+    return ''
+
+
+# ----------------------------------------------------------------------------------------------- matching
+def service_day(tr):
+    return 0 if tr['stops'][0]['dep'] < 1440 + DAY_START else 1
+
+
+def match_open(tr, tt, day, window=30):
+    """-> (records used, comparisons [(name, sid, ad, official, open or None, edge)]) for a regular/時変 train.
+    edge = the open record has no time of that kind there: 発 at the last stop of a record that does not
+    continue (nt) / 着 at the first stop of a record without a predecessor (pt) - the open data ends there
+    (coverage boundary, e.g. 甲府, 熱海, 高萩, 綾瀬, 大崎 for through trains) and only stores the other time."""
+    off = 1440 * day
+    cands = tt.by_num.get(tr['no'], [])
+    comps, used = [], {}
+    for s in tr['stops']:
+        for ad, t in (('着', s['_a']), ('発', s['_d'])):
+            if t is None:
+                continue
+            best = None
+            for r in cands:
+                for k, (sid, a, d) in enumerate(r['stops']):
+                    if sid is None or sid != s['sid']:
+                        continue
+                    v = (a if ad == '着' else d) + off
+                    if abs(v - t) <= window and (best is None or abs(v - t) < abs(best[0] - t)):
+                        best = (v, r, k)
+            edge = False
+            if best:
+                v, r, k = best
+                used[r['id']] = r
+                cont = [x for x in r['next'] if x in tt.recs]
+                prev = [x for x in r['prev'] if x in tt.recs]
+                edge = (ad == '発' and k == len(r['stops']) - 1 and not cont) or (ad == '着' and k == 0 and not prev)
+            comps.append((s['name'], s['sid'], ad, t, best[0] if best else None, edge))
+    return list(used.values()), comps
+
+
+def crosscheck(trains, tt, P):
+    reg = [t for t in trains if t['cls'] == 'regular']
+    res = {'regular_trains': len(reg), 'matched': 0, 'unmatched': [], 'unmatched_reasons': Counter(),
+           'times_compared': 0, 'times_equal': 0, 'times_different': 0,
+           'edge_times_not_comparable': 0, 'official_stops_beyond_open_coverage': 0,
+           'official_stops_outside_network': 0, 'interior_stops_missing_in_open': 0,
+           'stops_compared': 0, 'stops_equal': 0, 'differences': [], 'edge_differences': [],
+           'interior_missing': []}
+    for tr in reg:
+        day = service_day(tr)
+        used, comps = match_open(tr, tt, day)
+        if not used:
+            mapped = sum(1 for s in tr['stops'] if s['sid'])
+            if not tt.by_num.get(tr['no']):
+                why = 'number not in the open data'
+            elif mapped <= 3:
+                why = 'only <= 3 stops inside our network (other operator / outside area)'
+            else:
+                why = 'number in the open data but no instance within 30 min'
+            res['unmatched_reasons'][why] += 1
+            res['unmatched'].append({'train_no': tr['no'], 'name': tr['name'], 'cols': tr['cols'], 'reason': why,
+                                     'first': f"{tr['stops'][0]['name']} {stamp(tr['stops'][0]['dep'])}",
+                                     'mapped_stops': mapped})
+            continue
+        res['matched'] += 1
+        tr['_open'] = [r['id'] for r in used]
+        got = [c[4] for c in comps if c[4] is not None]
+        lo, hi = min(got), max(got)
+        per_stop = defaultdict(list)
+        for name, sid, ad, t, v, edge in comps:
+            per_stop[(name, sid)].append((ad, t, v, edge))
+            if sid is None:
+                res['official_stops_outside_network'] += 1
+                continue
+            if v is None:
+                if lo < t < hi:
+                    res['interior_stops_missing_in_open'] += 1
+                    res['interior_missing'].append({'train_no': tr['no'], 'cols': tr['cols'], 'station': name,
+                                                    'ad': ad, 'official': stamp(t), 'open_records': tr['_open']})
+                else:
+                    res['official_stops_beyond_open_coverage'] += 1
+                continue
+            row = {'train_no': tr['no'], 'cols': tr['cols'], 'station': name, 'ad': ad, 'official': stamp(t),
+                   'open': stamp(v), 'diff_min': v - t, 'open_records': tr['_open']}
+            if edge:
+                res['edge_times_not_comparable'] += 1
+                if v != t:
+                    res['edge_differences'].append(row)
+                continue
+            res['times_compared'] += 1
+            if v == t:
+                res['times_equal'] += 1
+            else:
+                res['times_different'] += 1
+                res['differences'].append(row)
+        for (name, sid), xs in per_stop.items():
+            xs = [x for x in xs if x[2] is not None and not x[3]]
+            if sid is None or not xs:
+                continue
+            res['stops_compared'] += 1
+            res['stops_equal'] += all(x[1] == x[2] for x in xs)
+    res['unmatched_reasons'] = dict(res['unmatched_reasons'])
+    return res
+
+
+def reverse_check(cols, trains, tt, min_stops=2):
+    """Open-data instances (service day 0 and 1) that the official tables should list but do not.
+    A table lists, at each station, every train in the table's direction between its first and last listed
+    time there (per phase E / N / M; the tables are complete inside those windows).  An open instance is
+    'expected' at station s if it departs s towards a station that follows s in some official column of the
+    table, at a time strictly inside one of s's windows; it is reported when it is expected at >= min_stops
+    stations and no official column anywhere carries its number at a time within 30 min."""
+    by_tbl = defaultdict(list)
+    for c in cols.values():
+        by_tbl[c['tbl']].append(c)
+    official = defaultdict(list)            # number -> [times]
+    for c in cols.values():
+        official[c['no']] += [x for s in c['stops'] for x in (s['arr'], s['dep'])]
+    hits = defaultdict(list)                # (record id, day) -> [(tbl, sid, t)]
+    for tbl, cs in sorted(by_tbl.items()):
+        rails = {'JR-East.' + r for r in TABLE_RAILWAYS.get(tbl[:3], [])}
+        after = set()
+        win = defaultdict(lambda: defaultdict(lambda: [10 ** 9, -1]))
+        for c in cs:
+            sids = [s['sid'] for s in c['stops']]
+            for i, a in enumerate(sids):
+                for b in sids[i + 1:]:
+                    if a and b:
+                        after.add((a, b))
+            for s in c['stops']:
+                if s['sid']:
+                    w = win[s['sid']][c['phase']]
+                    w[0], w[1] = min(w[0], s['arr'], s['dep']), max(w[1], s['arr'], s['dep'])
+        for r in tt.recs.values():
+            if r['railway'] not in rails:
+                continue
+            st = r['stops']
+            for day in (0, 1):
+                off = 1440 * day
+                for k in range(len(st) - 1):
+                    s, t = st[k][0], st[k][2] + off
+                    nxt = next((x[0] for x in st[k + 1:] if x[0]), None)
+                    if not s or not nxt or (s, nxt) not in after or s not in win:
+                        continue
+                    if any(lo < t < hi for lo, hi in win[s].values()):
+                        hits[(r['id'], day)].append((tbl, s, t))
+    out = []
+    for (rid, day), hs in sorted(hits.items()):
+        if len({(s, t) for _, s, t in hs}) < min_stops:
+            continue
+        r = tt.recs[rid]
+        if any(abs(x - t) <= 30 for _, _, t in hs for x in official.get(r['number'], [])):
+            continue
+        out.append({'open_record': rid, 'day': day, 'number': r['number'], 'type': r['type'],
+                    'tables': sorted({h[0] for h in hs}), 'n_expected_stops': len(hs),
+                    'first_expected': f'{hs[0][1]} {stamp(hs[0][2])}', '_hits': [(h[1], h[2]) for h in hs]})
+    return out
+
+
+def superseded(missing, ex_recs, tol=5):
+    """open regular instances that an official EXTRA train replaces (typically renumbered, e.g. 2361G -> 9361G
+    on 12/31, 461A -> 9461A on 1/1): >= half of the instance's expected stops are served by one extra train
+    within +-tol minutes.  -> {(record id, day): extra train number}"""
+    idx = defaultdict(list)
+    for tr, recs in ex_recs:
+        for st in tr['stops']:
+            if st['sid']:
+                idx[st['sid']].append((st['dep'], tr['no']))
+    out = {}
+    for m in missing:
+        c, w = Counter(), Counter()
+        for sid, t in m['_hits']:
+            best = {}
+            for d, no in idx.get(sid, ()):
+                if abs(d - t) <= tol:
+                    best[no] = min(best.get(no, tol + 1), abs(d - t))
+            for no, dd in best.items():
+                c[no] += 1
+                w[no] += tol + 1 - dd
+        if c:
+            no = max(c, key=lambda k: (c[k], w[k]))
+            if 2 * c[no] >= len(m['_hits']):
+                out[(m['open_record'], m['day'])] = no
+    return out
+
+
+def slot_twins(cols, tt, ex_recs, already, tol=1):
+    """Regular open instances (service day 0/1) that reverse_check cannot see because they sit on the edge of, or
+    between, a table's phase windows: the number is carried by no official column within 30 min, and every
+    stop-to-stop hop but at most one (the last hop of a train that terminates where the extra train continues is
+    listed with a different time) coincides (same ordered station pair, departure within +-tol min) with a hop of
+    ONE official extra train.  Two trains cannot run in the same slot, so the regular instance is the one the
+    official table marks as cancelled ('◆ 12月31日は運休' / '◆ 1月1日は運休').
+    already = {(record id, day)} cancelled before.  -> [(record, day, extra train number, matched, n_hops)]"""
+    official = defaultdict(list)
+    for c in cols.values():
+        official[c['no']] += [x for s in c['stops'] for x in (s['arr'], s['dep'])]
+    idx = defaultdict(list)                  # (sid a, sid b) -> [(dep at a, extra train number)]
+    for tr, _ in ex_recs:
+        st = [s for s in tr['stops'] if s['sid']]
+        for a, b in zip(st, st[1:]):
+            idx[(a['sid'], b['sid'])].append((a['dep'], tr['no']))
+    out = []
+    for r in tt.recs.values():
+        st = [s for s in r['stops'] if s[0]]
+        if len(st) < 3:
+            continue
+        for day in (0, 1):
+            if (r['id'], day) in already:
+                continue
+            off = 1440 * day
+            if any(abs(x - (s[2] + off)) <= 30 for s in st for x in official.get(r['number'], ())):
+                continue
+            c = Counter()
+            for a, b in zip(st, st[1:]):
+                for no in {no for d, no in idx.get((a[0], b[0]), ()) if abs(d - (a[2] + off)) <= tol}:
+                    c[no] += 1
+            if c:
+                no, k = c.most_common(1)[0]
+                if k >= len(st) - 2:         # all hops, or all but one
+                    out.append((r, day, no, k, len(st) - 1))
+    return sorted(out, key=lambda x: (x[1], x[0]['id']))
+
+
+# ----------------------------------------------------------------------------------------------- main
+def section_stations(tt, pieces):
+    out = []
+    for rw, a, b in pieces:
+        sec = piece_stations(tt, rw, a, b)
+        if sec is None:
+            return None
+        out += [x for x in sec if x not in out]
+    return out
+
+
+def piece_stations(tt, rails, a, b):
+    rails = {'JR-East.' + rails}
+    if a is None:
+        return sorted({s[0] for r in tt.recs.values() if r['railway'] in rails for s in r['stops'] if s[0]})
+    best = None
+    for r in tt.recs.values():
+        if r['railway'] not in rails:
+            continue
+        sids = [s[0] for s in r['stops']]
+        if a in sids and b in sids:
+            i, j = sorted((sids.index(a), sids.index(b)))
+            sec = sids[i:j + 1]
+            if best is None or len(sec) > len(best):
+                best = sec
+    if best is None:   # section spans several records: chain two railways via a common station
+        return None
+    return best
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--csv', default=CSV)
+    ap.add_argument('--out', default=OUT)
+    ap.add_argument('--quiet', action='store_true')
+    ap.add_argument('--allnight-outside-announced', action='store_true',
+                    help='also put the stations outside the six announced all-night sections that see an extra '
+                         'train in 25:00-28:30 (青梅線, 武蔵御嶽神社初日の出号) into allnight_stations')
+    args = ap.parse_args()
+    P = (lambda *a: None) if args.quiet else print
+    con = duckdb.connect()
+    sidf = sid_mapper(con)
+    cols = load_columns(con, args.csv, sidf)
+    tt = OpenTT(con)
+    trains = cluster(cols)
+    ncls = Counter(c['cls'] for c in cols.values())
+    P(f'columns: {len(cols)} {dict(ncls)}; merged trains: {len(trains)} '
+      f'{dict(Counter(t["cls"] for t in trains))}')
+    unm = sorted({s['name'] for t in trains for s in t['stops'] if s['sid'] is None})
+    P(f'station names outside our network ({len(unm)}): {" ".join(unm)}')
+    bad = [t['cols'] for t in trains if not t['monotone']]
+    if bad:
+        P('WARNING non-monotone merged trains:', bad)
+
+    # ---------------- replacements
+    replacements, rep_info, rep_keys = [], [], set()
+    for tr in sorted((t for t in trains if t['cls'] == 'replace'), key=lambda t: t['stops'][0]['dep']):
+        day = service_day(tr)
+        used, comps = match_open(tr, tt, day, window=60)
+        rails = sorted({r['railway'] for r in used})
+        rep_keys.add((tr['no'], day))
+        nd = sum(1 for c in comps if c[4] is not None and c[4] != c[3])
+        missing_open = []
+        for r in used:
+            off = 1440 * day
+            have = {(s['sid']) for s in tr['stops']}
+            missing_open += [f'{sid} {stamp(d + off)}' for sid, a, d in r['stops'] if sid and sid not in have]
+        info = {'train_no': tr['no'], 'day': day, 'cols': tr['cols'], 'notes': tr['notes'],
+                'first': f"{tr['stops'][0]['name']} {stamp(tr['stops'][0]['dep'])}",
+                'last': f"{tr['stops'][-1]['name']} {stamp(tr['stops'][-1]['arr'])}",
+                'open_records': [r['id'] for r in used], 'railways': rails,
+                'changed_times': nd, 'compared_times': sum(1 for c in comps if c[4] is not None),
+                'open_stops_not_in_official': missing_open,
+                'changes': [f'{c[0]} {c[2]} {stamp(c[4])}->{stamp(c[3])}' for c in comps
+                            if c[4] is not None and c[4] != c[3]]}
+        rep_info.append(info)
+        if not used:
+            P(f'WARNING 時変 {tr["no"]} day {day}: no regular open-data instance found - added as extra train')
+        cancel = {'number': tr['no'], 'day': day, 'railways': rails}
+        base = f'Official.R.{tr["no"]}.d{day}'
+        replacements += emit_records(tr, tt, base, direction_of(tr), {'cancel': cancel})
+
+    # ---------------- extra trains
+    extras, ex_info, nk, ex_recs = [], [], Counter(), []
+    for tr in sorted((t for t in trains if t['cls'] == 'extra'), key=lambda t: t['stops'][0]['dep']):
+        day = service_day(tr)
+        why = None
+        if (tr['no'], day) in rep_keys:
+            why = 'superseded by the 時変 (time-changed) version of the same train/day'
+        else:
+            used, comps = match_open(tr, tt, day, window=0)
+            cmp = [c for c in comps if c[1]]
+            if used and cmp and all(c[4] == c[3] for c in cmp):
+                why = f'already in the open SaturdayHoliday data with identical times ({", ".join(r["id"] for r in used)})'
+        if why:
+            ex_info.append({'train_no': tr['no'], 'cols': tr['cols'], 'notes': tr['notes'], 'skipped': why})
+            P(f'extra {tr["no"]} {tr["cols"]}: skipped - {why}')
+            continue
+        nk[tr['no']] += 1
+        base = f'Official.X.{tr["no"]}' + (f'.{nk[tr["no"]]}' if nk[tr['no']] > 1 else '')
+        recs = emit_records(tr, tt, base, direction_of(tr), {})
+        extras += recs
+        ex_recs.append((tr, recs))
+        ex_info.append({'train_no': tr['no'], 'name': tr['name'], 'type': train_type(tr['name']), 'cols': tr['cols'],
+                        'notes': tr['notes'], 'records': [r['train_id'] for r in recs],
+                        'railways': [r['railway'] for r in recs],
+                        'first': f"{tr['stops'][0]['name']} {stamp(tr['stops'][0]['dep'])}",
+                        'last': f"{tr['stops'][-1]['name']} {stamp(tr['stops'][-1]['arr'])}",
+                        'n_stops': len(tr['stops']), 'origin_note': tr['origin_note'], 'dest_note': tr['dest_note']})
+
+    # ---------------- through links between extra trains renumbered en route (origin/dest notes)
+    links = []
+    firsts = {}
+    for tr, recs in ex_recs:
+        firsts[(tr['stops'][0]['name'], hm(tr['stops'][0]['dep'] % 1440).replace(':', ''))] = (tr, recs)
+    for tr, recs in ex_recs:
+        on = (tr['origin_note'] or '').split()
+        if len(on) == 2 and tuple(on) in firsts:
+            ta, ra = firsts[tuple(on)]
+            if ta is not tr and ta['stops'][-1]['name'] == tr['stops'][0]['name'] and \
+                    0 <= tr['stops'][0]['dep'] - ta['stops'][-1]['arr'] <= 15:
+                ra[-1]['next'].append(recs[0]['train_id'])
+                recs[0]['prev'].append(ra[-1]['train_id'])
+                links.append(f"{ta['no']} -> {tr['no']} at {tr['stops'][0]['name']}")
+    P('through links between renumbered extra trains: ' + ('; '.join(links) or 'none'))
+
+    # ---------------- all-night stations
+    A, A_lines = set(), defaultdict(set)
+    for r in extras:
+        if r['type'] == LTD:
+            continue
+        for s in r['stops']:
+            if s['sid'] and (AN_LO <= s['arr'] <= AN_HI or AN_LO <= s['dep'] <= AN_HI):
+                A.add(s['sid'])
+                A_lines[r['railway']].add(s['sid'])
+    P(f'\n== all-night stations (stop of a non-ltd-exp extra train in 25:00-28:30): {len(A)}')
+    for rw, ss in sorted(A_lines.items()):
+        P(f'  {rw.removeprefix("JR-East.")} ({len(ss)}): {" ".join(sorted(ss))}')
+    covered, ann = set(), []
+    for label, pieces in ANNOUNCED:
+        sec = section_stations(tt, pieces)
+        if sec is None:
+            P(f'  WARNING could not derive the stations of {label}')
+            continue
+        covered |= set(sec)
+        miss = [s for s in sec if s not in A]
+        ann.append({'section': label, 'n_stations': len(sec), 'stations': sec, 'missing': miss})
+        P(f'  announced {label}: {len(sec)} stations, missing from the set: {miss or "none"}')
+    outside = sorted(A - covered)
+    if args.allnight_outside_announced:
+        P(f'  stations in the set outside the six announced sections (KEPT, --allnight-outside-announced): '
+          f'{outside or "none"}')
+    else:
+        A -= set(outside)
+        P(f'  stations with an extra train in the window but outside the six announced sections - NOT in the '
+          f'all-night set: {outside or "none"}; all-night set: {len(A)}')
+
+    # ---------------- cross-check of regular trains
+    xc = crosscheck(trains, tt, P)
+    miss = reverse_check(cols, trains, tt)
+    sup = superseded(miss, ex_recs)
+    cancellations = []
+    for m in miss:
+        k = (m['open_record'], m['day'])
+        m['superseded_by_extra'] = sup.get(k)
+        if k in sup:
+            r = tt.recs[m['open_record']]
+            cancellations.append({'number': r['number'], 'day': m['day'], 'railways': [r['railway']],
+                                  'open_record': r['id'], 'superseded_by': sup[k],
+                                  'reason': 'regular open-data instance not listed in the official table; an '
+                                            'official extra train runs in its slot (renumbered/replaced)'})
+        del m['_hits']
+    twins = slot_twins(cols, tt, ex_recs, {(c['open_record'], c['day']) for c in cancellations}
+                       | {(rid, i['day']) for i in rep_info for rid in i['open_records']})
+    for r, day, no, k, n in twins:
+        cancellations.append({'number': r['number'], 'day': day, 'railways': [r['railway']],
+                              'open_record': r['id'], 'superseded_by': no,
+                              'reason': f'regular open-data instance not listed in the official table; {k} of its '
+                                        f'{n} hops coincide with the official extra train {no} (same slot, '
+                                        f'renumbered; phase-edge instance found by slot_twins)'})
+    xc['slot_twins'] = [{'open_record': r['id'], 'day': day, 'number': r['number'], 'superseded_by_extra': no,
+                         'hops_matched': k, 'hops': n} for r, day, no, k, n in twins]
+    xc['reverse_missing_in_official'] = [m for m in miss if not m['superseded_by_extra']]
+    xc['reverse_superseded_by_extra'] = [m for m in miss if m['superseded_by_extra']]
+    P(f'\n== cross-check regular trains (official vs open SaturdayHoliday data)')
+    P(f"  regular trains (merged columns): {xc['regular_trains']}, matched {xc['matched']}, unmatched "
+      f"{len(xc['unmatched'])} {xc['unmatched_reasons']}")
+    P(f"  times compared {xc['times_compared']}: equal {xc['times_equal']}, different {xc['times_different']}; "
+      f"stops compared {xc['stops_compared']}, all times equal {xc['stops_equal']}")
+    P(f"  not comparable: {xc['edge_times_not_comparable']} edge times (open record ends/starts there, "
+      f"{len(xc['edge_differences'])} of them differ), {xc['official_stops_beyond_open_coverage']} official times "
+      f"beyond the open record's coverage, {xc['official_stops_outside_network']} outside our network; "
+      f"interior stops missing in the open data: {xc['interior_stops_missing_in_open']}")
+    for u in xc['unmatched']:
+        if 'not in the open' in u['reason'] or 'no instance' in u['reason']:
+            P(f"  UNMATCHED {u['train_no']} {u['cols']} {u['first']} ({u['mapped_stops']} mapped stops): {u['reason']}")
+    for d in xc['differences']:
+        P(f"  DIFF {d['train_no']} {d['cols']} {d['station']} {d['ad']}: official {d['official']} open {d['open']} "
+          f"({d['diff_min']:+d} min)  {d['open_records']}")
+    for d in xc['interior_missing']:
+        P(f"  MISSING-IN-OPEN {d['train_no']} {d['station']} {d['ad']} official {d['official']} {d['open_records']}")
+    edge = Counter(d['station'] for d in xc['edge_differences'])
+    P(f"  edge differences by station (open data boundary; not errors): {dict(edge)}")
+    P(f"  reverse: open-data instances inside a table window that no official column lists: {len(miss)}; "
+      f"{len(cancellations)} of them are superseded by an official extra train in the same slot -> cancelled "
+      f"(written to 'cancellations'); {len(xc['reverse_missing_in_official'])} remain (reported only):")
+    for m in xc['reverse_superseded_by_extra']:
+        P(f"   superseded {m['open_record']} day {m['day']} by {m['superseded_by_extra']} ({m['first_expected']})")
+    for m in xc['reverse_missing_in_official']:
+        P(f"   missing {m['open_record']} day {m['day']} {m['tables']} {m['n_expected_stops']} stops, first {m['first_expected']}")
+    P(f"  slot twins (phase-edge instances whose hops coincide with one extra train -> cancelled): {len(twins)}")
+    for m in xc['slot_twins']:
+        P(f"   twin {m['open_record']} day {m['day']} = {m['superseded_by_extra']} ({m['hops_matched']}/{m['hops']} hops)")
+    P('\n== 時変 replacements')
+    for i in rep_info:
+        P(f"  {i['train_no']} day {i['day']} {i['first']} -> {i['last']}: {i['changed_times']}/{i['compared_times']} "
+          f"times changed; open {i['open_records']}; open stops not listed officially: {len(i['open_stops_not_in_official'])}")
+    P('\n== extra trains')
+    for i in ex_info:
+        if 'skipped' not in i:
+            P(f"  {i['train_no']} {i['name']} [{i['type'].split('.')[-1]}] {i['first']} -> {i['last']} "
+              f"({i['n_stops']} stops) {'→'.join(x.split('.')[-1] for x in i['railways'])}"
+              + (f" origin {i['origin_note']}" if i['origin_note'] else '') + (f" dest {i['dest_note']}" if i['dest_note'] else ''))
+
+    counts = {'columns': len(cols), 'columns_by_class': dict(ncls), 'merged_trains': len(trains),
+              'extra_trains': sum(1 for i in ex_info if 'skipped' not in i),
+              'extra_trains_skipped': sum(1 for i in ex_info if 'skipped' in i),
+              'extra_records': len(extras),
+              'extra_ltdexp_trains': sum(1 for i in ex_info if 'skipped' not in i and i['type'] == LTD),
+              'replacement_trains': len(rep_info), 'replacement_records': len(replacements),
+              'allnight_stations': len(A), 'cancellations': len(cancellations),
+              'allnight_stations_outside_announced': len(outside),
+              'allnight_outside_announced_included': bool(args.allnight_outside_announced)}
+    out = {'note': 'OFFICIAL JR East December-2026 timetable (12/31 ~19:00 -> 1/1 ~09:00, 72 line tables): '
+                   'New-Year extra trains (◆ 12月31日/1月1日運転) and 時変 time changes. Times = absolute minutes '
+                   'since 2026-12-31 00:00. Built by src/build_allnight_official.py.',
+           'source': os.path.relpath(args.csv, ROOT), 'calendar': 'SaturdayHoliday',
+           'allnight_window_for_station_set': [AN_LO, AN_HI], 'counts': counts,
+           'announced_sections': ann, 'allnight_stations_outside_announced': outside,
+           'allnight_stations_by_railway': {k: sorted(v & A) for k, v in sorted(A_lines.items()) if v & A},
+           'extra_train_info': ex_info, 'replacement_info': rep_info, 'crosscheck': xc,
+           'allnight_stations': sorted(A), 'trains': extras, 'replacements': replacements,
+           'cancellations': cancellations}
+    with open(args.out, 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    P(f'\n{counts}\n-> {args.out}')
+
+
+if __name__ == '__main__':
+    main()

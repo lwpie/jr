@@ -1,0 +1,5471 @@
+{
+ "meta": {
+  "title": "Published 最長大回り routes in JR East 東京近郊区間 (ground truth for solver validation)",
+  "compiled": "2026-12-08",
+  "facts_valid_as_of": "2026-12",
+  "language_note": "prose keys in English, quotes/station names in original Japanese",
+  "evidence_classes": {
+   "published_claim_read_directly": "the page/PDF making the claim was fetched and read on 2026-12-08",
+   "via_secondary": "claim relayed by another source; original not fetched",
+   "c_inference": "researcher's own arithmetic/inference (flagged inside notes)"
+  },
+  "caveat_official_sources": "www.jreast.co.jp could not be fetched (HTTP 403). Area history and fares rest on Wikipedia (citing JR East press releases), Impress Watch and 乗りものニュース.",
+  "duckdb_hint": "SELECT r.* FROM (SELECT unnest(routes) AS r FROM read_json('known_routes.json', maximum_object_size=20000000));",
+  "rosenmap_table": {
+   "url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "rows": 9990,
+   "rows_with_shortest_le_3km": 571,
+   "columns": "station_a, station_b, longest_km, shortest_km, route (～ separated nodes)",
+   "license_note": "© rosenmap.com (All rights reserved). Only a few rows are quoted here as facts; fetch the file for private validation, do not redistribute."
+  }
+ },
+ "current_longest": {
+  "as_of": "2026-12-08",
+  "area_version": "A2026",
+  "start_station": "北小金",
+  "end_station": "馬橋",
+  "reverse_also_valid": true,
+  "ticket_shortest_km": 2.9,
+  "fare_yen_ticket": 160,
+  "fare_yen_ic": 155,
+  "fare_evidence": "160円: wikiwiki_saicho_2026 (read directly) and impress_2025; IC 155円: search-result snippet of Impress Watch coverage only (via_secondary). JR East official page not fetched.",
+  "total_km": 1035.4,
+  "claimed_optimality": "東京近郊160円最長経路 (初乗り運賃区間で最長)。「8％増税前の段階でExcelソルバーを用いて最長を証明済み　2023年3月18日以降に関してもGraphillionを用いて証明済み」",
+  "primary_source_id": "wikiwiki_saicho_2026",
+  "corroborating_source_ids": [
+   "trafficnews_2018",
+   "nlab_2019",
+   "mynavi_2016",
+   "rosenmap_tokyo",
+   "atwiki_2025_26",
+   "yahoo_2026",
+   "hatena_78p_2024",
+   "geolog_2020",
+   "wikiwiki_saicho_2024",
+   "kondo_2010"
+  ],
+  "raw_route_wikiwiki_2026": "北小金[常磐線]友部[水戸線]小山[両毛線]高崎[高崎線]大宮[川越線]高麗川[八高線]八王子[横浜線]橋本[相模線]茅ヶ崎[東海道線]大船[京浜東北線・根岸線]鶴見[鶴見線]浜川崎[南武線支線]尻手[南武線]川崎[東海道線]品川[横須賀線]武蔵小杉[南武線]立川[中央線]西国分寺[武蔵野線]武蔵浦和[埼京線]赤羽[京浜東北線]南浦和[武蔵野線]西船橋[総武緩行線]千葉[成田線]松岸[総武本線]成東[東金線]大網[外房線]安房鴨川[内房線]蘇我[京葉線]東京[総武快速線]錦糸町[総武緩行線]秋葉原[京浜東北線]神田([京浜東北線]東京)[中央線]新宿[山手線]*2(東京[京浜東北線])日暮里[常磐線]馬橋",
+  "raw_route_trafficnews_2018": "北小金～（常磐線）～友部～（水戸線）～小山～（両毛線）～新前橋～（上越線）～高崎～（高崎線）～大宮～（川越線）～高麗川～（八高線）～八王子～（横浜線）～橋本～（相模線）～茅ケ崎～（東海道線）～大船～（根岸線・京浜東北線）～鶴見～（鶴見線）～浜川崎～（南武線支線）～尻手～（南武線）～川崎～（東海道線）～品川～（横須賀線）～武蔵小杉～（南武線）～立川～（中央線）～西国分寺～（武蔵野線）～武蔵浦和～（埼京線）～赤羽～（京浜東北線）～南浦和～（武蔵野線）～西船橋～（総武緩行線・総武本線）～佐倉～（成田線）～松岸～（総武本線）～成東～（東金線）～大網～（外房線）～安房鴨川～（内房線）～蘇我～（京葉線）～東京～（総武快速線）～錦糸町～（総武緩行線）～秋葉原～（山手線）～神田～（中央線）～新宿～（山手線）～日暮里～（常磐線）～馬橋",
+  "junctions_in_order": [
+   "北小金",
+   "友部",
+   "小山",
+   "新前橋",
+   "高崎",
+   "大宮",
+   "高麗川",
+   "八王子",
+   "橋本",
+   "茅ケ崎",
+   "大船",
+   "横浜",
+   "鶴見",
+   "浜川崎",
+   "尻手",
+   "川崎",
+   "品川",
+   "武蔵小杉",
+   "立川",
+   "西国分寺",
+   "武蔵浦和",
+   "赤羽",
+   "南浦和",
+   "西船橋",
+   "佐倉",
+   "松岸",
+   "成東",
+   "大網",
+   "安房鴨川",
+   "蘇我",
+   "東京",
+   "錦糸町",
+   "秋葉原",
+   "神田",
+   "新宿",
+   "田端",
+   "日暮里",
+   "馬橋"
+  ],
+  "legs_normalised": [
+   {
+    "seq": 1,
+    "line": "常磐線",
+    "from": "北小金",
+    "to": "友部",
+    "km_recalled": 76.8,
+    "cum_km": 76.8
+   },
+   {
+    "seq": 2,
+    "line": "水戸線",
+    "from": "友部",
+    "to": "小山",
+    "km_recalled": 50.2,
+    "cum_km": 127.0
+   },
+   {
+    "seq": 3,
+    "line": "両毛線",
+    "from": "小山",
+    "to": "新前橋",
+    "km_recalled": 84.4,
+    "cum_km": 211.4
+   },
+   {
+    "seq": 4,
+    "line": "上越線",
+    "from": "新前橋",
+    "to": "高崎",
+    "km_recalled": 7.3,
+    "cum_km": 218.7
+   },
+   {
+    "seq": 5,
+    "line": "高崎線",
+    "from": "高崎",
+    "to": "大宮",
+    "km_recalled": 74.7,
+    "cum_km": 293.4
+   },
+   {
+    "seq": 6,
+    "line": "川越線",
+    "from": "大宮",
+    "to": "高麗川",
+    "km_recalled": 30.6,
+    "cum_km": 324.0
+   },
+   {
+    "seq": 7,
+    "line": "八高線",
+    "from": "高麗川",
+    "to": "八王子",
+    "km_recalled": 31.1,
+    "cum_km": 355.1
+   },
+   {
+    "seq": 8,
+    "line": "横浜線",
+    "from": "八王子",
+    "to": "橋本",
+    "km_recalled": 8.8,
+    "cum_km": 363.9
+   },
+   {
+    "seq": 9,
+    "line": "相模線",
+    "from": "橋本",
+    "to": "茅ケ崎",
+    "km_recalled": 33.3,
+    "cum_km": 397.2
+   },
+   {
+    "seq": 10,
+    "line": "東海道本線",
+    "from": "茅ケ崎",
+    "to": "大船",
+    "km_recalled": 12.1,
+    "cum_km": 409.3
+   },
+   {
+    "seq": 11,
+    "line": "根岸線",
+    "from": "大船",
+    "to": "横浜",
+    "km_recalled": 22.1,
+    "cum_km": 431.4
+   },
+   {
+    "seq": 12,
+    "line": "東海道本線 (京浜東北線)",
+    "from": "横浜",
+    "to": "鶴見",
+    "km_recalled": 7.1,
+    "cum_km": 438.5
+   },
+   {
+    "seq": 13,
+    "line": "鶴見線",
+    "from": "鶴見",
+    "to": "浜川崎",
+    "km_recalled": 5.7,
+    "cum_km": 444.2
+   },
+   {
+    "seq": 14,
+    "line": "南武線 浜川崎支線",
+    "from": "浜川崎",
+    "to": "尻手",
+    "km_recalled": 4.1,
+    "cum_km": 448.3
+   },
+   {
+    "seq": 15,
+    "line": "南武線",
+    "from": "尻手",
+    "to": "川崎",
+    "km_recalled": 1.7,
+    "cum_km": 450.0
+   },
+   {
+    "seq": 16,
+    "line": "東海道本線",
+    "from": "川崎",
+    "to": "品川",
+    "km_recalled": 11.4,
+    "cum_km": 461.4
+   },
+   {
+    "seq": 17,
+    "line": "東海道本線支線 (品鶴線=横須賀線, 西大井経由)",
+    "from": "品川",
+    "to": "武蔵小杉",
+    "km_recalled": 10.0,
+    "cum_km": 471.4
+   },
+   {
+    "seq": 18,
+    "line": "南武線",
+    "from": "武蔵小杉",
+    "to": "立川",
+    "km_recalled": 28.0,
+    "cum_km": 499.4
+   },
+   {
+    "seq": 19,
+    "line": "中央本線",
+    "from": "立川",
+    "to": "西国分寺",
+    "km_recalled": 4.7,
+    "cum_km": 504.1
+   },
+   {
+    "seq": 20,
+    "line": "武蔵野線",
+    "from": "西国分寺",
+    "to": "武蔵浦和",
+    "km_recalled": 25.9,
+    "cum_km": 530.0
+   },
+   {
+    "seq": 21,
+    "line": "東北本線支線 (埼京線)",
+    "from": "武蔵浦和",
+    "to": "赤羽",
+    "km_recalled": 10.6,
+    "cum_km": 540.6
+   },
+   {
+    "seq": 22,
+    "line": "東北本線 (京浜東北線)",
+    "from": "赤羽",
+    "to": "南浦和",
+    "km_recalled": 9.3,
+    "cum_km": 549.9
+   },
+   {
+    "seq": 23,
+    "line": "武蔵野線 (新松戸を通過)",
+    "from": "南浦和",
+    "to": "西船橋",
+    "km_recalled": 40.1,
+    "cum_km": 590.0
+   },
+   {
+    "seq": 24,
+    "line": "総武本線 (千葉経由)",
+    "from": "西船橋",
+    "to": "佐倉",
+    "km_recalled": 34.7,
+    "cum_km": 624.7
+   },
+   {
+    "seq": 25,
+    "line": "成田線 (成田経由)",
+    "from": "佐倉",
+    "to": "松岸",
+    "km_recalled": 75.4,
+    "cum_km": 700.1
+   },
+   {
+    "seq": 26,
+    "line": "総武本線",
+    "from": "松岸",
+    "to": "成東",
+    "km_recalled": 40.4,
+    "cum_km": 740.5
+   },
+   {
+    "seq": 27,
+    "line": "東金線",
+    "from": "成東",
+    "to": "大網",
+    "km_recalled": 13.8,
+    "cum_km": 754.3
+   },
+   {
+    "seq": 28,
+    "line": "外房線",
+    "from": "大網",
+    "to": "安房鴨川",
+    "km_recalled": 70.4,
+    "cum_km": 824.7
+   },
+   {
+    "seq": 29,
+    "line": "内房線",
+    "from": "安房鴨川",
+    "to": "蘇我",
+    "km_recalled": 119.4,
+    "cum_km": 944.1
+   },
+   {
+    "seq": 30,
+    "line": "京葉線",
+    "from": "蘇我",
+    "to": "東京",
+    "km_recalled": 43.0,
+    "cum_km": 987.1
+   },
+   {
+    "seq": 31,
+    "line": "総武本線 (総武快速線)",
+    "from": "東京",
+    "to": "錦糸町",
+    "km_recalled": 4.8,
+    "cum_km": 991.9
+   },
+   {
+    "seq": 32,
+    "line": "総武本線支線 (総武緩行線)",
+    "from": "錦糸町",
+    "to": "秋葉原",
+    "km_recalled": 3.4,
+    "cum_km": 995.3
+   },
+   {
+    "seq": 33,
+    "line": "東北本線 (山手線・京浜東北線)",
+    "from": "秋葉原",
+    "to": "神田",
+    "km_recalled": 0.7,
+    "cum_km": 996.0
+   },
+   {
+    "seq": 34,
+    "line": "中央本線 (御茶ノ水・代々木経由)",
+    "from": "神田",
+    "to": "新宿",
+    "km_recalled": 9.0,
+    "cum_km": 1005.0
+   },
+   {
+    "seq": 35,
+    "line": "山手線 (池袋経由)",
+    "from": "新宿",
+    "to": "田端",
+    "km_recalled": 10.0,
+    "cum_km": 1015.0
+   },
+   {
+    "seq": 36,
+    "line": "東北本線 (山手線・京浜東北線)",
+    "from": "田端",
+    "to": "日暮里",
+    "km_recalled": 1.3,
+    "cum_km": 1016.3
+   },
+   {
+    "seq": 37,
+    "line": "常磐線",
+    "from": "日暮里",
+    "to": "馬橋",
+    "km_recalled": 19.1,
+    "cum_km": 1035.4
+   }
+  ],
+  "legs_km_evidence_class": "c_inference: per-leg km are recalled 営業キロ (not from a published per-leg table); sum == 1035.4",
+  "uniqueness_note": "No source describes an equal-length route with a different edge set. mynavi_2016: 「最長は北小金駅から馬橋駅までのルートに限定される」(the 武蔵野線 must pass 新松戸, which lies between the two stations). Reverse direction 馬橋→北小金 is equal length (hatena_78p_2024, rosenmap_tokyo). Solver should still enumerate ties.",
+  "why_stable_since_2010": "All area expansions after 2010-03-13 (2014-04, 2014-10, 2019-11, 2020-03, 2025-03, 2026-03) added only branches hanging off a single line (the 岡谷-辰野-塩尻 loop of 2014 is attached through a bridge), so they cannot lengthen a simple path between two stations <=3 km apart [c_inference, consistent with every dated source]."
+ },
+ "area_versions": [
+  {
+   "id": "A1998",
+   "valid_from": "1990-03-10",
+   "valid_to": "1999-05-31",
+   "change": "1973年設定の東京近郊区間 + 武蔵野線・埼京線・京葉線 (東京起点70km圏程度)",
+   "affects_loops": true,
+   "longest_min_fare_km": 520.7,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "wikiwiki_saicho_2026",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A1999",
+   "valid_from": "1999-06-01",
+   "valid_to": "2004-10-15",
+   "change": "拡大: 東海道本線 平塚-熱海, 八高線 高麗川-倉賀野, 東北本線 小山-宇都宮, 常磐線 土浦-勝田, 高崎線 熊谷-高崎, 上越線 高崎-新前橋, 両毛線, 水戸線, 内房線 木更津-君津",
+   "affects_loops": true,
+   "longest_min_fare_km": 776.1,
+   "longest_min_fare_pair": "上野～西日暮里",
+   "evidence": "wikiwiki_saicho_2026",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2004",
+   "valid_from": "2004-10-16",
+   "valid_to": "2008-03-14",
+   "change": "拡大 (盲腸線のみ): 伊東線, 中央本線 大月-韮崎, 東北本線 宇都宮-黒磯, 常磐線 勝田-日立, 上越線 新前橋-渋川, 外房線 茂原-大原",
+   "affects_loops": false,
+   "longest_min_fare_km": 776.1,
+   "longest_min_fare_pair": "上野～西日暮里",
+   "evidence": "wikiwiki_saicho_2026",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2008",
+   "valid_from": "2008-03-15",
+   "valid_to": "2009-03-13",
+   "change": "拡大 (盲腸線のみ): 常磐線 日立-高萩, 日光線",
+   "affects_loops": false,
+   "longest_min_fare_km": 776.1,
+   "longest_min_fare_pair": "上野～西日暮里",
+   "evidence": "wikiwiki_saicho_2026",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2009",
+   "valid_from": "2009-03-14",
+   "valid_to": "2010-03-12",
+   "change": "拡大: 総武本線 成東-銚子, 外房線 大原-安房鴨川, 内房線 君津-安房鴨川, 成田線 成田-松岸 (以上で房総の環が完成), 常磐線 高萩-いわき, 上越線 渋川-水上, 烏山線, 信越本線 高崎-横川, 鹿島線, 久留里線",
+   "affects_loops": true,
+   "longest_min_fare_km": 1039.2,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "atwiki_2009_10; wikiwiki_saicho_2026",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2010",
+   "valid_from": "2010-03-13",
+   "valid_to": "2014-03-31",
+   "change": "区間は不変。横須賀線 武蔵小杉駅 開業 (南武線と横須賀線が同一駅で交差するようになり経路が変化)",
+   "affects_loops": true,
+   "longest_min_fare_km": 1035.4,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "atwiki_2012_13; wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF"
+  },
+  {
+   "id": "A2014a",
+   "valid_from": "2014-04-01",
+   "valid_to": "2014-09-30",
+   "change": "拡大: 中央本線 韮崎-塩尻・岡谷-辰野-塩尻, 小海線 小淵沢-野辺山, 篠ノ井線 塩尻-松本, 水郡線 水戸-常陸大子・上菅谷-常陸太田",
+   "affects_loops": false,
+   "longest_min_fare_km": 1035.4,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "mynavi_2016 (2015-12-31 実行報告)",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2014b",
+   "valid_from": "2014-10-01",
+   "valid_to": "2019-11-29",
+   "change": "拡大 (盲腸線): 吾妻線",
+   "affects_loops": false,
+   "longest_min_fare_km": 1035.4,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "mynavi_2016; trafficnews_2018",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2019",
+   "valid_from": "2019-11-30",
+   "valid_to": "2020-03-13",
+   "change": "拡大 (盲腸線): 東海道本線 鶴見-羽沢横浜国大 (相鉄・JR直通線)",
+   "affects_loops": false,
+   "longest_min_fare_km": 1035.4,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "nlab_2019",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2020",
+   "valid_from": "2020-03-14",
+   "valid_to": "2025-03-14",
+   "change": "拡大 (盲腸線): 常磐線 いわき-浪江",
+   "affects_loops": false,
+   "longest_min_fare_km": 1035.4,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "rosenmap_tokyo; atwiki_2023_24; wikiwiki_saicho_2024; yahoo_2024",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2025",
+   "valid_from": "2025-03-15",
+   "valid_to": "2026-03-13",
+   "change": "拡大 (盲腸線): 篠ノ井線 松本-篠ノ井, 信越本線 篠ノ井-長野, 大糸線 松本-穂高",
+   "affects_loops": false,
+   "longest_min_fare_km": 1035.4,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "atwiki_2025_26; yahoo_2026",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  },
+  {
+   "id": "A2026",
+   "valid_from": "2026-03-14",
+   "valid_to": null,
+   "change": "拡大 (盲腸線): 大糸線 穂高-白馬。同日 JR東日本運賃改定 (電車特定区間・山手線内を幹線に統合, 初乗り160円)",
+   "affects_loops": false,
+   "longest_min_fare_km": 1035.4,
+   "longest_min_fare_pair": "北小金～馬橋",
+   "evidence": "wikiwiki_saicho_2026 (Last-modified 2026-09-17)",
+   "source_url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)"
+  }
+ ],
+ "min_fare_history": [
+  {
+   "valid_from": null,
+   "valid_to": "2014-03-31",
+   "ticket_yen": 130,
+   "ic_yen": null,
+   "note": "電車特定区間 1-3km。北小金→馬橋は「130円区間」",
+   "evidence": "atwiki_2009_10; atwiki_2012_13; mynavi_2009"
+  },
+  {
+   "valid_from": "2014-04-01",
+   "valid_to": "2019-09-30",
+   "ticket_yen": 140,
+   "ic_yen": 133,
+   "note": "",
+   "evidence": "mynavi_2016 「きっぷで140円、IC乗車券で133円」; trafficnews_2018"
+  },
+  {
+   "valid_from": "2019-10-01",
+   "valid_to": "2023-03-17",
+   "ticket_yen": 140,
+   "ic_yen": null,
+   "note": "電車特定区間の初乗りは幹線より10円安い時期 (wikiwiki)",
+   "evidence": "nlab_2019; wikiwiki_saicho_2026"
+  },
+  {
+   "valid_from": "2023-03-18",
+   "valid_to": "2026-03-13",
+   "ticket_yen": 150,
+   "ic_yen": 146,
+   "note": "trafficnews_2026: 「2025年12月現在、東京圏の最低運賃は150円（ICカード利用時は146円）」",
+   "evidence": "yahoo_2024; trafficnews_2026; wikiwiki_saicho_2024"
+  },
+  {
+   "valid_from": "2026-03-14",
+   "valid_to": null,
+   "ticket_yen": 160,
+   "ic_yen": 155,
+   "note": "IC155円は検索結果スニペット (Impress Watch 系記事) による。JR東日本公式ページは未取得 (403)",
+   "evidence": "impress_2025; wikiwiki_saicho_2026 「東京近郊160円最長経路」"
+  }
+ ],
+ "sources": [
+  {
+   "id": "wikiwiki_saicho_2026",
+   "url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "title": "最長大回り経路 - 東京近郊区間大回り Wiki*",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2026-09-17",
+   "date_note": "Last-modified: 2026-09-17 (木) 16:07:59; 運賃表記は2026年3月14日現在",
+   "type": "enthusiast_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "wikiwiki_saicho_2024",
+   "url": "https://web.archive.org/web/20241106055833/https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "title": "最長大回り経路 - 東京近郊区間大回り Wiki* (Wayback 2024-11-06)",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2024-09-10",
+   "date_note": "Last-modified: 2024-09-10; 運賃表記は2023年3月18日現在",
+   "type": "enthusiast_wiki_archive",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "trafficnews_2018",
+   "url": "https://trafficnews.jp/post/82516/3",
+   "title": "140円払えば関東一周できる？ JR線「大回り乗車」を楽しむ 制限や注意点も (3/4)",
+   "author": "草町義和",
+   "date": "2018-12-29",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "nlab_2019",
+   "url": "https://nlab.itmedia.co.jp/cont/articles/3299338/2/",
+   "title": "たった140円のきっぷで1000キロ以上も乗れる!? 鉄オタだけが知る年に1度だけ実現する「幻の最長ルート」とは (2/2)",
+   "author": "大泉勝彦",
+   "date": "2019-12-29",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "mynavi_2016",
+   "url": "https://news.mynavi.jp/article/railwaynews-1/",
+   "title": "140円きっぷで1035.4km「大回り乗車」決行する\"猛者\"現る - 鉄道ニュース週報(1)",
+   "author": "杉山淳一",
+   "date": "2016-01-08",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "mynavi_2009",
+   "url": "https://news.mynavi.jp/article/tips-3",
+   "title": "「大回り乗車」で格安日帰り旅行も! エキナカショッピングも!! (もっとおトクに! 賢い鉄道旅行術 第3回)",
+   "author": "杉山淳一",
+   "date": "2009-01-30",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "atwiki_2025_26",
+   "url": "https://w.atwiki.jp/kanto_oomawari/pages/26.html",
+   "title": "2025年大晦日～2026年元日終夜運転利用の150円最長大回り乗車(北小金→馬橋)プラン - 東京近郊区間大回り乗車@ウィキ",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2025-12-25",
+   "date_note": "最終更新：2025年12月25日 23:51",
+   "type": "enthusiast_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "atwiki_2024_25",
+   "url": "https://w.atwiki.jp/kanto_oomawari/pages/23.html",
+   "title": "2024年大晦日～2025年元日終夜運転利用の最長大回り乗車プラン",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2024-12-29",
+   "date_note": "最終更新：2024年12月29日 16:45",
+   "type": "enthusiast_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "atwiki_2023_24",
+   "url": "https://w.atwiki.jp/kanto_oomawari/pages/22.html",
+   "title": "2023年大晦日～2024年元日終夜運転利用の最長大回り乗車プラン",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2023-12-31",
+   "date_note": "最終更新：2023年12月31日 13:22",
+   "type": "enthusiast_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "atwiki_2012_13",
+   "url": "https://w.atwiki.jp/kanto_oomawari/pages/21.html",
+   "title": "2012年大晦日～2013年元日終夜運転利用の最長大回り乗車プラン",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2013-01-02",
+   "date_note": "最終更新：2013年01月02日 18:09",
+   "type": "enthusiast_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "atwiki_2009_10",
+   "url": "https://w.atwiki.jp/kanto_oomawari/pages/19.html",
+   "title": "2009年大晦日～2010年元旦終夜運転利用の最長大回り乗車プラン",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2012-11-11",
+   "date_note": "最終更新：2012年11月11日 11:28 (2009年12月のプランのアーカイブ)",
+   "type": "enthusiast_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "atwiki_namie_nagano",
+   "url": "https://w.atwiki.jp/kanto_oomawari/pages/27.html",
+   "title": "2025年大晦日～2026年元日終夜運転利用の最長大回り乗車(浪江→長野)プラン",
+   "author": "wiki 編集者 (匿名)",
+   "date": "2026-08-12",
+   "date_note": "最終更新：2026年08月12日 01:36",
+   "type": "enthusiast_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "atwiki_gaishu_2009",
+   "url": "https://w.atwiki.jp/kanto_oomawari/pages/16.html",
+   "title": "外周ルート (2ch「東京近郊区間大回り乗車スレ14」2009-10-10 の転載)",
+   "author": "2ch 名無し",
+   "date": "2009-10-10",
+   "date_note": "wiki 最終更新：2009年10月19日",
+   "type": "forum_post_via_wiki",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "rosenmap_tokyo",
+   "url": "https://rosenmap.com/maps/jr-urban/tokyo/",
+   "title": "東京近郊区間最長大回り | 鉄道路線地図アーカイブ!",
+   "author": "rosenmap.com 管理人",
+   "date": "2023-07-08",
+   "date_note": "初版 2021/12/15，最終更新日 2023/7/8; per-pair table = https://rosenmap.com/maps/jr-urban/tokyo/station.csv (9,990 rows)",
+   "type": "independent_computation",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "yahoo_2024",
+   "url": "https://news.yahoo.co.jp/expert/articles/b67690f4e348cb5fffcc2f6b504c49654ae6ac61",
+   "title": "「年越し大回り」150円で首都圏JR線の1035.4kmを33時間で制覇！ 今年も挑戦者は現れるか？",
+   "author": "鉄道乗蔵",
+   "date": "2024-12-28",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "yahoo_2025",
+   "url": "https://news.yahoo.co.jp/expert/articles/1a6da2ea749a1fdf70730d58c015cd8a1bfd1795",
+   "title": "2025年「年越し大回り」参加者は200人超え？ 駅ナカ消費や現地への交通費でJRの売上にも貢献！",
+   "author": "鉄道乗蔵",
+   "date": "2025-01-02",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "yahoo_2026",
+   "url": "https://news.yahoo.co.jp/expert/articles/f590f0302d14188b24fabf56cbb2804281024183",
+   "title": "なぜ、150円で1035.4km、30時間超えの旅ができる？…首都圏のJR「年越し大回り乗車」",
+   "author": "鉄道乗蔵",
+   "date": "2026-01-01",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "hatena_78p_2024",
+   "url": "https://jub7le8ep.hatenablog.jp/entry/2023-2024Detourain",
+   "title": "#年越し最長大回り 「馬橋→北小金」完走レポート(2023.12.31~2024.01.01) - 78Pの旅log!",
+   "author": "78P",
+   "date": "2024-01-02",
+   "date_note": "",
+   "type": "blog_trip_report",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "togetter_2016",
+   "url": "http://togetter.com/li/919951",
+   "title": "140円で行く関東JR線1040kmの旅 #年越し最長大回り - Togetterまとめ",
+   "author": "海垣 ほか",
+   "date": "",
+   "date_note": "未取得 (2015-12-31～2016-01-01 の実行のまとめ)。mynavi_2016 と hatena_78p_2024 からのリンクで存在のみ確認",
+   "type": "social_media_summary_not_fetched",
+   "fetched": ""
+  },
+  {
+   "id": "youtube_yorumelon",
+   "url": "https://www.youtube.com/watch?v=jU2y70lICp8",
+   "title": "【極限の大回り乗車】140円で1035.4km移動する年越し最長大回り乗車に挑み、情緒が狂うゆかりさん《VOICEROID解説》",
+   "author": "ヨルメロン",
+   "date": "",
+   "date_note": "タイトルのみ oEmbed で確認。投稿日未確認 (140円時代)",
+   "type": "video_title_only",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "geolog_2020",
+   "url": "https://kyohju.com/article/post-1209.html",
+   "title": "1日でできる大回りの限界に挑戦してみた【900km】 | GEOLOG",
+   "author": "GEOLOG 管理人",
+   "date": "2020-05-06",
+   "date_note": "更新 2021-02-07; 乗車は2020年3月ダイヤ改正前",
+   "type": "blog_trip_report",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "ameblo_cosmo_2019",
+   "url": "https://ameblo.jp/cosmo2019/entry-12538380770.html",
+   "title": "１日最長に挑戦、東京近郊区間の大回り乗車 | １日８２９．４ｋｍへの挑戦",
+   "author": "cosmo2019",
+   "date": "2019-10-22",
+   "date_note": "",
+   "type": "blog_plan",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "omolite_2017",
+   "url": "https://web.archive.org/web/20211206080609/http://omolite.webcrow.jp/detour/tokyo.html",
+   "title": "東京近郊１日最長大回りの探求",
+   "author": "omolite",
+   "date": "2017-10-03",
+   "date_note": "Last modified: Tue Oct 3 16:51:02 JST 2017 (Wayback 2021-12-06)",
+   "type": "personal_site_archive",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "chiebukuro_2022",
+   "url": "https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14263914644",
+   "title": "東京近郊区間で普段からできる最長大回り乗車を教えてください。",
+   "author": "YST (回答者)",
+   "date": "2022-07-03",
+   "date_note": "",
+   "type": "qa_site",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "moneyplus_2019",
+   "url": "https://media.moneyforward.com/articles/3243",
+   "title": "200円未満で｢鉄道の旅｣満喫､JR大回り乗車の楽しみ方",
+   "author": "岸田法眼",
+   "date": "2019-07-04",
+   "date_note": "ダイヤは2019年3月14日時点; 行程は画像 https://res.cloudinary.com/hya19ty1g/image/upload/q_auto/v1562161417/moneyplus/NEWS/20190704-oomawari-tokyo-heijitsu.jpg",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "itmedia_2010",
+   "url": "https://www.itmedia.co.jp/style/spv/1001/09/news006_5.html",
+   "title": "第23鉄 位置情報ゲーム『コロプラ』で“130円大回りの旅”を満喫（計画編）(5/5)",
+   "author": "杉山淳一",
+   "date": "2010-01-09",
+   "date_note": "URL の日付より",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "sankei_2008",
+   "url": "https://web.archive.org/web/20080907011854/http://sankei.jp.msn.com/region/kanto/ibaraki/080904/ibr0809040334000-n1.htm",
+   "title": "１５０円で関東１周できます ＪＲの特例利用 - MSN産経ニュース",
+   "author": "石田努",
+   "date": "2008-09-04",
+   "date_note": "",
+   "type": "news_media_archive",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "horiyama_hamuro_2015",
+   "url": "https://orsj.org/wp-content/corsj/or60-10/or60_10_600.pdf",
+   "title": "大都市近郊区間の経路の効率的な列挙と検索 (オペレーションズ・リサーチ 60(10), 600-607)",
+   "author": "堀山貴史, 羽室行信",
+   "date": "2015-10",
+   "date_note": "グラフは東京近郊区間 2014年1月現在",
+   "type": "academic_paper",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "inuzuka_taji_2016",
+   "url": "https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1981-03.pdf",
+   "title": "時空間ネットワークを用いた大都市近郊区間における最長経路探索 (数理解析研究所講究録 1981, 27-44)",
+   "author": "犬塚幹夫, 田地宏一",
+   "date": "2016",
+   "date_note": "時刻表データは2014年7月; 同一PDF: https://repository.kulib.kyoto-u.ac.jp/server/api/core/bitstreams/1312ce31-984b-4685-86cf-1fa139e2f82b/content",
+   "type": "academic_paper",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "graphillion_slides_2013",
+   "url": "https://www.edu.kobe-u.ac.jp/istc-tamlab/cspsat/pdf-open/cspsat2_seminar06_nakamoto.pdf",
+   "title": "Graphillion (CSPSAT2 セミナー資料)",
+   "author": "中元政一 (JST ERATO湊プロジェクト)",
+   "date": "2013-07",
+   "date_note": "PDF CreationDate 2013-07-30",
+   "type": "slides",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "wikipedia_kinkou",
+   "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E9%83%BD%E5%B8%82%E8%BF%91%E9%83%8A%E5%8C%BA%E9%96%93_(JR)",
+   "title": "大都市近郊区間 (JR) - Wikipedia",
+   "author": "Wikipedia 編集者",
+   "date": "2026-04-27",
+   "date_note": "API 取得版 revision timestamp 2026-04-27T10:19:14Z",
+   "type": "encyclopedia",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "impress_2025",
+   "url": "https://www.watch.impress.co.jp/docs/news/2036143.html",
+   "title": "JR東日本、26年3月に平均7.1%の運賃値上げ 初乗り160円",
+   "author": "Impress Watch",
+   "date": "2025-08-01",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "trafficnews_2026",
+   "url": "https://trafficnews.jp/post/627492/2",
+   "title": "150円で関東一周!? JRの“合法”格安旅行「大回り乗車」のカラクリ 2025年にエリア拡大 (2/2)",
+   "author": "乗りものニュース",
+   "date": "2026-01-24",
+   "date_note": "",
+   "type": "news_media",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "kondo_2010",
+   "url": "https://routesearch.kanpaku.jp/supplement6.htm",
+   "title": "ＥＸＣＥＬによる最長片道ルート探索 補6. 2010年3月版最長ルート",
+   "author": "近藤英明 (KONDO Hideaki)",
+   "date": "2010-02-25",
+   "date_note": "初版： 2010年2月25日　最終更新： 2010年2月25日 (横須賀線武蔵小杉駅開業・2009年3月拡大を反映)",
+   "type": "independent_computation_with_optimality_argument",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "kondo_2005",
+   "url": "https://routesearch.kanpaku.jp/supplement1.htm",
+   "title": "ＥＸＣＥＬによる最長片道ルート探索 補１． 東京近郊区間130円切符の最長大回りルート",
+   "author": "近藤英明 (KONDO Hideaki)",
+   "date": "2005-03-08",
+   "date_note": "初版： 2005年2月27日　最終更新： 2005年3月8日",
+   "type": "independent_computation_with_optimality_argument",
+   "fetched": "2026-12-08"
+  },
+  {
+   "id": "tairayuki_2026",
+   "url": "https://tairayukiblog.hatenablog.jp/entry/2026/01/04/062514",
+   "title": "大都市近郊区間の大回り乗車関連記事２点を拝読しての感想 - 平行普通列車",
+   "author": "tairayuki",
+   "date": "2026-01-04",
+   "date_note": "",
+   "type": "blog",
+   "fetched": "2026-12-08"
+  }
+ ],
+ "routes": [
+  {
+   "id": "R01",
+   "category": "min_fare_longest",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2026",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": 2.9,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 160,
+   "claimed_optimality": "東京近郊160円最長経路 (最長を証明済みと記載)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金[常磐線]友部[水戸線]小山[両毛線]高崎[高崎線]大宮[川越線]高麗川[八高線]八王子[横浜線]橋本[相模線]茅ヶ崎[東海道線]大船[京浜東北線・根岸線]鶴見[鶴見線]浜川崎[南武線支線]尻手[南武線]川崎[東海道線]品川[横須賀線]武蔵小杉[南武線]立川[中央線]西国分寺[武蔵野線]武蔵浦和[埼京線]赤羽[京浜東北線]南浦和[武蔵野線]西船橋[総武緩行線]千葉[成田線]松岸[総武本線]成東[東金線]大網[外房線]安房鴨川[内房線]蘇我[京葉線]東京[総武快速線]錦糸町[総武緩行線]秋葉原[京浜東北線]神田([京浜東北線]東京)[中央線]新宿[山手線]*2(東京[京浜東北線])日暮里[常磐線]馬橋",
+   "junctions": [
+    "北小金",
+    "友部",
+    "小山",
+    "高崎",
+    "大宮",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "千葉",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "馬橋"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "常磐線",
+     "from": "北小金",
+     "to": "友部"
+    },
+    {
+     "seq": 2,
+     "line": "水戸線",
+     "from": "友部",
+     "to": "小山"
+    },
+    {
+     "seq": 3,
+     "line": "両毛線",
+     "from": "小山",
+     "to": "高崎"
+    },
+    {
+     "seq": 4,
+     "line": "高崎線",
+     "from": "高崎",
+     "to": "大宮"
+    },
+    {
+     "seq": 5,
+     "line": "川越線",
+     "from": "大宮",
+     "to": "高麗川"
+    },
+    {
+     "seq": 6,
+     "line": "八高線",
+     "from": "高麗川",
+     "to": "八王子"
+    },
+    {
+     "seq": 7,
+     "line": "横浜線",
+     "from": "八王子",
+     "to": "橋本"
+    },
+    {
+     "seq": 8,
+     "line": "相模線",
+     "from": "橋本",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 9,
+     "line": "東海道線",
+     "from": "茅ヶ崎",
+     "to": "大船"
+    },
+    {
+     "seq": 10,
+     "line": "京浜東北線・根岸線",
+     "from": "大船",
+     "to": "鶴見"
+    },
+    {
+     "seq": 11,
+     "line": "鶴見線",
+     "from": "鶴見",
+     "to": "浜川崎"
+    },
+    {
+     "seq": 12,
+     "line": "南武線支線",
+     "from": "浜川崎",
+     "to": "尻手"
+    },
+    {
+     "seq": 13,
+     "line": "南武線",
+     "from": "尻手",
+     "to": "川崎"
+    },
+    {
+     "seq": 14,
+     "line": "東海道線",
+     "from": "川崎",
+     "to": "品川"
+    },
+    {
+     "seq": 15,
+     "line": "横須賀線",
+     "from": "品川",
+     "to": "武蔵小杉"
+    },
+    {
+     "seq": 16,
+     "line": "南武線",
+     "from": "武蔵小杉",
+     "to": "立川"
+    },
+    {
+     "seq": 17,
+     "line": "中央線",
+     "from": "立川",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 18,
+     "line": "武蔵野線",
+     "from": "西国分寺",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 19,
+     "line": "埼京線",
+     "from": "武蔵浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 20,
+     "line": "京浜東北線",
+     "from": "赤羽",
+     "to": "南浦和"
+    },
+    {
+     "seq": 21,
+     "line": "武蔵野線",
+     "from": "南浦和",
+     "to": "西船橋"
+    },
+    {
+     "seq": 22,
+     "line": "総武緩行線",
+     "from": "西船橋",
+     "to": "千葉"
+    },
+    {
+     "seq": 23,
+     "line": "成田線",
+     "from": "千葉",
+     "to": "松岸"
+    },
+    {
+     "seq": 24,
+     "line": "総武本線",
+     "from": "松岸",
+     "to": "成東"
+    },
+    {
+     "seq": 25,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 26,
+     "line": "外房線",
+     "from": "大網",
+     "to": "安房鴨川"
+    },
+    {
+     "seq": 27,
+     "line": "内房線",
+     "from": "安房鴨川",
+     "to": "蘇我"
+    },
+    {
+     "seq": 28,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "東京"
+    },
+    {
+     "seq": 29,
+     "line": "総武快速線",
+     "from": "東京",
+     "to": "錦糸町"
+    },
+    {
+     "seq": 30,
+     "line": "総武緩行線",
+     "from": "錦糸町",
+     "to": "秋葉原"
+    },
+    {
+     "seq": 31,
+     "line": "京浜東北線",
+     "from": "秋葉原",
+     "to": "神田"
+    },
+    {
+     "seq": 32,
+     "line": "中央線",
+     "from": "神田",
+     "to": "新宿"
+    },
+    {
+     "seq": 33,
+     "line": "山手線",
+     "from": "新宿",
+     "to": "日暮里"
+    },
+    {
+     "seq": 34,
+     "line": "常磐線",
+     "from": "日暮里",
+     "to": "馬橋"
+    }
+   ],
+   "quote_ja": "北小金～馬橋 1035.4km 8％増税前の段階でExcelソルバーを用いて最長を証明済み　2023年3月18日以降に関してもGraphillionを用いて証明済み",
+   "notes": "route_raw は原文そのまま (括弧内は折り返し乗車特例を使う場合の追加、*2 は脚注「池袋経由」)。legs は括弧と脚注記号を除いて機械分解。「このルートはいずれも1日では回りきれず、大晦日の終夜運転の時のみ実行可能である。」"
+  },
+  {
+   "id": "R02",
+   "category": "min_fare_longest",
+   "source_id": "wikiwiki_saicho_2024",
+   "source_url": "https://web.archive.org/web/20241106055833/https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2024-09-10",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": 2.9,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "東京近郊150円最長経路 (最長を証明済みと記載)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金[常磐線]友部[水戸線]小山[両毛線]高崎[高崎線]大宮[川越線]高麗川[八高線]八王子[横浜線]橋本[相模線]茅ヶ崎[東海道線]大船[京浜東北線・根岸線]鶴見[鶴見線]浜川崎[南武線支線]尻手[南武線]川崎[東海道線]品川[横須賀線]武蔵小杉[南武線]立川[中央線]西国分寺[武蔵野線]武蔵浦和[埼京線]赤羽[京浜東北線]南浦和[武蔵野線]西船橋[総武緩行線]千葉[成田線]松岸[総武本線]成東[東金線]大網[外房線]安房鴨川[内房線]蘇我[京葉線]東京[総武快速線]錦糸町[総武緩行線]秋葉原[京浜東北線]神田[中央線]新宿[山手線]日暮里[常磐線]馬橋",
+   "junctions": [
+    "北小金",
+    "友部",
+    "小山",
+    "高崎",
+    "大宮",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "千葉",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "馬橋"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "常磐線",
+     "from": "北小金",
+     "to": "友部"
+    },
+    {
+     "seq": 2,
+     "line": "水戸線",
+     "from": "友部",
+     "to": "小山"
+    },
+    {
+     "seq": 3,
+     "line": "両毛線",
+     "from": "小山",
+     "to": "高崎"
+    },
+    {
+     "seq": 4,
+     "line": "高崎線",
+     "from": "高崎",
+     "to": "大宮"
+    },
+    {
+     "seq": 5,
+     "line": "川越線",
+     "from": "大宮",
+     "to": "高麗川"
+    },
+    {
+     "seq": 6,
+     "line": "八高線",
+     "from": "高麗川",
+     "to": "八王子"
+    },
+    {
+     "seq": 7,
+     "line": "横浜線",
+     "from": "八王子",
+     "to": "橋本"
+    },
+    {
+     "seq": 8,
+     "line": "相模線",
+     "from": "橋本",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 9,
+     "line": "東海道線",
+     "from": "茅ヶ崎",
+     "to": "大船"
+    },
+    {
+     "seq": 10,
+     "line": "京浜東北線・根岸線",
+     "from": "大船",
+     "to": "鶴見"
+    },
+    {
+     "seq": 11,
+     "line": "鶴見線",
+     "from": "鶴見",
+     "to": "浜川崎"
+    },
+    {
+     "seq": 12,
+     "line": "南武線支線",
+     "from": "浜川崎",
+     "to": "尻手"
+    },
+    {
+     "seq": 13,
+     "line": "南武線",
+     "from": "尻手",
+     "to": "川崎"
+    },
+    {
+     "seq": 14,
+     "line": "東海道線",
+     "from": "川崎",
+     "to": "品川"
+    },
+    {
+     "seq": 15,
+     "line": "横須賀線",
+     "from": "品川",
+     "to": "武蔵小杉"
+    },
+    {
+     "seq": 16,
+     "line": "南武線",
+     "from": "武蔵小杉",
+     "to": "立川"
+    },
+    {
+     "seq": 17,
+     "line": "中央線",
+     "from": "立川",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 18,
+     "line": "武蔵野線",
+     "from": "西国分寺",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 19,
+     "line": "埼京線",
+     "from": "武蔵浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 20,
+     "line": "京浜東北線",
+     "from": "赤羽",
+     "to": "南浦和"
+    },
+    {
+     "seq": 21,
+     "line": "武蔵野線",
+     "from": "南浦和",
+     "to": "西船橋"
+    },
+    {
+     "seq": 22,
+     "line": "総武緩行線",
+     "from": "西船橋",
+     "to": "千葉"
+    },
+    {
+     "seq": 23,
+     "line": "成田線",
+     "from": "千葉",
+     "to": "松岸"
+    },
+    {
+     "seq": 24,
+     "line": "総武本線",
+     "from": "松岸",
+     "to": "成東"
+    },
+    {
+     "seq": 25,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 26,
+     "line": "外房線",
+     "from": "大網",
+     "to": "安房鴨川"
+    },
+    {
+     "seq": 27,
+     "line": "内房線",
+     "from": "安房鴨川",
+     "to": "蘇我"
+    },
+    {
+     "seq": 28,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "東京"
+    },
+    {
+     "seq": 29,
+     "line": "総武快速線",
+     "from": "東京",
+     "to": "錦糸町"
+    },
+    {
+     "seq": 30,
+     "line": "総武緩行線",
+     "from": "錦糸町",
+     "to": "秋葉原"
+    },
+    {
+     "seq": 31,
+     "line": "京浜東北線",
+     "from": "秋葉原",
+     "to": "神田"
+    },
+    {
+     "seq": 32,
+     "line": "中央線",
+     "from": "神田",
+     "to": "新宿"
+    },
+    {
+     "seq": 33,
+     "line": "山手線",
+     "from": "新宿",
+     "to": "日暮里"
+    },
+    {
+     "seq": 34,
+     "line": "常磐線",
+     "from": "日暮里",
+     "to": "馬橋"
+    }
+   ],
+   "quote_ja": "東京近郊150円最長経路 北小金～馬橋、1035.4km。8％増税前の段階でExcelソルバーを用いて最長を証明済み　2023年3月18日以降に関してもGraphillionを用いて証明済み",
+   "notes": "Wayback 2024-11-06 版 (Last-modified 2024-09-10)。経路文字列は2026年版から括弧部分を除いたものと同一。同版の注記: 「東京近郊の場合は180円や230円で150円最長より長いルートが発見されていますがここでは掲載しません。」"
+  },
+  {
+   "id": "R03",
+   "category": "min_fare_longest",
+   "source_id": "trafficnews_2018",
+   "source_url": "https://trafficnews.jp/post/82516/3",
+   "source_date": "2018-12-29",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2014b",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "東京近郊区間内の最安運賃（140円）で、最も長いルート",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金～（常磐線）～友部～（水戸線）～小山～（両毛線）～新前橋～（上越線）～高崎～（高崎線）～大宮～（川越線）～高麗川～（八高線）～八王子～（横浜線）～橋本～（相模線）～茅ケ崎～（東海道線）～大船～（根岸線・京浜東北線）～鶴見～（鶴見線）～浜川崎～（南武線支線）～尻手～（南武線）～川崎～（東海道線）～品川～（横須賀線）～武蔵小杉～（南武線）～立川～（中央線）～西国分寺～（武蔵野線）～武蔵浦和～（埼京線）～赤羽～（京浜東北線）～南浦和～（武蔵野線）～西船橋～（総武緩行線・総武本線）～佐倉～（成田線）～松岸～（総武本線）～成東～（東金線）～大網～（外房線）～安房鴨川～（内房線）～蘇我～（京葉線）～東京～（総武快速線）～錦糸町～（総武緩行線）～秋葉原～（山手線）～神田～（中央線）～新宿～（山手線）～日暮里～（常磐線）～馬橋",
+   "junctions": [
+    "北小金",
+    "友部",
+    "小山",
+    "新前橋",
+    "高崎",
+    "大宮",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ケ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "佐倉",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "馬橋"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "常磐線",
+     "from": "北小金",
+     "to": "友部"
+    },
+    {
+     "seq": 2,
+     "line": "水戸線",
+     "from": "友部",
+     "to": "小山"
+    },
+    {
+     "seq": 3,
+     "line": "両毛線",
+     "from": "小山",
+     "to": "新前橋"
+    },
+    {
+     "seq": 4,
+     "line": "上越線",
+     "from": "新前橋",
+     "to": "高崎"
+    },
+    {
+     "seq": 5,
+     "line": "高崎線",
+     "from": "高崎",
+     "to": "大宮"
+    },
+    {
+     "seq": 6,
+     "line": "川越線",
+     "from": "大宮",
+     "to": "高麗川"
+    },
+    {
+     "seq": 7,
+     "line": "八高線",
+     "from": "高麗川",
+     "to": "八王子"
+    },
+    {
+     "seq": 8,
+     "line": "横浜線",
+     "from": "八王子",
+     "to": "橋本"
+    },
+    {
+     "seq": 9,
+     "line": "相模線",
+     "from": "橋本",
+     "to": "茅ケ崎"
+    },
+    {
+     "seq": 10,
+     "line": "東海道線",
+     "from": "茅ケ崎",
+     "to": "大船"
+    },
+    {
+     "seq": 11,
+     "line": "根岸線・京浜東北線",
+     "from": "大船",
+     "to": "鶴見"
+    },
+    {
+     "seq": 12,
+     "line": "鶴見線",
+     "from": "鶴見",
+     "to": "浜川崎"
+    },
+    {
+     "seq": 13,
+     "line": "南武線支線",
+     "from": "浜川崎",
+     "to": "尻手"
+    },
+    {
+     "seq": 14,
+     "line": "南武線",
+     "from": "尻手",
+     "to": "川崎"
+    },
+    {
+     "seq": 15,
+     "line": "東海道線",
+     "from": "川崎",
+     "to": "品川"
+    },
+    {
+     "seq": 16,
+     "line": "横須賀線",
+     "from": "品川",
+     "to": "武蔵小杉"
+    },
+    {
+     "seq": 17,
+     "line": "南武線",
+     "from": "武蔵小杉",
+     "to": "立川"
+    },
+    {
+     "seq": 18,
+     "line": "中央線",
+     "from": "立川",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 19,
+     "line": "武蔵野線",
+     "from": "西国分寺",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 20,
+     "line": "埼京線",
+     "from": "武蔵浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 21,
+     "line": "京浜東北線",
+     "from": "赤羽",
+     "to": "南浦和"
+    },
+    {
+     "seq": 22,
+     "line": "武蔵野線",
+     "from": "南浦和",
+     "to": "西船橋"
+    },
+    {
+     "seq": 23,
+     "line": "総武緩行線・総武本線",
+     "from": "西船橋",
+     "to": "佐倉"
+    },
+    {
+     "seq": 24,
+     "line": "成田線",
+     "from": "佐倉",
+     "to": "松岸"
+    },
+    {
+     "seq": 25,
+     "line": "総武本線",
+     "from": "松岸",
+     "to": "成東"
+    },
+    {
+     "seq": 26,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 27,
+     "line": "外房線",
+     "from": "大網",
+     "to": "安房鴨川"
+    },
+    {
+     "seq": 28,
+     "line": "内房線",
+     "from": "安房鴨川",
+     "to": "蘇我"
+    },
+    {
+     "seq": 29,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "東京"
+    },
+    {
+     "seq": 30,
+     "line": "総武快速線",
+     "from": "東京",
+     "to": "錦糸町"
+    },
+    {
+     "seq": 31,
+     "line": "総武緩行線",
+     "from": "錦糸町",
+     "to": "秋葉原"
+    },
+    {
+     "seq": 32,
+     "line": "山手線",
+     "from": "秋葉原",
+     "to": "神田"
+    },
+    {
+     "seq": 33,
+     "line": "中央線",
+     "from": "神田",
+     "to": "新宿"
+    },
+    {
+     "seq": 34,
+     "line": "山手線",
+     "from": "新宿",
+     "to": "日暮里"
+    },
+    {
+     "seq": 35,
+     "line": "常磐線",
+     "from": "日暮里",
+     "to": "馬橋"
+    }
+   ],
+   "quote_ja": "なお、東京近郊区間内の最安運賃（140円）で、最も長いルートになるのは次の通りです。…営業キロは1035.4km。東海道・山陽本線なら、東京～新山口間（1027.0km）に相当します。",
+   "notes": "地図キャプション (4/4頁): 「東京近郊区間内で140円の乗車券を使う場合の最長ルート（赤）。実際に140円で移動できるのは年末年始の1度だけだ（乗りものニュース編集部作成）。」"
+  },
+  {
+   "id": "R04",
+   "category": "min_fare_longest",
+   "source_id": "nlab_2019",
+   "source_url": "https://nlab.itmedia.co.jp/cont/articles/3299338/2/",
+   "source_date": "2019-12-29",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2019",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": 2.9,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "東京近郊区間内の最安運賃（140円）で、現時点で最も長いルート",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金-[常磐線]-友部-[水戸線]-小山-[両毛線]-新前橋-[上越線]-高崎-[高崎線]-大宮-[川越線]-高麗川-[八高線]-八王子-[横浜線]-橋本-[相模線]-茅ケ崎-[東海道本線]大船-[京浜東北線・根岸線]-鶴見-[鶴見線]-浜川崎-[南武線支線]-尻手-[南武線]-川崎-[東海道本線]-品川-[横須賀線]-武蔵小杉-[南武線]-立川-[中央本線]-西国分寺-[武蔵野線]-武蔵浦和-[埼京線]-赤羽-[京浜東北線]-南浦和-[武蔵野線]-西船橋-[総武本線]-佐倉-[成田線]-松岸-[総武本線]-成東-[東金線]-大網-[外房線]-安房鴨川-[内房線]-蘇我-[京葉線]-東京-[総武本線]-錦糸町-[総武線]-秋葉原-[山手線]-神田-[中央線]-新宿-[山手線]-日暮里-[常磐線]-馬橋。",
+   "junctions": [
+    "北小金",
+    "友部",
+    "小山",
+    "新前橋",
+    "高崎",
+    "大宮",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ケ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "佐倉",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "馬橋"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "常磐線",
+     "from": "北小金",
+     "to": "友部"
+    },
+    {
+     "seq": 2,
+     "line": "水戸線",
+     "from": "友部",
+     "to": "小山"
+    },
+    {
+     "seq": 3,
+     "line": "両毛線",
+     "from": "小山",
+     "to": "新前橋"
+    },
+    {
+     "seq": 4,
+     "line": "上越線",
+     "from": "新前橋",
+     "to": "高崎"
+    },
+    {
+     "seq": 5,
+     "line": "高崎線",
+     "from": "高崎",
+     "to": "大宮"
+    },
+    {
+     "seq": 6,
+     "line": "川越線",
+     "from": "大宮",
+     "to": "高麗川"
+    },
+    {
+     "seq": 7,
+     "line": "八高線",
+     "from": "高麗川",
+     "to": "八王子"
+    },
+    {
+     "seq": 8,
+     "line": "横浜線",
+     "from": "八王子",
+     "to": "橋本"
+    },
+    {
+     "seq": 9,
+     "line": "相模線",
+     "from": "橋本",
+     "to": "茅ケ崎"
+    },
+    {
+     "seq": 10,
+     "line": "東海道本線",
+     "from": "茅ケ崎",
+     "to": "大船"
+    },
+    {
+     "seq": 11,
+     "line": "京浜東北線・根岸線",
+     "from": "大船",
+     "to": "鶴見"
+    },
+    {
+     "seq": 12,
+     "line": "鶴見線",
+     "from": "鶴見",
+     "to": "浜川崎"
+    },
+    {
+     "seq": 13,
+     "line": "南武線支線",
+     "from": "浜川崎",
+     "to": "尻手"
+    },
+    {
+     "seq": 14,
+     "line": "南武線",
+     "from": "尻手",
+     "to": "川崎"
+    },
+    {
+     "seq": 15,
+     "line": "東海道本線",
+     "from": "川崎",
+     "to": "品川"
+    },
+    {
+     "seq": 16,
+     "line": "横須賀線",
+     "from": "品川",
+     "to": "武蔵小杉"
+    },
+    {
+     "seq": 17,
+     "line": "南武線",
+     "from": "武蔵小杉",
+     "to": "立川"
+    },
+    {
+     "seq": 18,
+     "line": "中央本線",
+     "from": "立川",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 19,
+     "line": "武蔵野線",
+     "from": "西国分寺",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 20,
+     "line": "埼京線",
+     "from": "武蔵浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 21,
+     "line": "京浜東北線",
+     "from": "赤羽",
+     "to": "南浦和"
+    },
+    {
+     "seq": 22,
+     "line": "武蔵野線",
+     "from": "南浦和",
+     "to": "西船橋"
+    },
+    {
+     "seq": 23,
+     "line": "総武本線",
+     "from": "西船橋",
+     "to": "佐倉"
+    },
+    {
+     "seq": 24,
+     "line": "成田線",
+     "from": "佐倉",
+     "to": "松岸"
+    },
+    {
+     "seq": 25,
+     "line": "総武本線",
+     "from": "松岸",
+     "to": "成東"
+    },
+    {
+     "seq": 26,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 27,
+     "line": "外房線",
+     "from": "大網",
+     "to": "安房鴨川"
+    },
+    {
+     "seq": 28,
+     "line": "内房線",
+     "from": "安房鴨川",
+     "to": "蘇我"
+    },
+    {
+     "seq": 29,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "東京"
+    },
+    {
+     "seq": 30,
+     "line": "総武本線",
+     "from": "東京",
+     "to": "錦糸町"
+    },
+    {
+     "seq": 31,
+     "line": "総武線",
+     "from": "錦糸町",
+     "to": "秋葉原"
+    },
+    {
+     "seq": 32,
+     "line": "山手線",
+     "from": "秋葉原",
+     "to": "神田"
+    },
+    {
+     "seq": 33,
+     "line": "中央線",
+     "from": "神田",
+     "to": "新宿"
+    },
+    {
+     "seq": 34,
+     "line": "山手線",
+     "from": "新宿",
+     "to": "日暮里"
+    },
+    {
+     "seq": 35,
+     "line": "常磐線",
+     "from": "日暮里",
+     "to": "馬橋"
+    }
+   ],
+   "quote_ja": "スタートは北小金。ゴールの馬橋駅間は最短経路で乗車すると2.9キロ、乗車時間は約4分の距離ですが、最長ルートで乗る場合、距離は営業キロで1035.4キロにもおよびます。",
+   "notes": "原文は「茅ケ崎-[東海道本線]大船」の1か所だけハイフンが欠落 (そのまま転記)。乗りものニュース2018と同一経路。"
+  },
+  {
+   "id": "R05",
+   "category": "min_fare_longest",
+   "source_id": "mynavi_2016",
+   "source_url": "https://news.mynavi.jp/article/railwaynews-1/",
+   "source_date": "2016-01-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2014b",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": 2.9,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "現在の東京近郊区間大回り乗車の最長距離",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "常磐線の北小金駅から馬橋駅まで遠回り … 高崎駅・茅ケ崎駅を経由し、房総半島を一周",
+   "junctions": [
+    "北小金",
+    "高崎",
+    "茅ケ崎",
+    "(房総半島一周)",
+    "馬橋"
+   ],
+   "legs": [],
+   "quote_ja": "現在の東京近郊区間大回り乗車の最長距離は、常磐線の北小金駅から馬橋駅まで遠回りするルートだ。両駅間は2.9km。素直に常磐線に乗ると、きっぷで140円、IC乗車券で133円。それを遠回りして、高崎駅・茅ケ崎駅を経由し、房総半島を一周すると1,035.4kmとなる。",
+   "notes": "2015-12-31朝6時頃 北小金発→2016-01-01 16時すぎ 馬橋着、約33時間の実行報告 (Togetter http://togetter.com/li/919951 を引用)。一意性: 「最長は北小金駅から馬橋駅までのルートに限定される。その理由は両駅の間、武蔵野線と交差する新松戸駅にある。」経路は概略のみ。"
+  },
+  {
+   "id": "R06",
+   "category": "min_fare_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "馬橋",
+   "end_station": "北小金",
+   "shortest_km": 2.9,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "運賃150円区間の最長大回り (170円以内に緩めても同じ)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "馬橋～日暮里～田端～池袋～新宿～代々木～御茶ノ水～神田～秋葉原～錦糸町～東京～市川塩浜～南船橋～蘇我～成東～成田～佐倉～千葉～西船橋～新松戸～南浦和～赤羽～武蔵浦和～西国分寺～立川～府中本町～武蔵小杉～品川～川崎～尻手～鶴見～新子安～東神奈川～八王子～拝島～高麗川～大宮～倉賀野～小山～我孫子～北小金",
+   "junctions": [
+    "馬橋",
+    "日暮里",
+    "田端",
+    "池袋",
+    "新宿",
+    "代々木",
+    "御茶ノ水",
+    "神田",
+    "秋葉原",
+    "錦糸町",
+    "東京",
+    "市川塩浜",
+    "南船橋",
+    "蘇我",
+    "成東",
+    "成田",
+    "佐倉",
+    "千葉",
+    "西船橋",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "武蔵浦和",
+    "西国分寺",
+    "立川",
+    "府中本町",
+    "武蔵小杉",
+    "品川",
+    "川崎",
+    "尻手",
+    "鶴見",
+    "新子安",
+    "東神奈川",
+    "八王子",
+    "拝島",
+    "高麗川",
+    "大宮",
+    "倉賀野",
+    "小山",
+    "我孫子",
+    "北小金"
+   ],
+   "legs": [],
+   "quote_ja": "運賃150円区間の最長大回りは馬橋～北小金の1035.4kmです．… 注1 制約条件を170円以内に緩めても，結果は変わらず馬橋～北小金です．",
+   "notes": "独立計算 (国土数値情報ベース)。「6の字乗車は適用していません」「折り返し乗車の特例は適用していません」。経路表記は同サイト独自の節点列で『自明な経路は省略している場合があります』: 例 蘇我～成東 は内房線・安房鴨川・外房線・大網・東金線経由、東神奈川～八王子 は横浜・根岸線・大船・茅ケ崎・相模線・橋本経由 (距離の逆算で確認, c_inference)。route_raw は station.csv の該当行。"
+  },
+  {
+   "id": "R07",
+   "category": "min_fare_longest_timed_plan",
+   "source_id": "atwiki_2025_26",
+   "source_url": "https://w.atwiki.jp/kanto_oomawari/pages/26.html",
+   "source_date": "2025-12-25",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2025",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "最長モデルコース (大晦日→元日, 終夜運転利用)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金839-(常磐線各駅停車我孫子行641S)-柏845 / 柏848-(常磐線勝田行339M)-友部1014 / 友部1021-(水戸線小山行744M)-小山1125 / 小山1202-(両毛線高崎行450M)-高崎1347 / 高崎1349-(高崎線・上野東京ライン普通小田原行き1887E)-大宮1513 / 大宮1531-(埼京線川越行1417F)-川越1555 / 川越1607-(川越線・八高線八王子行1673H)-八王子1713 / 八王子1720-(横浜線東神奈川行1706K)-橋本1732 / 橋本1735-(相模線茅ヶ崎行1776F)-茅ヶ崎1828 / 茅ヶ崎1830-(東海道線・上野東京ライン普通籠原行1926E)-大船1842 / 大船1845-(根岸線・京浜東北線大宮行1836B)-鶴見1926 / 鶴見2000-(鶴見線扇町行2001デ)-浜川崎2013 / 浜川崎2017-(南武支線尻手行2001H)-尻手2024 / 尻手2026-(南武線川崎行1908F)-川崎2028 / 川崎2031-(京浜東北線大宮行2060A)-品川2045 / 品川2047-(横須賀線逗子行2025S)-武蔵小杉2057 / 武蔵小杉2103-(南武線立川行2001F)-立川2148 / 立川2156-(中央線快速東京行2170T)-西国分寺2201 / 西国分寺2212-(武蔵野線東京行2217E)-武蔵浦和2237 / 武蔵浦和2242-(埼京線新木場行2286K)-赤羽2256 / 赤羽2301-(京浜東北線大宮行2156B)-南浦和2314 / 南浦和2317-(武蔵野線新習志野行2221E)-西船橋001 / 西船橋017-(総武線千葉行2380B)-千葉042 / 千葉120-(成田線成田行終夜運転臨時快速9471M)-成田150 / 成田521-(成田線銚子行423M)-松岸639 / 松岸653-(総武本線千葉行332M)-成東751 / 成東804-(東金線千葉行1630M)-大網822 / 大網844-(外房線上総一ノ宮行237M)-上総一ノ宮0905 / 上総一ノ宮0923-(外房線安房鴨川行2233M)-安房鴨川1025 / 安房鴨川1059-(内房線木更津行2130M)-君津1246 / 君津1250-(内房線快速久里浜行4210F)-蘇我1330 / 蘇我1335-(京葉線快速東京行1334A)-東京1416 / 東京1442-(総武線快速上総一ノ宮行1353F)-錦糸町1450 / 錦糸町1455-(総武線三鷹行1431B)-秋葉原1457 / 秋葉原1505-(山手線外回り1415G)-神田1507 / 神田1512-(中央線快速高尾行1577T)-新宿1524 / 新宿1526-(山手線外回り1523G)-日暮里1547 / 日暮里1555-(常磐線快速勝田行1187M)-松戸1611 / 松戸1620-(常磐線各駅停車我孫子行1535S)-馬橋1625",
+   "junctions": [
+    "北小金",
+    "柏",
+    "友部",
+    "小山",
+    "高崎",
+    "大宮",
+    "川越",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "千葉",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "上総一ノ宮",
+    "安房鴨川",
+    "君津",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "松戸",
+    "馬橋"
+   ],
+   "legs": [],
+   "quote_ja": "北小金→馬橋 140円区間1035.4kmの最長モデルコースです。基本的に普通・快速列車利用。",
+   "notes": "junctions は乗換駅の順 (代替プランのブロックは除外して機械抽出)。本文の「140円区間」は古い記述の残りで、2023年以降の実運賃は150円 (2025-26版はページ題に150円と明記)。"
+  },
+  {
+   "id": "R08",
+   "category": "min_fare_longest_timed_plan",
+   "source_id": "atwiki_2024_25",
+   "source_url": "https://w.atwiki.jp/kanto_oomawari/pages/23.html",
+   "source_date": "2024-12-29",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "最長モデルコース (大晦日→元日, 終夜運転利用)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金830-(常磐線各駅停車我孫子行713S)-柏836 / 柏848-(常磐線勝田行339M)-友部1014 / 友部1021-(水戸線小山行744M)-小山1124 / 小山1202-(両毛線高崎行450M)-高崎1347 / 高崎1349-(高崎線・上野東京ライン普通小田原行き1887E)-大宮1513 / 大宮1531-(埼京線川越行1417F)-川越1555 / 川越1607-(川越線・八高線八王子行1673H)-八王子1713 / 八王子1720-(横浜線東神奈川行1706K)-橋本1732 / 橋本1735-(相模線茅ヶ崎行1776F)-茅ヶ崎1828 / 茅ヶ崎1830-(東海道線・上野東京ライン普通籠原行1926E)-大船1842 / 大船1845-(根岸線・京浜東北線大宮行1836B)-鶴見1926 / 鶴見2000-(鶴見線扇町行2001デ)-浜川崎2013 / 浜川崎2017-(南武支線尻手行2001H)-尻手2024 / 尻手2025-(南武線川崎行1924F)-川崎2028 / 川崎2031-(京浜東北線大宮行2060A)-品川2045 / 品川2047-(横須賀線逗子行2025S)-武蔵小杉2057 / 武蔵小杉2103-(南武線立川行2035F)-立川2149 / 立川2156-(中央線快速東京行2162T)-西国分寺2201 / 西国分寺2212-(武蔵野線東京行2217E)-武蔵浦和2237 / 武蔵浦和2242-(埼京線新木場行2286K)-赤羽2256 / 赤羽2301-(京浜東北線大宮行2156B)-南浦和2314 / 南浦和2317-(武蔵野線新習志野行2361E)-西船橋001 / 西船橋017-(総武線千葉行2310B)-千葉041 / 千葉120-(成田線成田行終夜運転臨時快速9471M)-成田150 / 成田521-(成田線銚子行423M)-松岸639 / 松岸653-(総武本線千葉行332M)-成東751 / 成東804-(東金線千葉行1630M)-大網822 / 大網844-(外房線上総一ノ宮行237M)-安房鴨川0905 / 安房鴨川1059-(内房線木更津行2130M)-君津1246 / 君津1250-(内房線快速久里浜行4224F)-蘇我1330 / 蘇我1335-(京葉線快速東京行1332A)-東京1416 / 東京1441-(総武線快速上総一ノ宮行1331F)-錦糸町1449 / 錦糸町1451-(総武線三鷹行1453B)-秋葉原1457 / 秋葉原1501-(山手線外回り1403G)-神田1503 / 神田1507-(中央線青梅特快青梅行1577T)-新宿1519 / 新宿1522-(山手線外回り1505G)-日暮里1543 / 日暮里1545-(常磐線快速成田行1587H)-松戸1601 / 松戸1610-(常磐線各駅停車我孫子行1525K)-馬橋1615",
+   "junctions": [
+    "北小金",
+    "柏",
+    "友部",
+    "小山",
+    "高崎",
+    "大宮",
+    "川越",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "千葉",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "上総一ノ宮",
+    "安房鴨川",
+    "君津",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "松戸",
+    "馬橋"
+   ],
+   "legs": [],
+   "quote_ja": "北小金→馬橋 140円区間1035.4kmの最長モデルコースです。基本的に普通・快速列車利用。",
+   "notes": "junctions は乗換駅の順 (代替プランのブロックは除外して機械抽出)。本文の「140円区間」は古い記述の残りで、2023年以降の実運賃は150円 (2025-26版はページ題に150円と明記)。 原文に「大網844-(外房線上総一ノ宮行…)-安房鴨川0905」という誤記があり (正しくは上総一ノ宮0905着)、junctions では 上総一ノ宮 を補った。"
+  },
+  {
+   "id": "R09",
+   "category": "min_fare_longest_timed_plan",
+   "source_id": "atwiki_2023_24",
+   "source_url": "https://w.atwiki.jp/kanto_oomawari/pages/22.html",
+   "source_date": "2023-12-31",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "最長モデルコース (大晦日→元日, 終夜運転利用)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金831-(常磐線各駅停車我孫子行713S)-柏837 / 柏848-(常磐線勝田行339M)-友部1014 / 友部1021-(水戸線小山行744M)-小山1124 / 小山1202-(両毛線高崎行450M)-高崎1347 / 高崎1349-(高崎線・上野東京ライン普通小田原行き1887E)-大宮1513 / 大宮1537-(埼京線川越行1417F)-川越1555 / 川越1607-(川越線・八高線八王子行1673H)-八王子1713 / 八王子1720-(横浜線東神奈川行1738K)-橋本1732 / 橋本1735-(相模線茅ヶ崎行1776F)-茅ヶ崎1828 / 茅ヶ崎1830-(東海道線・上野東京ライン普通籠原行1926E)-大船1842 / 大船1845-(根岸線・京浜東北線大宮行1836B)-鶴見1926 / 鶴見2000-(鶴見線扇町行2001デ)-浜川崎2013 / 浜川崎2015-(南武支線尻手行2001H)-尻手2023 / 尻手2025-(南武線川崎行1924F)-川崎2027 / 川崎2029-(東海道線・上野東京ライン普通宇都宮行1662E)-品川2038 / 品川2046-(横須賀線逗子行2091S)-武蔵小杉2056 / 武蔵小杉2103-(南武線立川行2123F)-立川2216 / 立川2227-(中央線快速東京行2132T)-西国分寺2201 / 西国分寺2212-(武蔵野線東京行2217E)-武蔵浦和2237 / 武蔵浦和2242-(埼京線新木場行2286K)-赤羽2256 / 赤羽2301-(京浜東北線大宮行2126A)-南浦和2314 / 南浦和2317-(武蔵野線新習志野行2361E)-西船橋001 / 西船橋017-(総武線千葉行2308B)-千葉041 / 千葉120-(成田線成田行終夜運転臨時快速9471M)-成田150 / 成田521-(成田線銚子行423M)-松岸639 / 松岸653-(総武本線千葉行332M)-成東749 / 成東804-(東金線千葉行1630M)-大網821 / 大網844-(外房線上総一ノ宮行235M)-安房鴨川0905 / 安房鴨川1059-(内房線木更津行2130M)-君津1246 / 君津1250-(内房線快速逗子行4286F)-蘇我1330 / 蘇我1335-(京葉線快速東京行1332A)-東京1416 / 東京1440-(総武線快速上総一ノ宮行1307F)-錦糸町1448 / 錦糸町1451-(総武線三鷹行1403Ｃ)-秋葉原1457 / 秋葉原1501-(山手線外回り1403G)-神田1502 / 神田1504-(中央線快速青梅行1551T)-新宿1515 / 新宿1518-(山手線外回り1527G)-日暮里1539 / 日暮里1545-(常磐線快速成田行1587H)-松戸1601 / 松戸1609-(常磐線各駅停車我孫子行1523K)-馬橋1613",
+   "junctions": [
+    "北小金",
+    "柏",
+    "友部",
+    "小山",
+    "高崎",
+    "大宮",
+    "川越",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "千葉",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "上総一ノ宮",
+    "安房鴨川",
+    "君津",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "松戸",
+    "馬橋"
+   ],
+   "legs": [],
+   "quote_ja": "北小金→馬橋 140円区間1035.4kmの最長モデルコースです。基本的に普通・快速列車利用。",
+   "notes": "junctions は乗換駅の順 (代替プランのブロックは除外して機械抽出)。本文の「140円区間」は古い記述の残りで、2023年以降の実運賃は150円 (2025-26版はページ題に150円と明記)。 原文に「大網844-(外房線上総一ノ宮行…)-安房鴨川0905」という誤記があり (正しくは上総一ノ宮0905着)、junctions では 上総一ノ宮 を補った。"
+  },
+  {
+   "id": "R10",
+   "category": "min_fare_longest_timed_plan",
+   "source_id": "atwiki_2012_13",
+   "source_url": "https://w.atwiki.jp/kanto_oomawari/pages/21.html",
+   "source_date": "2013-01-02",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2010",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "最長モデルコース (大晦日→元日, 終夜運転利用)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金859-(常磐線各駅停車我孫子行769S)-柏904 / 柏909-(常磐線勝田行1345M)-友部1043 / 友部1049-(水戸線小山行746M)-小山1154 / 小山1226-(両毛線高崎行452M)-高崎1415 / 高崎1417-(高崎線・湘南新宿ライン特別快速小田原行3170Y)-大宮1529 / 大宮1537-(埼京線川越行1489F)-川越1559 / 川越1606-(川越線・八高線八王子行1675H)-八王子1716 / 八王子1720-(横浜線東神奈川行1734K)-橋本1731 / 橋本1733-(相模線茅ヶ崎行1770F)-茅ヶ崎1828 / 茅ヶ崎1837-(東海道線東京行924M)-大船1850 / 大船1913-(根岸線・京浜東北線大宮行1904B)-鶴見1953 / 鶴見2000-(鶴見線扇町行2001デ)-浜川崎2013 / 浜川崎2018-(南武支線尻手行2003H)-尻手2025 / 尻手2034-(南武線川崎行1938F)-川崎2037 / 川崎2042-(東海道線東京行524M)-品川2051 / 品川2109-(横須賀線久里浜行1917S)-武蔵小杉2119 / 武蔵小杉2132-(南武線立川行2105F)-立川2214 / 立川2225-(中央線各駅停車東京行2252T)-西国分寺2230 / 西国分寺2236-(武蔵野線新習志野行2211E)-武蔵浦和2301 / 武蔵浦和2312-(埼京線新宿行2242F)-赤羽2327 / 赤羽2333-(京浜東北線大宮行2222C)-南浦和2345 / 南浦和2353-(武蔵野線新習志野行2361E)-西船橋037 / 西船橋058-(総武線千葉行2403T)-千葉121 / 千葉150-(成田線成田行終夜運転臨時)-成田221 / 成田521-(成田線銚子行423M)-松岸640 / 松岸654-(総武本線千葉行332M)-成東749 / 成東803-(東金線千葉行1630M)-大網821 / 大網842-(外房線安房鴨川行237M)-安房鴨川1019 / 安房鴨川1022-(内房線館山行2174M)-館山1103 / 館山1109-(内房線千葉行172M)-蘇我1247 / 蘇我1250-(京葉線快速東京行1236A)-東京1332 / 東京1355-(総武線快速君津行1281F)-錦糸町1403 / 錦糸町1408-(総武線三鷹行1357B)-秋葉原1415 / 秋葉原1420-(山手線外回り1317G)-神田1422 / 神田1427-(中央線快速高尾行1447T)-新宿1440 / 新宿1446-(山手線外回り1409G)-日暮里1506 / 日暮里1513-(常磐線特別快速土浦行3397M)-松戸1525 / 松戸1527-(常磐線各駅停車我孫子行1415K)-馬橋1531",
+   "junctions": [
+    "北小金",
+    "柏",
+    "友部",
+    "小山",
+    "高崎",
+    "大宮",
+    "川越",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "千葉",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "館山",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "松戸",
+    "馬橋"
+   ],
+   "legs": [],
+   "quote_ja": "北小金→馬橋 130円区間を1035.4kmを16時間32分かけて回ります。全て普通・快速列車利用。",
+   "notes": "2013-01-02 更新。「16時間32分」は原文ママ (行程は 12/31 8:59 発→1/1 15:31 着)。"
+  },
+  {
+   "id": "R11",
+   "category": "min_fare_longest_timed_plan",
+   "source_id": "atwiki_2009_10",
+   "source_url": "https://w.atwiki.jp/kanto_oomawari/pages/19.html",
+   "source_date": "2012-11-11",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2009",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1039.2,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "現在までで過去最長 (2009年大晦日～2010年元旦の1回のみ実行可能)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金1112-(常磐線各駅停車我孫子行)-1118柏1123-(常磐線勝田行)-1244友部1249-(水戸線小山行)-1354小山1432-(両毛線高崎行)-1604前橋1612-(高崎線快速アーバン上野行)-1738大宮1747-(埼京線川越行)-1809川越1815-(川越線高麗川行)-1838高麗川1846-(八高線八王子行)-1932八王子1943-(横浜線・相模線直通茅ヶ崎行)-2053茅ヶ崎2056-(東海道線東京行)-2108大船2118-(根岸線・京浜東北線直通大宮行)-2147横浜2154-(横須賀線千葉行)-2217品川2222-(東海道線平塚行)-2230川崎2252-(南武線立川行)-2347立川2355-(中央線東京行)-元旦001西国分寺009-(武蔵野線南越谷行)-034武蔵浦和 … 武蔵浦和116-(埼京線新木場行)-129赤羽158-(京浜東北線大宮行)-209南浦和217-(武蔵野線東京行)-300西船橋314-(総武線千葉行)-336千葉450-(成田線銚子行)-641松岸654-(総武本線千葉行)-749成東803-(東金線千葉行)-821大網842-(外房線安房鴨川行)-1018安房鴨川1021-(内房線館山行)-1101館山1103-(内房線千葉行)-1257蘇我1313-(京葉線快速東京行)-1357東京1416-(総武線快速成田空港行)-1424錦糸町1428-(総武線三鷹行)-1435秋葉原1440-(山手線外回り)-1442神田1449-(中央線快速豊田行)-1502新宿1509-(山手線外回り)-1529日暮里1536-(常磐線快速水戸行)-1553松戸1559-(常磐線各駅停車我孫子行)-1603馬橋",
+   "junctions": [
+    "北小金",
+    "柏",
+    "友部",
+    "小山",
+    "前橋",
+    "大宮",
+    "川越",
+    "高麗川",
+    "八王子",
+    "茅ヶ崎",
+    "大船",
+    "横浜",
+    "品川",
+    "川崎",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "千葉",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "館山",
+    "蘇我",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "日暮里",
+    "松戸",
+    "馬橋"
+   ],
+   "legs": [],
+   "quote_ja": "北小金→馬橋 130円区間を1039.2kmを14時間51分かけて回ります。全て普通・快速列車利用 / 2010年3月に横須賀線武蔵小杉駅が開業したため、2012年現在ではこの乗り方は不可 / 現在までで過去最長。2009年大晦日～2010年元旦の唯一1回のみのチャンスでした。",
+   "notes": "現行経路との違い: 大船→(根岸線)→横浜→(横須賀線=品鶴線)→品川→(東海道線)→川崎→(南武線)→立川。「14時間51分」は原文ママ (行程は 12/31 11:12 発→1/1 16:03 着 = 28時間51分)。junctions は手作業転記。"
+  },
+  {
+   "id": "R12",
+   "category": "min_fare_longest",
+   "source_id": "yahoo_2026",
+   "source_url": "https://news.yahoo.co.jp/expert/articles/f590f0302d14188b24fabf56cbb2804281024183",
+   "source_date": "2026-01-01",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2025",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "一筆書きルート最長",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": null,
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "例年、大みそかから元日にかけては首都圏では終夜運転が行われ、一筆書きルート最長となる「北小金―馬橋間」1035.4kmを150円で乗り通すことが可能となることから、大勢の鉄道ファンが完走に挑戦するのである。",
+   "notes": "2025-03 拡大後・2026-03 運賃改定前の時点の記事。経路は記事中の画像 (未転記)。"
+  },
+  {
+   "id": "R13",
+   "category": "min_fare_longest",
+   "source_id": "yahoo_2024",
+   "source_url": "https://news.yahoo.co.jp/expert/articles/b67690f4e348cb5fffcc2f6b504c49654ae6ac61",
+   "source_date": "2024-12-28",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": null,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "(最長とは明記せず「年越し大回り乗車」の定番として紹介)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": null,
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "この年末の「年越し大回り乗車」のダイヤを調べたところ、常磐線の北小金駅を12月31日の7時14分に出発し、翌1月1日の16時25分に馬橋駅に到着するパターンで実行できることが分かった。2日間で乗車する列車は全部で39本。",
+   "notes": "同記事は継続乗車の条文を「JR旅客営業規則第15条」と書くが、他資料 (マイナビ2016, Wikipedia) は第155条。yahoo_2025 (2025-01-02) では馬橋駅員談「150〜200人くらい」。"
+  },
+  {
+   "id": "R14",
+   "category": "min_fare_longest",
+   "source_id": "kondo_2010",
+   "source_url": "https://routesearch.kanpaku.jp/supplement6.htm",
+   "source_date": "2010-02-25",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2010",
+   "start_station": "馬橋",
+   "end_station": "北小金",
+   "shortest_km": 2.9,
+   "total_km": 1035.4,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "東京近郊区間130円切符の最長大回りルート (Excel ソルバーによる 0-1 整数計画 + 場合分けの論証)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "(経路は図A6-6のみ。本文: 房総半島は 西船橋−千葉−佐倉−成田−松岸−成東−大網−安房鴨川−蘇我)",
+   "junctions": [
+    "馬橋",
+    "…",
+    "西船橋",
+    "千葉",
+    "佐倉",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "蘇我",
+    "…",
+    "北小金"
+   ],
+   "legs": [],
+   "quote_ja": "「4方向以上の路線が集まる分岐駅を2箇所切断するパターン」を計算したところ、このパターンの最長片道ルートは新松戸を分岐駅として選定する場合の馬橋−北小金となり、距離は1038.3km−2.9km(馬橋-北小金間最短距離)=1035.4kmとなった。一方、「循環経路を「切断」し、さらに「髭」をつけるパターン」の方は、切断区間はどんなに短くても0km以下にはならないし、髭はどんなに長くても3km以上にはならないので、1018.4km+3km=1021.4kmよりも長くなることはない。",
+   "notes": "最適性の根拠として最も具体的な資料。循環最長 (O型) = 1018.4 km。候補となる『4方向以上の分岐駅で切断箇所が3km以内』は 新松戸 と 武蔵小杉 (向河原−武蔵中原 2.6km) の2つで、新松戸の方が長い。代々木・新宿を一体と見る亜種 (千駄ヶ谷発新大久保着) も検討済み。junctions の『…』は図のみで本文に列挙なし。"
+  },
+  {
+   "id": "R20",
+   "category": "min_fare_longest_history",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2009",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": 2.9,
+   "total_km": 1039.2,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "2010年3月13日以前の最長 (6の字無・折り返し無)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "経路は、上記の横浜(線籍上は鶴見)～武蔵小杉が 横浜[横須賀線]品川[東海道線]川崎[南武線]武蔵小杉 であった。",
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "なお、2010年3月13日以前は横須賀線に武蔵小杉駅が開業していなかった為6の字無・折り返し無1039.2km 6の字無・折り返し有1045.8km 6の字有・折り返し無1033.2km 6の字有・折り返し有1047.4kmだった。",
+   "notes": "atwiki_2009_10 (R11) と一致。現行との差 3.8 km。"
+  },
+  {
+   "id": "R21",
+   "category": "min_fare_longest_history",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A1999/A2004/A2008",
+   "start_station": "上野",
+   "end_station": "西日暮里",
+   "shortest_km": 2.7,
+   "total_km": 776.1,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "2009年3月14日以前の最長 (房総半島が近郊区間外)",
+   "single_day_feasible": null,
+   "uses_special_interpretation": "none",
+   "route_raw": "上野[常磐線]新松戸[武蔵野線]南浦和[京浜東北線]赤羽[埼京線]武蔵浦和[武蔵野線]西国分寺[中央線]立川[南武線]川崎[東海道線]品川[横須賀線]横浜[根岸線]大船[東海道線]茅ヶ崎[相模線]橋本[横浜線]八王子[八高線]高麗川[川越線]大宮[高崎線]高崎[両毛線]小山[水戸線]友部[常磐線]我孫子[成田線我孫子支線]成田[成田線]佐倉[総武本線]成東[東金線]大網[外房線]千葉[総武緩行線]西船橋[京葉線二俣支線]南船橋[京葉線]東京[総武快速線]錦糸町[総武緩行線]秋葉原[京浜東北線]神田[中央線]新宿[山手線]西日暮里",
+   "junctions": [
+    "上野",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "武蔵浦和",
+    "西国分寺",
+    "立川",
+    "川崎",
+    "品川",
+    "横浜",
+    "大船",
+    "茅ヶ崎",
+    "橋本",
+    "八王子",
+    "高麗川",
+    "大宮",
+    "高崎",
+    "小山",
+    "友部",
+    "我孫子",
+    "成田",
+    "佐倉",
+    "成東",
+    "大網",
+    "千葉",
+    "西船橋",
+    "南船橋",
+    "東京",
+    "錦糸町",
+    "秋葉原",
+    "神田",
+    "新宿",
+    "西日暮里"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "常磐線",
+     "from": "上野",
+     "to": "新松戸"
+    },
+    {
+     "seq": 2,
+     "line": "武蔵野線",
+     "from": "新松戸",
+     "to": "南浦和"
+    },
+    {
+     "seq": 3,
+     "line": "京浜東北線",
+     "from": "南浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 4,
+     "line": "埼京線",
+     "from": "赤羽",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 5,
+     "line": "武蔵野線",
+     "from": "武蔵浦和",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 6,
+     "line": "中央線",
+     "from": "西国分寺",
+     "to": "立川"
+    },
+    {
+     "seq": 7,
+     "line": "南武線",
+     "from": "立川",
+     "to": "川崎"
+    },
+    {
+     "seq": 8,
+     "line": "東海道線",
+     "from": "川崎",
+     "to": "品川"
+    },
+    {
+     "seq": 9,
+     "line": "横須賀線",
+     "from": "品川",
+     "to": "横浜"
+    },
+    {
+     "seq": 10,
+     "line": "根岸線",
+     "from": "横浜",
+     "to": "大船"
+    },
+    {
+     "seq": 11,
+     "line": "東海道線",
+     "from": "大船",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 12,
+     "line": "相模線",
+     "from": "茅ヶ崎",
+     "to": "橋本"
+    },
+    {
+     "seq": 13,
+     "line": "横浜線",
+     "from": "橋本",
+     "to": "八王子"
+    },
+    {
+     "seq": 14,
+     "line": "八高線",
+     "from": "八王子",
+     "to": "高麗川"
+    },
+    {
+     "seq": 15,
+     "line": "川越線",
+     "from": "高麗川",
+     "to": "大宮"
+    },
+    {
+     "seq": 16,
+     "line": "高崎線",
+     "from": "大宮",
+     "to": "高崎"
+    },
+    {
+     "seq": 17,
+     "line": "両毛線",
+     "from": "高崎",
+     "to": "小山"
+    },
+    {
+     "seq": 18,
+     "line": "水戸線",
+     "from": "小山",
+     "to": "友部"
+    },
+    {
+     "seq": 19,
+     "line": "常磐線",
+     "from": "友部",
+     "to": "我孫子"
+    },
+    {
+     "seq": 20,
+     "line": "成田線我孫子支線",
+     "from": "我孫子",
+     "to": "成田"
+    },
+    {
+     "seq": 21,
+     "line": "成田線",
+     "from": "成田",
+     "to": "佐倉"
+    },
+    {
+     "seq": 22,
+     "line": "総武本線",
+     "from": "佐倉",
+     "to": "成東"
+    },
+    {
+     "seq": 23,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 24,
+     "line": "外房線",
+     "from": "大網",
+     "to": "千葉"
+    },
+    {
+     "seq": 25,
+     "line": "総武緩行線",
+     "from": "千葉",
+     "to": "西船橋"
+    },
+    {
+     "seq": 26,
+     "line": "京葉線二俣支線",
+     "from": "西船橋",
+     "to": "南船橋"
+    },
+    {
+     "seq": 27,
+     "line": "京葉線",
+     "from": "南船橋",
+     "to": "東京"
+    },
+    {
+     "seq": 28,
+     "line": "総武快速線",
+     "from": "東京",
+     "to": "錦糸町"
+    },
+    {
+     "seq": 29,
+     "line": "総武緩行線",
+     "from": "錦糸町",
+     "to": "秋葉原"
+    },
+    {
+     "seq": 30,
+     "line": "京浜東北線",
+     "from": "秋葉原",
+     "to": "神田"
+    },
+    {
+     "seq": 31,
+     "line": "中央線",
+     "from": "神田",
+     "to": "新宿"
+    },
+    {
+     "seq": 32,
+     "line": "山手線",
+     "from": "新宿",
+     "to": "西日暮里"
+    }
+   ],
+   "quote_ja": "また、2009年3月14日以前は房総半島が近郊区間外であったため、上野～西日暮里の776.1kmであった。",
+   "notes": "同頁は解釈依存の別値も併記: 6の字 北赤羽→赤羽 789.5/783.7/781.3 km (尾久問題の解釈次第)、折り返し特例 川崎新町～矢向 786.8 km、6の字+折り返し 国道→鶴見 799.3 km、2006年1月以前は 813.5 km。shortest_km と運賃 130円は c_inference。"
+  },
+  {
+   "id": "R24",
+   "category": "min_fare_longest_history",
+   "source_id": "kondo_2005",
+   "source_url": "https://routesearch.kanpaku.jp/supplement1.htm",
+   "source_date": "2005-03-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2004",
+   "start_station": "上野",
+   "end_station": "西日暮里",
+   "shortest_km": 2.7,
+   "total_km": 776.1,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "東京近郊区間130円切符の最長大回りルート (わらしべ長者町氏の説を Excel ソルバーで場合分け検証)",
+   "single_day_feasible": null,
+   "uses_special_interpretation": "none",
+   "route_raw": "循環経路の「日暮里-西日暮里：0.5km」を切断し「上野-日暮里：2.2km」の髭をつける",
+   "junctions": [
+    "上野",
+    "日暮里",
+    "…(循環経路)…",
+    "西日暮里"
+   ],
+   "legs": [],
+   "quote_ja": "以上の通り、(１)～(４)の全てのパターンの中で、「上野発西日暮里着」が東京近郊区間130円切符の最長大回りルートであることが分かった。（注）わらしべ長者町氏は「上野発西日暮里着」は776.1㎞としているが、上記の計算では、771.5㎞－0.5㎞＋2.2㎞＝773.2㎞となり、2.9㎞の差がある。これは、川崎-西大井-鶴見について、わらしべ長者町氏が正確な営業キロ17.8㎞を使用しているのに対し、このウェブページでは、特定運賃計算キロ14.9㎞を使用してしまっているためである。",
+   "notes": "2005年時点 (房総拡大前)。同頁の値: 循環最長 771.5 km (近藤のデータ; 品鶴線を14.9kmとした値)、新松戸で切る「馬橋発北小金着」は 774.3-2.9 = 771.4 km で当時は上野発西日暮里着に及ばなかった。776.1 km は wikiwiki (R21) と一致。"
+  },
+  {
+   "id": "R22",
+   "category": "min_fare_longest_history",
+   "source_id": "mynavi_2009",
+   "source_url": "https://news.mynavi.jp/article/tips-3",
+   "source_date": "2009-01-30",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2008",
+   "start_station": "秋葉原",
+   "end_station": "神田",
+   "shortest_km": 0.7,
+   "total_km": 776.0,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "2009年1月現在の最長経路 (約776km)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "秋葉原－錦糸町－東京－南船橋－西船橋－千葉－大網－成東－佐倉－我孫子－友部－小山－新前橋－大宮－高麗川－八王子－橋本－茅ヶ崎－大船－根岸－横浜－新川崎－品川－川崎－立川－西国分寺－武蔵浦和－赤羽－西浦和－新松戸－日暮里－新宿－水道橋－神田",
+   "junctions": [
+    "秋葉原",
+    "錦糸町",
+    "東京",
+    "南船橋",
+    "西船橋",
+    "千葉",
+    "大網",
+    "成東",
+    "佐倉",
+    "我孫子",
+    "友部",
+    "小山",
+    "新前橋",
+    "大宮",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "根岸",
+    "横浜",
+    "新川崎",
+    "品川",
+    "川崎",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "西浦和",
+    "新松戸",
+    "日暮里",
+    "新宿",
+    "水道橋",
+    "神田"
+   ],
+   "legs": [],
+   "quote_ja": "ちなみに2009年1月現在の最長経路は下の図のようになる。例えば秋葉原から神田まで130円の切符で大回りをすると、「…」というルートで約776kmも列車に乗れる。2009年3月14日からは成田から成田線、総武本線、東金線、外房線、内房線を経由できるので、さらに約205kmも長くなって約981kmとなる。",
+   "notes": "total_km は「約776km」(概数)。発着が wikiwiki の 上野～西日暮里 (776.1) と異なる。原文の「西浦和」は南浦和の誤記とみられる。拡大後の予測「約981km」は実際の最長 1039.2 km (R11/R20) より短く、最適ではなかった。shortest_km は c_inference。"
+  },
+  {
+   "id": "R23",
+   "category": "min_fare_longest_history",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A1998",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": 2.9,
+   "total_km": 520.7,
+   "fare_at_the_time_yen": null,
+   "claimed_optimality": "1999年6月1日以前の最長 (北関東が近郊区間外)",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "北小金[常磐線]我孫子[成田線我孫子支線]成田[成田線]佐倉[総武本線]成東[東金線]大網[外房線]蘇我[京葉線]東京[総武線]西船橋[武蔵野線]南浦和[京浜東北線]大宮[川越線]高麗川[八高線]八王子[横浜線]橋本[相模線]茅ヶ崎[東海道線]大船[根岸線]横浜[横須賀線]品川[東海道線]川崎[南武線]立川[中央線]西国分寺[武蔵野線]武蔵浦和[埼京線]赤羽[京浜東北線]田端[山手線]新宿[中央線]神田[山手線]日暮里[常磐線]馬橋([常磐線]新松戸)",
+   "junctions": [
+    "北小金",
+    "我孫子",
+    "成田",
+    "佐倉",
+    "成東",
+    "大網",
+    "蘇我",
+    "東京",
+    "西船橋",
+    "南浦和",
+    "大宮",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "横浜",
+    "品川",
+    "川崎",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "田端",
+    "新宿",
+    "神田",
+    "日暮里",
+    "馬橋"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "常磐線",
+     "from": "北小金",
+     "to": "我孫子"
+    },
+    {
+     "seq": 2,
+     "line": "成田線我孫子支線",
+     "from": "我孫子",
+     "to": "成田"
+    },
+    {
+     "seq": 3,
+     "line": "成田線",
+     "from": "成田",
+     "to": "佐倉"
+    },
+    {
+     "seq": 4,
+     "line": "総武本線",
+     "from": "佐倉",
+     "to": "成東"
+    },
+    {
+     "seq": 5,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 6,
+     "line": "外房線",
+     "from": "大網",
+     "to": "蘇我"
+    },
+    {
+     "seq": 7,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "東京"
+    },
+    {
+     "seq": 8,
+     "line": "総武線",
+     "from": "東京",
+     "to": "西船橋"
+    },
+    {
+     "seq": 9,
+     "line": "武蔵野線",
+     "from": "西船橋",
+     "to": "南浦和"
+    },
+    {
+     "seq": 10,
+     "line": "京浜東北線",
+     "from": "南浦和",
+     "to": "大宮"
+    },
+    {
+     "seq": 11,
+     "line": "川越線",
+     "from": "大宮",
+     "to": "高麗川"
+    },
+    {
+     "seq": 12,
+     "line": "八高線",
+     "from": "高麗川",
+     "to": "八王子"
+    },
+    {
+     "seq": 13,
+     "line": "横浜線",
+     "from": "八王子",
+     "to": "橋本"
+    },
+    {
+     "seq": 14,
+     "line": "相模線",
+     "from": "橋本",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 15,
+     "line": "東海道線",
+     "from": "茅ヶ崎",
+     "to": "大船"
+    },
+    {
+     "seq": 16,
+     "line": "根岸線",
+     "from": "大船",
+     "to": "横浜"
+    },
+    {
+     "seq": 17,
+     "line": "横須賀線",
+     "from": "横浜",
+     "to": "品川"
+    },
+    {
+     "seq": 18,
+     "line": "東海道線",
+     "from": "品川",
+     "to": "川崎"
+    },
+    {
+     "seq": 19,
+     "line": "南武線",
+     "from": "川崎",
+     "to": "立川"
+    },
+    {
+     "seq": 20,
+     "line": "中央線",
+     "from": "立川",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 21,
+     "line": "武蔵野線",
+     "from": "西国分寺",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 22,
+     "line": "埼京線",
+     "from": "武蔵浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 23,
+     "line": "京浜東北線",
+     "from": "赤羽",
+     "to": "田端"
+    },
+    {
+     "seq": 24,
+     "line": "山手線",
+     "from": "田端",
+     "to": "新宿"
+    },
+    {
+     "seq": 25,
+     "line": "中央線",
+     "from": "新宿",
+     "to": "神田"
+    },
+    {
+     "seq": 26,
+     "line": "山手線",
+     "from": "神田",
+     "to": "日暮里"
+    },
+    {
+     "seq": 27,
+     "line": "常磐線",
+     "from": "日暮里",
+     "to": "馬橋"
+    }
+   ],
+   "quote_ja": "更に、1999年6月1日以前は北関東が近郊区間外であったため、北小金～馬橋の520.7kmであった。… 6の字大回りの場合は北小金→新松戸間となり、1.6km増加して521.3kmであった。",
+   "notes": "single_day_feasible は c_inference (距離から)。研究者の営業キロ再計算では 521.0 km となり 0.3 km の差 (当時の営業キロ差か記憶誤差)。"
+  },
+  {
+   "id": "R30",
+   "category": "variant_orikaeshi",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2026",
+   "start_station": "北小金",
+   "end_station": "馬橋",
+   "shortest_km": 2.9,
+   "total_km": 1049.6,
+   "fare_at_the_time_yen": 160,
+   "claimed_optimality": "折り返し乗車の特例 (分岐駅通過) を使う場合の最長",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "orikaeshi_tokurei(日暮里～東京, 神田～東京)",
+   "route_raw": "北小金[常磐線]友部[水戸線]小山[両毛線]高崎[高崎線]大宮[川越線]高麗川[八高線]八王子[横浜線]橋本[相模線]茅ヶ崎[東海道線]大船[京浜東北線・根岸線]鶴見[鶴見線]浜川崎[南武線支線]尻手[南武線]川崎[東海道線]品川[横須賀線]武蔵小杉[南武線]立川[中央線]西国分寺[武蔵野線]武蔵浦和[埼京線]赤羽[京浜東北線]南浦和[武蔵野線]西船橋[総武緩行線]千葉[成田線]松岸[総武本線]成東[東金線]大網[外房線]安房鴨川[内房線]蘇我[京葉線]東京[総武快速線]錦糸町[総武緩行線]秋葉原[京浜東北線]神田([京浜東北線]東京)[中央線]新宿[山手線]*2(東京[京浜東北線])日暮里[常磐線]馬橋",
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "折り返し乗車の特例を使用すると14.2km増加して1049.6kmになる。折り返し乗車の特例を使用する区間は日暮里～東京と、神田～東京である。",
+   "notes": "hatena_78p_2024 が 2023-12-31→2024-01-01 に逆向き (馬橋→北小金) で 1049.6 km を実行: 「所要時間34時間49分、移動距離1049.6kmでした（神田〜東京、日暮里〜東京折り返し特例適用）」。14.2 = 2×1.3 + 2×5.8 (c_inference)。"
+  },
+  {
+   "id": "R31",
+   "category": "variant_6noji",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2026",
+   "start_station": "本千葉",
+   "end_station": "蘇我",
+   "shortest_km": 2.4,
+   "total_km": 1051.9,
+   "fare_at_the_time_yen": 160,
+   "claimed_optimality": "6の字大回りを認める場合の最長 (折り返し特例併用で 1060.6 km)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "6noji",
+   "route_raw": "本千葉[外房線]千葉[総武本線]松岸[成田線]成田[成田線我孫子支線]我孫子[常磐線]友部[水戸線]小山[両毛線]高崎[高崎線]大宮[川越線]高麗川[八高線]八王子[横浜線]橋本[相模線]茅ヶ崎[東海道線]大船[京浜東北線・根岸線]鶴見[鶴見線]浜川崎[南武線支線]尻手[南武線]川崎[東海道線]品川[横須賀線]武蔵小杉[南武線]立川[中央線]西国分寺[武蔵野線]武蔵浦和[埼京線]赤羽[京浜東北線]南浦和[武蔵野線]西船橋[総武緩行線]秋葉原[山手線]新宿[中央線]東京[京葉線]蘇我[外房線]安房鴨川[内房線]蘇我",
+   "junctions": [
+    "本千葉",
+    "千葉",
+    "松岸",
+    "成田",
+    "我孫子",
+    "友部",
+    "小山",
+    "高崎",
+    "大宮",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ヶ崎",
+    "大船",
+    "鶴見",
+    "浜川崎",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "西船橋",
+    "秋葉原",
+    "新宿",
+    "東京",
+    "蘇我",
+    "安房鴨川",
+    "蘇我"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "外房線",
+     "from": "本千葉",
+     "to": "千葉"
+    },
+    {
+     "seq": 2,
+     "line": "総武本線",
+     "from": "千葉",
+     "to": "松岸"
+    },
+    {
+     "seq": 3,
+     "line": "成田線",
+     "from": "松岸",
+     "to": "成田"
+    },
+    {
+     "seq": 4,
+     "line": "成田線我孫子支線",
+     "from": "成田",
+     "to": "我孫子"
+    },
+    {
+     "seq": 5,
+     "line": "常磐線",
+     "from": "我孫子",
+     "to": "友部"
+    },
+    {
+     "seq": 6,
+     "line": "水戸線",
+     "from": "友部",
+     "to": "小山"
+    },
+    {
+     "seq": 7,
+     "line": "両毛線",
+     "from": "小山",
+     "to": "高崎"
+    },
+    {
+     "seq": 8,
+     "line": "高崎線",
+     "from": "高崎",
+     "to": "大宮"
+    },
+    {
+     "seq": 9,
+     "line": "川越線",
+     "from": "大宮",
+     "to": "高麗川"
+    },
+    {
+     "seq": 10,
+     "line": "八高線",
+     "from": "高麗川",
+     "to": "八王子"
+    },
+    {
+     "seq": 11,
+     "line": "横浜線",
+     "from": "八王子",
+     "to": "橋本"
+    },
+    {
+     "seq": 12,
+     "line": "相模線",
+     "from": "橋本",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 13,
+     "line": "東海道線",
+     "from": "茅ヶ崎",
+     "to": "大船"
+    },
+    {
+     "seq": 14,
+     "line": "京浜東北線・根岸線",
+     "from": "大船",
+     "to": "鶴見"
+    },
+    {
+     "seq": 15,
+     "line": "鶴見線",
+     "from": "鶴見",
+     "to": "浜川崎"
+    },
+    {
+     "seq": 16,
+     "line": "南武線支線",
+     "from": "浜川崎",
+     "to": "尻手"
+    },
+    {
+     "seq": 17,
+     "line": "南武線",
+     "from": "尻手",
+     "to": "川崎"
+    },
+    {
+     "seq": 18,
+     "line": "東海道線",
+     "from": "川崎",
+     "to": "品川"
+    },
+    {
+     "seq": 19,
+     "line": "横須賀線",
+     "from": "品川",
+     "to": "武蔵小杉"
+    },
+    {
+     "seq": 20,
+     "line": "南武線",
+     "from": "武蔵小杉",
+     "to": "立川"
+    },
+    {
+     "seq": 21,
+     "line": "中央線",
+     "from": "立川",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 22,
+     "line": "武蔵野線",
+     "from": "西国分寺",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 23,
+     "line": "埼京線",
+     "from": "武蔵浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 24,
+     "line": "京浜東北線",
+     "from": "赤羽",
+     "to": "南浦和"
+    },
+    {
+     "seq": 25,
+     "line": "武蔵野線",
+     "from": "南浦和",
+     "to": "西船橋"
+    },
+    {
+     "seq": 26,
+     "line": "総武緩行線",
+     "from": "西船橋",
+     "to": "秋葉原"
+    },
+    {
+     "seq": 27,
+     "line": "山手線",
+     "from": "秋葉原",
+     "to": "新宿"
+    },
+    {
+     "seq": 28,
+     "line": "中央線",
+     "from": "新宿",
+     "to": "東京"
+    },
+    {
+     "seq": 29,
+     "line": "京葉線",
+     "from": "東京",
+     "to": "蘇我"
+    },
+    {
+     "seq": 30,
+     "line": "外房線",
+     "from": "蘇我",
+     "to": "安房鴨川"
+    },
+    {
+     "seq": 31,
+     "line": "内房線",
+     "from": "安房鴨川",
+     "to": "蘇我"
+    }
+   ],
+   "quote_ja": "6の字大回りの場合は本千葉→蘇我 1051.9kmとなる。… となる。蘇我から先は逆回りでも構わない。折り返し乗車の特例を使用すると8.7km増加し1060.6kmになる。",
+   "notes": "着駅 蘇我 を2回通る (6の字)。JR の解釈が割れる (hatena_78p_2024)。shortest_km は c_inference。"
+  },
+  {
+   "id": "R32",
+   "category": "variant_6noji",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2019/A2020 (2019-10-01～2023-03-17) および 2014-03-31 以前",
+   "start_station": "北小金",
+   "end_station": "新松戸",
+   "shortest_km": 1.3,
+   "total_km": 1037.0,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "電車特定区間の初乗りが10円安かった時期の 6の字最長 (折り返し有 1051.2 km)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "6noji",
+   "route_raw": "経路は現在の6の字大回り無しのバージョンに馬橋[常磐線]新松戸を加える。",
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "なお、2014年3月31日以前と2019年10月1日～2023年3月17日までの間は東京電車特定区間の初乗り運賃が10円安かったため6の字大回りの最長は北小金→新松戸間 折り返し有の場合は1051.2km 折り返し無の場合は1037kmだった。なお、初乗り運賃という定義であれば本千葉→蘇我が当時でも最長である。",
+   "notes": "hatena_78p_2024: 北小金～馬橋の最長には解釈次第で「1035.4km」「1049.6km」「1051.2km」の3パターン。"
+  },
+  {
+   "id": "R40",
+   "category": "o_type_closed_loop",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2026",
+   "start_station": "秋葉原",
+   "end_station": "秋葉原",
+   "shortest_km": 0.0,
+   "total_km": 1018.4,
+   "fare_at_the_time_yen": 160,
+   "claimed_optimality": "O型乗車券 (1周する乗車券) 最長経路",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "秋葉原[総武本線]佐倉[成田線]松岸[総武本線]成東[東金線]大網[外房線]安房鴨川[内房線]蘇我[京葉線]東京[中央線]代々木[山手線]品川[東海道線]川崎[南武線]武蔵小杉[横須賀線]横浜[根岸線]大船[東海道線]茅ヶ崎[相模線]橋本[横浜線]八王子[中央線]立川[青梅線]拝島[八高線]高麗川[川越線]大宮[高崎線]高崎[両毛線]小山[水戸線]友部[常磐線]新松戸[武蔵野線]南浦和[京浜東北線]赤羽[埼京線]武蔵浦和[武蔵野線]西国分寺[中央線]新宿[山手線]秋葉原　1018.4km",
+   "junctions": [
+    "秋葉原",
+    "佐倉",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "蘇我",
+    "東京",
+    "代々木",
+    "品川",
+    "川崎",
+    "武蔵小杉",
+    "横浜",
+    "大船",
+    "茅ヶ崎",
+    "橋本",
+    "八王子",
+    "立川",
+    "拝島",
+    "高麗川",
+    "大宮",
+    "高崎",
+    "小山",
+    "友部",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "武蔵浦和",
+    "西国分寺",
+    "新宿",
+    "秋葉原"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "総武本線",
+     "from": "秋葉原",
+     "to": "佐倉"
+    },
+    {
+     "seq": 2,
+     "line": "成田線",
+     "from": "佐倉",
+     "to": "松岸"
+    },
+    {
+     "seq": 3,
+     "line": "総武本線",
+     "from": "松岸",
+     "to": "成東"
+    },
+    {
+     "seq": 4,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 5,
+     "line": "外房線",
+     "from": "大網",
+     "to": "安房鴨川"
+    },
+    {
+     "seq": 6,
+     "line": "内房線",
+     "from": "安房鴨川",
+     "to": "蘇我"
+    },
+    {
+     "seq": 7,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "東京"
+    },
+    {
+     "seq": 8,
+     "line": "中央線",
+     "from": "東京",
+     "to": "代々木"
+    },
+    {
+     "seq": 9,
+     "line": "山手線",
+     "from": "代々木",
+     "to": "品川"
+    },
+    {
+     "seq": 10,
+     "line": "東海道線",
+     "from": "品川",
+     "to": "川崎"
+    },
+    {
+     "seq": 11,
+     "line": "南武線",
+     "from": "川崎",
+     "to": "武蔵小杉"
+    },
+    {
+     "seq": 12,
+     "line": "横須賀線",
+     "from": "武蔵小杉",
+     "to": "横浜"
+    },
+    {
+     "seq": 13,
+     "line": "根岸線",
+     "from": "横浜",
+     "to": "大船"
+    },
+    {
+     "seq": 14,
+     "line": "東海道線",
+     "from": "大船",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 15,
+     "line": "相模線",
+     "from": "茅ヶ崎",
+     "to": "橋本"
+    },
+    {
+     "seq": 16,
+     "line": "横浜線",
+     "from": "橋本",
+     "to": "八王子"
+    },
+    {
+     "seq": 17,
+     "line": "中央線",
+     "from": "八王子",
+     "to": "立川"
+    },
+    {
+     "seq": 18,
+     "line": "青梅線",
+     "from": "立川",
+     "to": "拝島"
+    },
+    {
+     "seq": 19,
+     "line": "八高線",
+     "from": "拝島",
+     "to": "高麗川"
+    },
+    {
+     "seq": 20,
+     "line": "川越線",
+     "from": "高麗川",
+     "to": "大宮"
+    },
+    {
+     "seq": 21,
+     "line": "高崎線",
+     "from": "大宮",
+     "to": "高崎"
+    },
+    {
+     "seq": 22,
+     "line": "両毛線",
+     "from": "高崎",
+     "to": "小山"
+    },
+    {
+     "seq": 23,
+     "line": "水戸線",
+     "from": "小山",
+     "to": "友部"
+    },
+    {
+     "seq": 24,
+     "line": "常磐線",
+     "from": "友部",
+     "to": "新松戸"
+    },
+    {
+     "seq": 25,
+     "line": "武蔵野線",
+     "from": "新松戸",
+     "to": "南浦和"
+    },
+    {
+     "seq": 26,
+     "line": "京浜東北線",
+     "from": "南浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 27,
+     "line": "埼京線",
+     "from": "赤羽",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 28,
+     "line": "武蔵野線",
+     "from": "武蔵浦和",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 29,
+     "line": "中央線",
+     "from": "西国分寺",
+     "to": "新宿"
+    },
+    {
+     "seq": 30,
+     "line": "山手線",
+     "from": "新宿",
+     "to": "秋葉原"
+    }
+   ],
+   "quote_ja": "運賃はスタート及びゴールする駅によって異なるためここでは記載しないが、最安となるのは秋葉原発着の160円であるため本項では秋葉原を起点として記載している。",
+   "notes": "閉路 1018.4 km。この閉路から隣接1区間を除けば隣接駅間の経路になる (例: 日暮里→西日暮里 = 1018.4-0.5 = 1017.9 km, c_inference) ので、堀山・羽室の隣接駅間最大 1,016.8 km と整合しない → disagreements D4。"
+  },
+  {
+   "id": "R41",
+   "category": "any_pair_longest",
+   "source_id": "wikiwiki_saicho_2026",
+   "source_url": "https://wikiwiki.jp/omawari/%E6%9C%80%E9%95%B7%E5%A4%A7%E5%9B%9E%E3%82%8A%E7%B5%8C%E8%B7%AF",
+   "source_date": "2026-09-17",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2025/A2026",
+   "start_station": "浪江",
+   "end_station": "長野",
+   "shortest_km": 572.5,
+   "total_km": 1427.6,
+   "fare_at_the_time_yen": 9570,
+   "claimed_optimality": "東京近郊最長片道経路 (運賃制約なしの最長)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "浪江[常磐線]新松戸[武蔵野線]南浦和[京浜東北線]赤羽[埼京線]池袋[山手線]秋葉原[総武本線]佐倉[成田線]松岸[総武本線]成東[東金線]大網[外房線]安房鴨川[内房線]蘇我[京葉線]東京[中央線]西国分寺[武蔵野線]武蔵浦和[埼京線]大宮[宇都宮線]小山[両毛線]高崎[八高線]拝島[青梅線]立川[南武線]武蔵小杉[横須賀線]品川[東海道線]川崎[南武線]尻手[南武線(支線)]浜川崎[鶴見線]鶴見[京浜東北線・根岸線]大船[東海道線]茅ヶ崎[相模線]橋本[横浜線]八王子[中央本線]岡谷[中央本線(大八廻り)]塩尻[篠ノ井線]篠ノ井[信越本線]長野",
+   "junctions": [
+    "浪江",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "池袋",
+    "秋葉原",
+    "佐倉",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "蘇我",
+    "東京",
+    "西国分寺",
+    "武蔵浦和",
+    "大宮",
+    "小山",
+    "高崎",
+    "拝島",
+    "立川",
+    "武蔵小杉",
+    "品川",
+    "川崎",
+    "尻手",
+    "浜川崎",
+    "鶴見",
+    "大船",
+    "茅ヶ崎",
+    "橋本",
+    "八王子",
+    "岡谷",
+    "塩尻",
+    "篠ノ井",
+    "長野"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "常磐線",
+     "from": "浪江",
+     "to": "新松戸"
+    },
+    {
+     "seq": 2,
+     "line": "武蔵野線",
+     "from": "新松戸",
+     "to": "南浦和"
+    },
+    {
+     "seq": 3,
+     "line": "京浜東北線",
+     "from": "南浦和",
+     "to": "赤羽"
+    },
+    {
+     "seq": 4,
+     "line": "埼京線",
+     "from": "赤羽",
+     "to": "池袋"
+    },
+    {
+     "seq": 5,
+     "line": "山手線",
+     "from": "池袋",
+     "to": "秋葉原"
+    },
+    {
+     "seq": 6,
+     "line": "総武本線",
+     "from": "秋葉原",
+     "to": "佐倉"
+    },
+    {
+     "seq": 7,
+     "line": "成田線",
+     "from": "佐倉",
+     "to": "松岸"
+    },
+    {
+     "seq": 8,
+     "line": "総武本線",
+     "from": "松岸",
+     "to": "成東"
+    },
+    {
+     "seq": 9,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 10,
+     "line": "外房線",
+     "from": "大網",
+     "to": "安房鴨川"
+    },
+    {
+     "seq": 11,
+     "line": "内房線",
+     "from": "安房鴨川",
+     "to": "蘇我"
+    },
+    {
+     "seq": 12,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "東京"
+    },
+    {
+     "seq": 13,
+     "line": "中央線",
+     "from": "東京",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 14,
+     "line": "武蔵野線",
+     "from": "西国分寺",
+     "to": "武蔵浦和"
+    },
+    {
+     "seq": 15,
+     "line": "埼京線",
+     "from": "武蔵浦和",
+     "to": "大宮"
+    },
+    {
+     "seq": 16,
+     "line": "宇都宮線",
+     "from": "大宮",
+     "to": "小山"
+    },
+    {
+     "seq": 17,
+     "line": "両毛線",
+     "from": "小山",
+     "to": "高崎"
+    },
+    {
+     "seq": 18,
+     "line": "八高線",
+     "from": "高崎",
+     "to": "拝島"
+    },
+    {
+     "seq": 19,
+     "line": "青梅線",
+     "from": "拝島",
+     "to": "立川"
+    },
+    {
+     "seq": 20,
+     "line": "南武線",
+     "from": "立川",
+     "to": "武蔵小杉"
+    },
+    {
+     "seq": 21,
+     "line": "横須賀線",
+     "from": "武蔵小杉",
+     "to": "品川"
+    },
+    {
+     "seq": 22,
+     "line": "東海道線",
+     "from": "品川",
+     "to": "川崎"
+    },
+    {
+     "seq": 23,
+     "line": "南武線",
+     "from": "川崎",
+     "to": "尻手"
+    },
+    {
+     "seq": 24,
+     "line": "南武線(支線)",
+     "from": "尻手",
+     "to": "浜川崎"
+    },
+    {
+     "seq": 25,
+     "line": "鶴見線",
+     "from": "浜川崎",
+     "to": "鶴見"
+    },
+    {
+     "seq": 26,
+     "line": "京浜東北線・根岸線",
+     "from": "鶴見",
+     "to": "大船"
+    },
+    {
+     "seq": 27,
+     "line": "東海道線",
+     "from": "大船",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 28,
+     "line": "相模線",
+     "from": "茅ヶ崎",
+     "to": "橋本"
+    },
+    {
+     "seq": 29,
+     "line": "横浜線",
+     "from": "橋本",
+     "to": "八王子"
+    },
+    {
+     "seq": 30,
+     "line": "中央本線",
+     "from": "八王子",
+     "to": "岡谷"
+    },
+    {
+     "seq": 31,
+     "line": "中央本線(大八廻り)",
+     "from": "岡谷",
+     "to": "塩尻"
+    },
+    {
+     "seq": 32,
+     "line": "篠ノ井線",
+     "from": "塩尻",
+     "to": "篠ノ井"
+    },
+    {
+     "seq": 33,
+     "line": "信越本線",
+     "from": "篠ノ井",
+     "to": "長野"
+    }
+   ],
+   "quote_ja": "浪江～長野 1427.6km 9570円　大前～松本時代に大前～松本といわき～松本のコースが正しいことは証明済み",
+   "notes": "運賃 9570円は2026-03-14現在 (改定前は 9130円: atwiki_namie_nagano, tairayuki_2026)。shortest 572.5 km は tairayuki_2026。折り返し特例で 1436.1 km、実行可能な版 1434.1 km。履歴: 浪江～松本 1364.9 km (～2025-03-14; rosenmap も同値), 大前～松本 1322.7 km (～2020-03-13), いわき～松本 1305.7 km (2014-04～09), いわき～韮崎 1201.3 km (～2014-03-31; 堀山・羽室と一致), 韮崎～伊東 925.9 km (～2009-03-13), 大月～熱海 849.8 km (～2004-10-15)。"
+  },
+  {
+   "id": "R42",
+   "category": "any_pair_longest",
+   "source_id": "horiyama_hamuro_2015",
+   "source_url": "https://orsj.org/wp-content/corsj/or60-10/or60_10_600.pdf",
+   "source_date": "2015-10",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2010 (2014年1月現在)",
+   "start_station": "いわき",
+   "end_station": "韮崎",
+   "shortest_km": null,
+   "total_km": 1201.3,
+   "fare_at_the_time_yen": null,
+   "claimed_optimality": "任意の駅間の最長経路 (ZDD による全列挙)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": null,
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "次に，隣接駅に限らず，任意の 2 駅を始点終点とした場合についての結果を表 7〜9 の右列に示す．",
+   "notes": "表8: 東京 任意の駅間 いわき–韮崎 1,201.3 km。wikiwiki の「2014年3月31日以前…いわき～韮崎 1201.3km」と一致。"
+  },
+  {
+   "id": "R43",
+   "category": "adjacent_pair_longest",
+   "source_id": "horiyama_hamuro_2015",
+   "source_url": "https://orsj.org/wp-content/corsj/or60-10/or60_10_600.pdf",
+   "source_date": "2015-10",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2010 (2014年1月現在)",
+   "start_station": "浅野",
+   "end_station": "安善",
+   "shortest_km": 0.5,
+   "total_km": 1016.8,
+   "fare_at_the_time_yen": null,
+   "claimed_optimality": "隣接駅間 (= 初乗り運賃で乗車可能と同論文が定義) の最長経路 (ZDD)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": null,
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "まず，ある駅から隣の駅までの経路（すなわち初乗り運賃で乗車可能な経路）について，その経路数，距離，駅数のそれぞれが最大となる駅ペアを各近郊区間別に表 7〜9 の左列に示す．",
+   "notes": "表8: 東京 隣接駅間 浅野–安善 1,016.8 km (表9 最多駅も 浅野–安善 340駅)。北小金～馬橋は間に新松戸があり『隣接駅』でないため対象外 → 1035.4 km と矛盾しない。グラフ統計 (表1): 東京 頂点623, 辺653, 総距離 2,055.6 km。経路数: 東京→有楽町 4,152,859 通り; 隣接駅最多 布佐–木下 9,427,117; 任意駅最多 本郷台–東十条 28,328,716。経路の駅列は非掲載。"
+  },
+  {
+   "id": "R44",
+   "category": "tokyo_start_longest",
+   "source_id": "inuzuka_taji_2016",
+   "source_url": "https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1981-03.pdf",
+   "source_date": "2016",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2009/A2010 (図6: 2013年)",
+   "start_station": "東京",
+   "end_station": "神田|有楽町|新日本橋|八丁堀 のいずれか",
+   "shortest_km": null,
+   "total_km": 1030.5,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "東京駅発・隣接駅着で時刻制約なしの最長 (整数計画, SCIP)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": null,
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "図 6 の場合における最長経路は図 17 に示すとおりとなった．この場合の乗車距離は 1030.5kmキロである．現在ではこの経路が時刻制約を考慮しない場合の最長経路となる．",
+   "notes": "同論文の他の値: 1973～1998年網 552.0 km (「1 日で乗車可能」), 1999～2003年網 841.9 km。経路は模式図のみで駅列は読み取れない。簡略化ネットワーク (2013年網で変数95個) による値で、rosenmap の 東京～八丁堀 1016.1 km や wikiwiki の時代別最長 (520.7 / 776.1) を上回っており整合しない → disagreements D3。検証の正解値としては使わないこと。"
+  },
+  {
+   "id": "R50",
+   "category": "tokyo_start_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "東京",
+   "end_station": "八丁堀",
+   "shortest_km": 1.2,
+   "total_km": 1016.1,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "東京～神田～御茶ノ水～代々木～品川～武蔵小杉～尻手～鶴見～新子安～東神奈川～八王子～立川～拝島～高麗川～大宮～倉賀野～小山～我孫子～新松戸～南浦和～赤羽～武蔵浦和～西国分寺～新宿～池袋～田端～日暮里～秋葉原～錦糸町～西船橋～千葉～佐倉～成田～成東～蘇我～南船橋～市川塩浜～八丁堀",
+   "junctions": [
+    "東京",
+    "神田",
+    "御茶ノ水",
+    "代々木",
+    "品川",
+    "武蔵小杉",
+    "尻手",
+    "鶴見",
+    "新子安",
+    "東神奈川",
+    "八王子",
+    "立川",
+    "拝島",
+    "高麗川",
+    "大宮",
+    "倉賀野",
+    "小山",
+    "我孫子",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "武蔵浦和",
+    "西国分寺",
+    "新宿",
+    "池袋",
+    "田端",
+    "日暮里",
+    "秋葉原",
+    "錦糸町",
+    "西船橋",
+    "千葉",
+    "佐倉",
+    "成田",
+    "成東",
+    "蘇我",
+    "南船橋",
+    "市川塩浜",
+    "八丁堀"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": "東京発で最短3km以内の着駅の中で最大 (同表内)。wikiwiki の O型 1018.4 km 閉路が有効なら 1018.4-1.2 = 1017.2 km の経路が存在する計算 (c_inference)。"
+  },
+  {
+   "id": "R51",
+   "category": "tokyo_start_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "東京",
+   "end_station": "神田",
+   "shortest_km": 1.3,
+   "total_km": 1016.0,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "東京～市川塩浜～南船橋～蘇我～成東～成田～佐倉～千葉～西船橋～錦糸町～秋葉原～日暮里～田端～池袋～新宿～西国分寺～武蔵浦和～赤羽～南浦和～新松戸～我孫子～小山～倉賀野～大宮～高麗川～拝島～立川～八王子～東神奈川～新子安～鶴見～尻手～武蔵小杉～品川～代々木～御茶ノ水～神田",
+   "junctions": [
+    "東京",
+    "市川塩浜",
+    "南船橋",
+    "蘇我",
+    "成東",
+    "成田",
+    "佐倉",
+    "千葉",
+    "西船橋",
+    "錦糸町",
+    "秋葉原",
+    "日暮里",
+    "田端",
+    "池袋",
+    "新宿",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "新松戸",
+    "我孫子",
+    "小山",
+    "倉賀野",
+    "大宮",
+    "高麗川",
+    "拝島",
+    "立川",
+    "八王子",
+    "東神奈川",
+    "新子安",
+    "鶴見",
+    "尻手",
+    "武蔵小杉",
+    "品川",
+    "代々木",
+    "御茶ノ水",
+    "神田"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": ""
+  },
+  {
+   "id": "R52",
+   "category": "tokyo_start_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "有楽町",
+   "end_station": "東京",
+   "shortest_km": 0.8,
+   "total_km": 1003.8,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "有楽町～品川～武蔵小杉～尻手～鶴見～新子安～東神奈川～八王子～立川～拝島～高麗川～大宮～倉賀野～小山～我孫子～新松戸～南浦和～赤羽～武蔵浦和～西国分寺～新宿～池袋～田端～日暮里～秋葉原～錦糸町～西船橋～千葉～佐倉～成田～成東～蘇我～南船橋～市川塩浜～東京",
+   "junctions": [
+    "有楽町",
+    "品川",
+    "武蔵小杉",
+    "尻手",
+    "鶴見",
+    "新子安",
+    "東神奈川",
+    "八王子",
+    "立川",
+    "拝島",
+    "高麗川",
+    "大宮",
+    "倉賀野",
+    "小山",
+    "我孫子",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "武蔵浦和",
+    "西国分寺",
+    "新宿",
+    "池袋",
+    "田端",
+    "日暮里",
+    "秋葉原",
+    "錦糸町",
+    "西船橋",
+    "千葉",
+    "佐倉",
+    "成田",
+    "成東",
+    "蘇我",
+    "南船橋",
+    "市川塩浜",
+    "東京"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": ""
+  },
+  {
+   "id": "R53",
+   "category": "tokyo_start_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "東京",
+   "end_station": "新日本橋",
+   "shortest_km": 1.2,
+   "total_km": 1008.1,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "東京～市川塩浜～南船橋～西船橋～千葉～蘇我～成東～成田～我孫子～小山～倉賀野～大宮～高麗川～拝島～八王子～東神奈川～新子安～鶴見～尻手～川崎～品川～武蔵小杉～府中本町～立川～西国分寺～武蔵浦和～赤羽～南浦和～新松戸～日暮里～田端～池袋～新宿～代々木～御茶ノ水～神田～秋葉原～錦糸町～新日本橋",
+   "junctions": [
+    "東京",
+    "市川塩浜",
+    "南船橋",
+    "西船橋",
+    "千葉",
+    "蘇我",
+    "成東",
+    "成田",
+    "我孫子",
+    "小山",
+    "倉賀野",
+    "大宮",
+    "高麗川",
+    "拝島",
+    "八王子",
+    "東神奈川",
+    "新子安",
+    "鶴見",
+    "尻手",
+    "川崎",
+    "品川",
+    "武蔵小杉",
+    "府中本町",
+    "立川",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "新松戸",
+    "日暮里",
+    "田端",
+    "池袋",
+    "新宿",
+    "代々木",
+    "御茶ノ水",
+    "神田",
+    "秋葉原",
+    "錦糸町",
+    "新日本橋"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": ""
+  },
+  {
+   "id": "R54",
+   "category": "shinjuku_start_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "新宿",
+   "end_station": "新大久保",
+   "shortest_km": 1.3,
+   "total_km": 1016.0,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "新宿～西国分寺～武蔵浦和～赤羽～南浦和～新松戸～我孫子～小山～倉賀野～大宮～高麗川～拝島～立川～八王子～東神奈川～新子安～鶴見～尻手～武蔵小杉～品川～代々木～御茶ノ水～神田～東京～市川塩浜～南船橋～蘇我～成東～成田～佐倉～千葉～西船橋～錦糸町～秋葉原～日暮里～田端～池袋～新大久保",
+   "junctions": [
+    "新宿",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "新松戸",
+    "我孫子",
+    "小山",
+    "倉賀野",
+    "大宮",
+    "高麗川",
+    "拝島",
+    "立川",
+    "八王子",
+    "東神奈川",
+    "新子安",
+    "鶴見",
+    "尻手",
+    "武蔵小杉",
+    "品川",
+    "代々木",
+    "御茶ノ水",
+    "神田",
+    "東京",
+    "市川塩浜",
+    "南船橋",
+    "蘇我",
+    "成東",
+    "成田",
+    "佐倉",
+    "千葉",
+    "西船橋",
+    "錦糸町",
+    "秋葉原",
+    "日暮里",
+    "田端",
+    "池袋",
+    "新大久保"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": "新宿発で最短3km以内の着駅の中で最大 (同表内)。"
+  },
+  {
+   "id": "R55",
+   "category": "shinjuku_start_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "新宿",
+   "end_station": "大久保",
+   "shortest_km": 1.4,
+   "total_km": 1015.9,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "新宿～池袋～田端～日暮里～秋葉原～錦糸町～西船橋～千葉～佐倉～成田～成東～蘇我～南船橋～市川塩浜～東京～神田～御茶ノ水～代々木～品川～武蔵小杉～尻手～鶴見～新子安～東神奈川～八王子～立川～拝島～高麗川～大宮～倉賀野～小山～我孫子～新松戸～南浦和～赤羽～武蔵浦和～西国分寺～大久保",
+   "junctions": [
+    "新宿",
+    "池袋",
+    "田端",
+    "日暮里",
+    "秋葉原",
+    "錦糸町",
+    "西船橋",
+    "千葉",
+    "佐倉",
+    "成田",
+    "成東",
+    "蘇我",
+    "南船橋",
+    "市川塩浜",
+    "東京",
+    "神田",
+    "御茶ノ水",
+    "代々木",
+    "品川",
+    "武蔵小杉",
+    "尻手",
+    "鶴見",
+    "新子安",
+    "東神奈川",
+    "八王子",
+    "立川",
+    "拝島",
+    "高麗川",
+    "大宮",
+    "倉賀野",
+    "小山",
+    "我孫子",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "武蔵浦和",
+    "西国分寺",
+    "大久保"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": ""
+  },
+  {
+   "id": "R56",
+   "category": "min_fare_runner_up",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "安善",
+   "end_station": "海芝浦",
+   "shortest_km": 2.2,
+   "total_km": 1018.5,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "安善～尻手～武蔵小杉～品川～代々木～御茶ノ水～神田～東京～市川塩浜～南船橋～蘇我～成東～成田～佐倉～千葉～西船橋～錦糸町～秋葉原～日暮里～田端～池袋～新宿～西国分寺～武蔵浦和～赤羽～南浦和～新松戸～我孫子～小山～倉賀野～大宮～高麗川～拝島～立川～八王子～東神奈川～新子安～鶴見～浅野～海芝浦",
+   "junctions": [
+    "安善",
+    "尻手",
+    "武蔵小杉",
+    "品川",
+    "代々木",
+    "御茶ノ水",
+    "神田",
+    "東京",
+    "市川塩浜",
+    "南船橋",
+    "蘇我",
+    "成東",
+    "成田",
+    "佐倉",
+    "千葉",
+    "西船橋",
+    "錦糸町",
+    "秋葉原",
+    "日暮里",
+    "田端",
+    "池袋",
+    "新宿",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "新松戸",
+    "我孫子",
+    "小山",
+    "倉賀野",
+    "大宮",
+    "高麗川",
+    "拝島",
+    "立川",
+    "八王子",
+    "東神奈川",
+    "新子安",
+    "鶴見",
+    "浅野",
+    "海芝浦"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": "最短3.0km以内の駅ペアで 馬橋～北小金 に次ぐ第2位 (同表内)。首位との差 16.9 km。"
+  },
+  {
+   "id": "R57",
+   "category": "adjacent_pair_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "浅野",
+   "end_station": "安善",
+   "shortest_km": 0.5,
+   "total_km": 1016.8,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "浅野～鶴見～新子安～東神奈川～八王子～立川～拝島～高麗川～大宮～倉賀野～小山～我孫子～新松戸～南浦和～赤羽～武蔵浦和～西国分寺～新宿～池袋～田端～日暮里～秋葉原～錦糸町～西船橋～千葉～佐倉～成田～成東～蘇我～南船橋～市川塩浜～東京～神田～御茶ノ水～代々木～品川～武蔵小杉～尻手～安善",
+   "junctions": [
+    "浅野",
+    "鶴見",
+    "新子安",
+    "東神奈川",
+    "八王子",
+    "立川",
+    "拝島",
+    "高麗川",
+    "大宮",
+    "倉賀野",
+    "小山",
+    "我孫子",
+    "新松戸",
+    "南浦和",
+    "赤羽",
+    "武蔵浦和",
+    "西国分寺",
+    "新宿",
+    "池袋",
+    "田端",
+    "日暮里",
+    "秋葉原",
+    "錦糸町",
+    "西船橋",
+    "千葉",
+    "佐倉",
+    "成田",
+    "成東",
+    "蘇我",
+    "南船橋",
+    "市川塩浜",
+    "東京",
+    "神田",
+    "御茶ノ水",
+    "代々木",
+    "品川",
+    "武蔵小杉",
+    "尻手",
+    "安善"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": "堀山・羽室 2015 の 1,016.8 km と一致。同表では 日暮里～西日暮里 も 1016.8、関内～石川町 は 1017.6。"
+  },
+  {
+   "id": "R58",
+   "category": "adjacent_pair_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "関内",
+   "end_station": "石川町",
+   "shortest_km": 0.8,
+   "total_km": 1017.6,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "関内～横浜～東神奈川～新子安～鶴見～新川崎～武蔵小杉～尻手～川崎～品川～代々木～御茶ノ水～神田～東京～市川塩浜～南船橋～蘇我～成東～成田～佐倉～千葉～西船橋～錦糸町～秋葉原～日暮里～田端～池袋～新宿～西国分寺～武蔵浦和～赤羽～南浦和～新松戸～我孫子～小山～倉賀野～大宮～高麗川～拝島～立川～八王子～橋本～大船～石川町",
+   "junctions": [
+    "関内",
+    "横浜",
+    "東神奈川",
+    "新子安",
+    "鶴見",
+    "新川崎",
+    "武蔵小杉",
+    "尻手",
+    "川崎",
+    "品川",
+    "代々木",
+    "御茶ノ水",
+    "神田",
+    "東京",
+    "市川塩浜",
+    "南船橋",
+    "蘇我",
+    "成東",
+    "成田",
+    "佐倉",
+    "千葉",
+    "西船橋",
+    "錦糸町",
+    "秋葉原",
+    "日暮里",
+    "田端",
+    "池袋",
+    "新宿",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "新松戸",
+    "我孫子",
+    "小山",
+    "倉賀野",
+    "大宮",
+    "高麗川",
+    "拝島",
+    "立川",
+    "八王子",
+    "橋本",
+    "大船",
+    "石川町"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": "同表の隣接駅ペア最大 (1017.6 = 1018.4-0.8)。堀山・羽室の隣接駅最大 1,016.8 を上回る → D4。"
+  },
+  {
+   "id": "R59",
+   "category": "fare_180_longest",
+   "source_id": "rosenmap_tokyo",
+   "source_url": "https://rosenmap.com/maps/jr-urban/tokyo/station.csv",
+   "source_date": "2023-07-08",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "横浜",
+   "end_station": "国道",
+   "shortest_km": 8.0,
+   "total_km": 1075.5,
+   "fare_at_the_time_yen": 180,
+   "claimed_optimality": "同サイトの計算による当該駅ペアの最長 (最適性は未保証, 下限として扱う)",
+   "single_day_feasible": false,
+   "uses_special_interpretation": "none",
+   "route_raw": "横浜～橋本～東神奈川～新子安～鶴見～川崎～品川～代々木～御茶ノ水～神田～東京～市川塩浜～南船橋～蘇我～成東～成田～佐倉～千葉～西船橋～錦糸町～秋葉原～日暮里～田端～池袋～新宿～西国分寺～武蔵浦和～赤羽～南浦和～新松戸～我孫子～小山～倉賀野～大宮～高麗川～拝島～八王子～立川～府中本町～武蔵小杉～尻手～国道",
+   "junctions": [
+    "横浜",
+    "橋本",
+    "東神奈川",
+    "新子安",
+    "鶴見",
+    "川崎",
+    "品川",
+    "代々木",
+    "御茶ノ水",
+    "神田",
+    "東京",
+    "市川塩浜",
+    "南船橋",
+    "蘇我",
+    "成東",
+    "成田",
+    "佐倉",
+    "千葉",
+    "西船橋",
+    "錦糸町",
+    "秋葉原",
+    "日暮里",
+    "田端",
+    "池袋",
+    "新宿",
+    "西国分寺",
+    "武蔵浦和",
+    "赤羽",
+    "南浦和",
+    "新松戸",
+    "我孫子",
+    "小山",
+    "倉賀野",
+    "大宮",
+    "高麗川",
+    "拝島",
+    "八王子",
+    "立川",
+    "府中本町",
+    "武蔵小杉",
+    "尻手",
+    "国道"
+   ],
+   "legs": [],
+   "quote_ja": null,
+   "notes": "「運賃180円区間の最長大回りは横浜～国道の1075.5kmです」(2023年当時の運賃)。"
+  },
+  {
+   "id": "R60",
+   "category": "one_day_longest_claim",
+   "source_id": "geolog_2020",
+   "source_url": "https://kyohju.com/article/post-1209.html",
+   "source_date": "2020-05-06",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2019",
+   "start_station": "相原",
+   "end_station": "橋本",
+   "shortest_km": 1.9,
+   "total_km": 902.9,
+   "fare_at_the_time_yen": null,
+   "claimed_optimality": "普通の日に始発から終電で大回りするときの最長ルート (筆者探索)",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "相原4:49→八王子4:57/4:59→立川5:10/5:14→拝島5:26/5:29→川越6:15/6:18→大宮6:42/6:52→(高崎)→前橋8:52発→小山10:24/10:37→友部11:41/11:44→土浦12:13/12:25→(特急ときわ)→上野13:06/13:08→秋葉原13:12/13:17→錦糸町13:23/13:24→千葉13:55/14:00→成田14:30/14:41→松岸15:54/15:57→成東16:44/16:45→大網17:05/17:28→安房鴨川19:03/19:05→館山19:48/19:56→蘇我21:35/21:36→東京22:24/22:30→(湘南ライナー)→茅ヶ崎23:20/23:22→橋本0:39",
+   "junctions": [
+    "相原",
+    "八王子",
+    "立川",
+    "拝島",
+    "(高麗川)",
+    "川越",
+    "大宮",
+    "高崎",
+    "前橋",
+    "小山",
+    "友部",
+    "土浦",
+    "上野",
+    "秋葉原",
+    "錦糸町",
+    "千葉",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "館山",
+    "蘇我",
+    "東京",
+    "茅ヶ崎",
+    "橋本"
+   ],
+   "legs": [],
+   "quote_ja": "それ以外の普通の日に、始発から終電で大回りするときの最長ルートを探してみると、900kmを超えるルート、902.9kmのルートを発見した。一つは西立川駅から立川駅の乗車券を使うパターン、もう一つは相原駅から橋本駅の乗車券を使うパターンであった。… 2020年3月のダイヤ改正で、蘇我駅での乗り換えが0分となり、理論上不可能となってしまった。",
+   "notes": "ICカード使用・特急ときわと湘南ライナー利用・1分乗換を含む。2020年3月改正前のダイヤ。研究者の営業キロ再計算で 902.9 km を再現 (c_inference)。運賃額は記事に明記なし (IC利用)。shortest_km は c_inference。"
+  },
+  {
+   "id": "R61",
+   "category": "one_day_longest_claim",
+   "source_id": "ameblo_cosmo_2019",
+   "source_url": "https://ameblo.jp/cosmo2019/entry-12538380770.html",
+   "source_date": "2019-10-22",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2014b",
+   "start_station": "北茅ヶ崎",
+   "end_station": "茅ヶ崎",
+   "shortest_km": 1.3,
+   "total_km": 829.4,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "通常の1日で最長 (「一番だと思います」; 未実行の計画)",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "北茅ヶ崎04:45～橋本05:38～八王子06:08～高麗川06:54 / 高麗川06:58～高崎08:36～小山10:24 / 小山10:37～友部11:44～我孫子13:16～成田13:58 / 成田14:41～松岸15:57～成東16:45～大網17:28～安房鴨川19:03 / 安房鴨川19:05～館山19:56～蘇我21:46～南船橋22:06～南浦和22:59 / 南浦和23:07～東京23:54～茅ヶ崎00:54",
+   "junctions": [
+    "北茅ヶ崎",
+    "橋本",
+    "八王子",
+    "高麗川",
+    "高崎",
+    "小山",
+    "友部",
+    "我孫子",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "安房鴨川",
+    "館山",
+    "蘇我",
+    "南船橋",
+    "南浦和",
+    "東京",
+    "茅ヶ崎"
+   ],
+   "legs": [],
+   "quote_ja": "購入するきっぷ：北茅ヶ崎→茅ヶ崎￥１５０　1.3km / 大回り乗車の距離：829.4km … 今まで、ぐりーんさんが819.5kmのルートが一番長い1日のルートのようですが、私の考えたルートは、829.4kmです。一番だと思います。",
+   "notes": "2019-10-22 時点の計画。"
+  },
+  {
+   "id": "R62",
+   "category": "one_day_longest_claim",
+   "source_id": "omolite_2017",
+   "source_url": "https://web.archive.org/web/20211206080609/http://omolite.webcrow.jp/detour/tokyo.html",
+   "source_date": "2017-10-03",
+   "evidence_class": "via_secondary",
+   "area_version": "A2014b",
+   "start_station": "東京",
+   "end_station": "神田",
+   "shortest_km": 1.3,
+   "total_km": 819.5,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "(ぐりーん氏 / Find Travel) 1日で回れる長距離ルート",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "東京 - 成東 / 成東 - 小山 / 小山 - 茅ケ崎 / 茅ケ崎 - 神田(東京)",
+   "junctions": [
+    "東京",
+    "成東",
+    "小山",
+    "茅ケ崎",
+    "神田"
+   ],
+   "legs": [],
+   "quote_ja": "Find Travel の「１４０円大回りで出会えるこんな場所！」で著者：ぐりーんさんが819.5kmのルートを紹介しています。… これは非常に工夫されたルートで東京駅始発の京葉線を上手く利用しているので、他の駅からスタートすることはできません。総武線の松岸回りをカットしています。",
+   "notes": "原典 (Find Travel) は未取得。同頁は 谷崎竜『大回り乗車完全ガイド』(2015年11月) の「東京近郊の850kmの旅」(ダイヤ改正で不可能に) にも言及。omolite 自身の案: 蒲田→大森 794.6 km、品川→大井町 805.5 km。"
+  },
+  {
+   "id": "R63",
+   "category": "one_day_classic",
+   "source_id": "itmedia_2010",
+   "source_url": "https://www.itmedia.co.jp/style/spv/1001/09/news006_5.html",
+   "source_date": "2010-01-09",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2009",
+   "start_station": "大森",
+   "end_station": "蒲田",
+   "shortest_km": 3.0,
+   "total_km": 817.2,
+   "fare_at_the_time_yen": 130,
+   "claimed_optimality": "(最長とは主張せず) 1日で回る計画",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": null,
+   "junctions": [],
+   "legs": [],
+   "quote_ja": "さて、このルートに実際に乗車して、いったいどれだけの「プラ」を稼げるだろう。ちなみに乗車距離の合計は817.2kmである。",
+   "notes": "経路は画像のみ。本文より: 房総半島一周・成田線・水戸線・両毛線を回り、高崎から新宿に戻って中央線で八王子、横浜線で東神奈川; 東京→千葉方面は常磐線・新松戸・武蔵野線・西船橋経由。発着駅は本文「大森の隣の蒲田に戻れない」から (c_inference)。"
+  },
+  {
+   "id": "R64",
+   "category": "one_day_longest_claim",
+   "source_id": "inuzuka_taji_2016",
+   "source_url": "https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1981-03.pdf",
+   "source_date": "2016",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2014a (時刻表 2014年7月)",
+   "start_station": "東京",
+   "end_station": "有楽町",
+   "shortest_km": 0.8,
+   "total_km": 753.9,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "東京発・隣接駅着で1日 (始発～終電) に乗車できる最長 (0-1整数計画; 乗換時間は未考慮)",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "東京4:55→八丁堀4:57(1.2) / 八丁堀5:13→蘇我6:00(41.8) / 蘇我6:11→大網6:56(19.1) / 大網6:59→成東7:21(13.8) / 成東7:28→松岸8:24(40.4) / 松岸8:28→成田9:40(62.3) / 成田10:13→佐倉10:27(13.1) / 佐倉10:39→千葉10:56(16.1) / 千葉11:11→錦糸町11:43(34.4) / 錦糸町11:46→御茶ノ水11:55(4.3) / 御茶ノ水12:02→西国分寺12:45(30.2) / 西国分寺12:46→新松戸13:43(53.6) / 新松戸14:07→我孫子14:20(10.6) / 我孫子14:27→友部15:41(67.5) / 友部15:49→小山16:56(50.2) / 小山17:02→高崎18:38(91.7) / 高崎18:59→高麗川20:28(65.3) / 高麗川20:46→八王子21:31(31.1) / 八王子21:34→茅ケ崎22:50(42.1) / 茅ケ崎22:55→大船23:07(12.1) / 大船23:12→有楽町24:21(53.0)",
+   "junctions": [
+    "東京",
+    "八丁堀",
+    "蘇我",
+    "大網",
+    "成東",
+    "松岸",
+    "成田",
+    "佐倉",
+    "千葉",
+    "錦糸町",
+    "御茶ノ水",
+    "西国分寺",
+    "新松戸",
+    "我孫子",
+    "友部",
+    "小山",
+    "高崎",
+    "高麗川",
+    "八王子",
+    "茅ケ崎",
+    "大船",
+    "有楽町"
+   ],
+   "legs": [],
+   "quote_ja": "4.4 節にて述べた結果において，西国分寺駅では 1 分の乗換時間 (表 7 の太字) では乗換は困難と考えられる",
+   "notes": "表7 (画像) を転記。区間キロの合計 = 753.9 km (検算済)。西国分寺の乗換を10分確保した版 (表9) は 東京4:42→…→神田24:54 の 740.4 km だが、大宮で乗換0分の実行不能解と論文自身が記載。大船→有楽町 53.0 km は根岸線+品鶴線経由に相当 (c_inference)。"
+  },
+  {
+   "id": "R65",
+   "category": "one_day_classic",
+   "source_id": "moneyplus_2019",
+   "source_url": "https://media.moneyforward.com/articles/3243",
+   "source_date": "2019-07-04",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2014b (ダイヤ 2019-03-14)",
+   "start_station": "東京",
+   "end_station": "八丁堀",
+   "shortest_km": 1.2,
+   "total_km": 692.2,
+   "fare_at_the_time_yen": 140,
+   "claimed_optimality": "初乗り運賃で“最も長い大回り乗車”ができるルート (筆者選定, 1日)",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "(平日) 東京4:41発→(京浜東北線・根岸線)→大船5:51/6:04→(東海道本線)→茅ケ崎6:15/6:26→(相模線・横浜線)→八王子7:48/8:00→(八高線 川越行き)→高麗川8:49/9:20→(八高線・高崎線)→高崎11:01/11:37→(上越線・両毛線)→小山13:23/14:03→(水戸線)→友部15:08/15:14→(常磐線)→我孫子16:27/16:47→(成田線)→成田17:28/17:47→(成田線 千葉行き)→佐倉18:00/18:03→(総武本線 銚子行き)→成東18:27/18:30→(東金線)→大網18:50/18:58→(外房線)→大原19:48/19:59→勝浦20:14/20:36→安房鴨川21:04/21:15→(千葉行き終電)→蘇我23:35/23:39→(京葉線)→八丁堀0:26",
+   "junctions": [
+    "東京",
+    "大船",
+    "茅ケ崎",
+    "八王子",
+    "高麗川",
+    "高崎",
+    "小山",
+    "友部",
+    "我孫子",
+    "成田",
+    "佐倉",
+    "成東",
+    "大網",
+    "大原",
+    "勝浦",
+    "安房鴨川",
+    "蘇我",
+    "八丁堀"
+   ],
+   "legs": [],
+   "quote_ja": "・営業キロ：692.2キロ（換算キロを含めると702.8キロ） ・所要時間：14時間45分 ・IC運賃：大人133円、子供66円 ・きっぷの運賃：大人140円、子供70円",
+   "notes": "行程は画像から転記。画像は安房鴨川→蘇我を「外房線 千葉行き(終電)」と表記するが内房線経由のはず (c_inference)。「所要時間14時間45分」は原文ママ (行程は 4:41→翌0:26)。"
+  },
+  {
+   "id": "R66",
+   "category": "one_day_classic",
+   "source_id": "chiebukuro_2022",
+   "source_url": "https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14263914644",
+   "source_date": "2022-07-03",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2020",
+   "start_station": "有楽町",
+   "end_station": "池袋",
+   "shortest_km": 13.1,
+   "total_km": 712.7,
+   "fare_at_the_time_yen": null,
+   "claimed_optimality": "普段からできる最長 (「多分これが一番長いと思います」; 土休日ダイヤ)",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "有楽町→京浜東北線→大船→東海道線→茅ヶ崎→相模線→橋本→横浜線→八王子→八高線(乗り換え含む)→高崎→両毛線→小山→水戸線→友部→常磐線→我孫子→成田線我孫子支線→成田→成田線本線→松岸→総武線→成東→東金線→大網→外房線→蘇我→京葉線→南船橋→武蔵野線→西国分寺→中央線快速→神田→山手線→池袋",
+   "junctions": [
+    "有楽町",
+    "大船",
+    "茅ヶ崎",
+    "橋本",
+    "八王子",
+    "高崎",
+    "小山",
+    "友部",
+    "我孫子",
+    "成田",
+    "松岸",
+    "成東",
+    "大網",
+    "蘇我",
+    "南船橋",
+    "西国分寺",
+    "神田",
+    "池袋"
+   ],
+   "legs": [
+    {
+     "seq": 1,
+     "line": "京浜東北線",
+     "from": "有楽町",
+     "to": "大船"
+    },
+    {
+     "seq": 2,
+     "line": "東海道線",
+     "from": "大船",
+     "to": "茅ヶ崎"
+    },
+    {
+     "seq": 3,
+     "line": "相模線",
+     "from": "茅ヶ崎",
+     "to": "橋本"
+    },
+    {
+     "seq": 4,
+     "line": "横浜線",
+     "from": "橋本",
+     "to": "八王子"
+    },
+    {
+     "seq": 5,
+     "line": "八高線(乗り換え含む)",
+     "from": "八王子",
+     "to": "高崎"
+    },
+    {
+     "seq": 6,
+     "line": "両毛線",
+     "from": "高崎",
+     "to": "小山"
+    },
+    {
+     "seq": 7,
+     "line": "水戸線",
+     "from": "小山",
+     "to": "友部"
+    },
+    {
+     "seq": 8,
+     "line": "常磐線",
+     "from": "友部",
+     "to": "我孫子"
+    },
+    {
+     "seq": 9,
+     "line": "成田線我孫子支線",
+     "from": "我孫子",
+     "to": "成田"
+    },
+    {
+     "seq": 10,
+     "line": "成田線本線",
+     "from": "成田",
+     "to": "松岸"
+    },
+    {
+     "seq": 11,
+     "line": "総武線",
+     "from": "松岸",
+     "to": "成東"
+    },
+    {
+     "seq": 12,
+     "line": "東金線",
+     "from": "成東",
+     "to": "大網"
+    },
+    {
+     "seq": 13,
+     "line": "外房線",
+     "from": "大網",
+     "to": "蘇我"
+    },
+    {
+     "seq": 14,
+     "line": "京葉線",
+     "from": "蘇我",
+     "to": "南船橋"
+    },
+    {
+     "seq": 15,
+     "line": "武蔵野線",
+     "from": "南船橋",
+     "to": "西国分寺"
+    },
+    {
+     "seq": 16,
+     "line": "中央線快速",
+     "from": "西国分寺",
+     "to": "神田"
+    },
+    {
+     "seq": 17,
+     "line": "山手線",
+     "from": "神田",
+     "to": "池袋"
+    }
+   ],
+   "quote_ja": "距離にして712.7km、時間も有楽町を京浜東北線の始発で出て、池袋に山手線の終電で帰ってくるルートとなります。",
+   "notes": "初乗り運賃区間ではない (有楽町～池袋 最短13.1 km は rosenmap の値)。"
+  },
+  {
+   "id": "R67",
+   "category": "one_day_classic",
+   "source_id": "atwiki_gaishu_2009",
+   "source_url": "https://w.atwiki.jp/kanto_oomawari/pages/16.html",
+   "source_date": "2009-10-10",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2009",
+   "start_station": "茅ヶ崎",
+   "end_station": "茅ヶ崎",
+   "shortest_km": 0.0,
+   "total_km": null,
+   "fare_at_the_time_yen": null,
+   "claimed_optimality": "外周ルート (O型の関東一周; 最長とは主張せず)",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "茅ヶ崎456-552東京602-641千葉657-849館山852-933安房鴨川939-1007勝浦1019-1119大網1122-1139成東1202-1252松岸1319-1442成田 / 成田1445-1527我孫子1546-1706友部1717-1825小山1834-2028高崎2054-2213高麗川2217-2302八王子2305-2317橋本2320-016茅ヶ崎",
+   "junctions": [
+    "茅ヶ崎",
+    "東京",
+    "千葉",
+    "館山",
+    "安房鴨川",
+    "勝浦",
+    "大網",
+    "成東",
+    "松岸",
+    "成田",
+    "我孫子",
+    "友部",
+    "小山",
+    "高崎",
+    "高麗川",
+    "八王子",
+    "橋本",
+    "茅ヶ崎"
+   ],
+   "legs": [],
+   "quote_ja": "ざっとプランニングしてみた。時刻は休日ダイヤ。",
+   "notes": "2ch 2009-10-10 (レス385-386) の複数案のうち 386 の1本目。距離の記載なし。発着同一駅 (O型) なので初乗り運賃ではない。"
+  },
+  {
+   "id": "R68",
+   "category": "one_day_classic",
+   "source_id": "sankei_2008",
+   "source_url": "https://web.archive.org/web/20080907011854/http://sankei.jp.msn.com/region/kanto/ibaraki/080904/ibr0809040334000-n1.htm",
+   "source_date": "2008-09-04",
+   "evidence_class": "published_claim_read_directly",
+   "area_version": "A2008",
+   "start_station": "取手",
+   "end_station": "天王台",
+   "shortest_km": 3.4,
+   "total_km": 550.0,
+   "fare_at_the_time_yen": 150,
+   "claimed_optimality": "(最長とは主張せず) 1日で関東一周 約550キロ",
+   "single_day_feasible": true,
+   "uses_special_interpretation": "none",
+   "route_raw": "取手5:49発 常磐線下り→友部→水戸線→両毛線→八高線→相模線→東海道本線→横須賀線→総武線→外房線→東金線→成田線→常磐線→天王台19:33着",
+   "junctions": [
+    "取手",
+    "友部",
+    "(水戸線)",
+    "(両毛線)",
+    "(八高線)",
+    "(相模線)",
+    "(東海道本線)",
+    "(横須賀線)",
+    "(総武線)",
+    "(外房線)",
+    "(東金線)",
+    "(成田線)",
+    "天王台"
+   ],
+   "legs": [],
+   "quote_ja": "岡田さんたちはまず、取手駅から上り方面の隣駅である天王台駅までの切符を１５０円で購入。午前５時４９分発の常磐線下り電車に乗って友部駅に向かい、同駅からは水戸線→両毛線→八高線→相模線→東海道本線→横須賀線→総武線→外房線→東金線→成田線と乗り継ぎ、再び常磐線に戻った。",
+   "notes": "total_km は「約５５０キロ」(概数)。2008-08-30 実行、13時間44分。shortest_km は c_inference。"
+  }
+ ],
+ "disagreements": [
+  {
+   "id": "D1",
+   "topic": "current min-fare longest (strict rules)",
+   "status": "no_disagreement",
+   "detail": "すべての資料が 北小金⇄馬橋 1035.4 km で一致 (近藤 2010, wikiwiki 2024/2026, 乗りものニュース 2018, ねとらぼ 2019, マイナビ 2016, rosenmap 2021-23, atwiki 2012-2025, Yahoo 2024-2026, 78P 2024, GEOLOG 2020)。経路の線区列も一致 (表記の粒度のみ異なる)。",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "trafficnews_2018",
+    "nlab_2019",
+    "mynavi_2016",
+    "rosenmap_tokyo",
+    "atwiki_2025_26"
+   ]
+  },
+  {
+   "id": "D2",
+   "topic": "post-2009-03-14 longest as predicted in Jan 2009",
+   "status": "source_superseded",
+   "detail": "マイナビ 2009-01-30 (杉山) は拡大後を「約981km」(秋葉原→神田型) と予測したが、実際の最長は 北小金→馬橋 1039.2 km (atwiki 2009-10 プラン, wikiwiki)。同記事の拡大前「約776km 秋葉原→神田」も wikiwiki の「上野～西日暮里 776.1km」と発着が異なる (研究者の再計算では秋葉原→神田型は約773.7 km, c_inference)。",
+   "source_ids": [
+    "mynavi_2009",
+    "atwiki_2009_10",
+    "wikiwiki_saicho_2026"
+   ]
+  },
+  {
+   "id": "D3",
+   "topic": "Tokyo-start unconstrained longest (犬塚・田地)",
+   "status": "unresolved_likely_model_artifact",
+   "detail": "犬塚・田地 2016 は 東京発・隣接駅着で 552.0 km (1998年網) / 841.9 km (2003年網) / 1030.5 km (2013年網)。これは wikiwiki の時代別『全初乗りペア中の最長』520.7 / 776.1 km を上回り、rosenmap の 東京～八丁堀 1016.1 km (東京発 3km 以内で最大) とも合わない。簡略化ネットワークのモデル差とみられる (c_inference)。正解値として使わない。同論文の表7の具体的な1日行程 (753.9 km) は区間キロの検算が合い、経路としては有効。",
+   "source_ids": [
+    "inuzuka_taji_2016",
+    "rosenmap_tokyo",
+    "wikiwiki_saicho_2026"
+   ]
+  },
+  {
+   "id": "D4",
+   "topic": "adjacent-station maximum / O-type loop",
+   "status": "unresolved",
+   "detail": "堀山・羽室 2015 (ZDD, 2014年1月網): 隣接駅間最長 浅野–安善 1,016.8 km。rosenmap: 浅野～安善 1016.8 だが 関内～石川町 1017.6 (隣接, 0.8 km)。wikiwiki: O型最長 1018.4 km (閉路)。閉路 1018.4 が有効なら 日暮里→西日暮里 は 1017.9 km になるはず (c_inference) で 1,016.8 と両立しない。差 1.1 km は 品川→川崎→(南武線)→武蔵小杉→(横須賀線)→鶴見 [26.7 km] と 品川→(横須賀線)→武蔵小杉→(南武線)→尻手→浜川崎→(鶴見線)→鶴見 [25.6 km] の差に一致 (c_inference)。近藤 2010 も「東京近郊区間を循環する最長片道ルート…距離は1018.4km」と独立に同値を得ている。solver で 隣接駅間最大・O型最長を計算して判定すべき。",
+   "source_ids": [
+    "horiyama_hamuro_2015",
+    "rosenmap_tokyo",
+    "wikiwiki_saicho_2026",
+    "kondo_2010"
+   ]
+  },
+  {
+   "id": "D5",
+   "topic": "rosenmap per-pair table optimality",
+   "status": "caution",
+   "detail": "rosenmap の station.csv は一部の駅ペアで最適でない値を含むとみられる: 新川崎～武蔵小杉 967.3 km (同表が 関内～石川町 で使う 1018.4 km 閉路から1区間除けば 1015.7 km になる計算, c_inference)。品川～大井町 1012.2 も同様。さらに頁本文の 本千葉～浜野 1049.0 km に対し CSV は 1048.5 km。各行は『実在する経路の距離 = 下限』として扱い、最上位行 (馬橋～北小金 1035.4) 以外は等号検証に使わないこと。",
+   "source_ids": [
+    "rosenmap_tokyo"
+   ]
+  },
+  {
+   "id": "D6",
+   "topic": "interpretation-dependent variants",
+   "status": "rule_interpretation",
+   "detail": "折り返し乗車特例 (分岐駅通過) を認めると 1049.6 km、6の字を認めると 本千葉→蘇我 1051.9 km (併用 1060.6 km)。78P 2024: 「同じJR東日本でもこれに対する解釈は一定ではない」。厳密な一筆書き (同一駅2回通過なし) では 1035.4 km。",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "hatena_78p_2024"
+   ]
+  },
+  {
+   "id": "D7",
+   "topic": "stale / erroneous details inside sources",
+   "status": "minor",
+   "detail": "atwiki 2023-24/2024-25/2025-26 の本文は運賃を「140円区間」と書くが当時の実運賃は150円。atwiki 2009-10 の「14時間51分」, 2012-13 の「16時間32分」は所要時間として不整合。Yahoo 2024-12-28 は継続乗車を「旅客営業規則第15条」と記載 (他資料は第155条)。MONEY PLUS 2019 の行程画像は安房鴨川→蘇我を「外房線」と表記。",
+   "source_ids": [
+    "atwiki_2025_26",
+    "atwiki_2009_10",
+    "atwiki_2012_13",
+    "yahoo_2024",
+    "moneyplus_2019"
+   ]
+  }
+ ],
+ "validation_targets": [
+  {
+   "id": "V1",
+   "priority": 1,
+   "check": "max over all station pairs with shortest distance <= 3.0 km (160円), strict simple path",
+   "expected": "1035.4 km, pair {北小金, 馬橋}; no source reports an equal-length alternative with a different edge set (absence of ties is not proven by any source)",
+   "confidence": "high",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "kondo_2010",
+    "rosenmap_tokyo",
+    "trafficnews_2018"
+   ]
+  },
+  {
+   "id": "V2",
+   "priority": 1,
+   "check": "edge sequence of the optimum",
+   "expected": "junctions_in_order of current_longest (37 line-level legs)",
+   "confidence": "high",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "trafficnews_2018",
+    "nlab_2019"
+   ]
+  },
+  {
+   "id": "V3",
+   "priority": 2,
+   "check": "remove 横須賀線 武蔵小杉 station (pre-2010-03-13 graph)",
+   "expected": "1039.2 km, 北小金→馬橋, via 横浜→(横須賀線)→品川→川崎→(南武線)→立川",
+   "confidence": "high",
+   "source_ids": [
+    "atwiki_2009_10",
+    "wikiwiki_saicho_2026"
+   ]
+  },
+  {
+   "id": "V4",
+   "priority": 2,
+   "check": "pre-2009-03-14 area (no 房総 loop: 成田-松岸, 成東-銚子, 大原-安房鴨川-君津 removed)",
+   "expected": "776.1 km, 上野～西日暮里",
+   "confidence": "high",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "kondo_2005",
+    "mynavi_2009"
+   ]
+  },
+  {
+   "id": "V5",
+   "priority": 3,
+   "check": "pre-1999-06-01 area",
+   "expected": "520.7 km, 北小金～馬橋",
+   "confidence": "medium",
+   "source_ids": [
+    "wikiwiki_saicho_2026"
+   ]
+  },
+  {
+   "id": "V6",
+   "priority": 2,
+   "check": "longest simple path between any two stations of the current area",
+   "expected": "1427.6 km, 浪江～長野 (pre-2025-03-15: 浪江～松本 1364.9; 2014-01: いわき～韮崎 1201.3)",
+   "confidence": "high",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "atwiki_namie_nagano",
+    "rosenmap_tokyo",
+    "horiyama_hamuro_2015"
+   ]
+  },
+  {
+   "id": "V7",
+   "priority": 3,
+   "check": "second-best pair with shortest <= 3.0 km",
+   "expected": ">= 1018.5 km (安善～海芝浦, rosenmap); cut+whisker patterns are bounded by 1018.4+3 = 1021.4 km (近藤 2010); if the V8 loop is valid, 西日暮里～上中里 reaches 1018.4-0.8+1.7 = 1019.3 km (c_inference); margin to the optimum >= 14 km",
+   "confidence": "medium",
+   "source_ids": [
+    "rosenmap_tokyo",
+    "kondo_2010"
+   ]
+  },
+  {
+   "id": "V8",
+   "priority": 3,
+   "check": "longest closed loop (O型)",
+   "expected": "1018.4 km (秋葉原 start/end)",
+   "confidence": "high",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "kondo_2010"
+   ]
+  },
+  {
+   "id": "V9",
+   "priority": 3,
+   "check": "adjacent-station maximum",
+   "expected": "disputed: 1016.8 (堀山・羽室, 浅野–安善) / 1017.6 (rosenmap, 関内～石川町) / 1017.9 implied by V8 (日暮里～西日暮里)",
+   "confidence": "low",
+   "source_ids": [
+    "horiyama_hamuro_2015",
+    "rosenmap_tokyo",
+    "wikiwiki_saicho_2026"
+   ]
+  },
+  {
+   "id": "V10",
+   "priority": 3,
+   "check": "Tokyo start, end within 3 km",
+   "expected": ">= 1016.1 km (東京→八丁堀, rosenmap); 1017.2 if V8 loop is valid; NOT 1030.5 (犬塚・田地)",
+   "confidence": "low",
+   "source_ids": [
+    "rosenmap_tokyo",
+    "inuzuka_taji_2016"
+   ]
+  },
+  {
+   "id": "V11",
+   "priority": 3,
+   "check": "Shinjuku start, end within 3 km",
+   "expected": ">= 1016.0 km (新宿→新大久保, rosenmap); 1017.1 if V8 loop is valid",
+   "confidence": "low",
+   "source_ids": [
+    "rosenmap_tokyo"
+   ]
+  },
+  {
+   "id": "V12",
+   "priority": 3,
+   "check": "number of simple paths 東京→有楽町 on the 2014-01 graph (623 vertices / 653 edges / 2,055.6 km)",
+   "expected": "4,152,859",
+   "confidence": "medium",
+   "source_ids": [
+    "horiyama_hamuro_2015"
+   ]
+  },
+  {
+   "id": "V13",
+   "priority": 3,
+   "check": "with 折り返し特例 (日暮里～東京, 神田～東京) / with 6の字",
+   "expected": "1049.6 km / 本千葉→蘇我 1051.9 km (both: 1060.6 km)",
+   "confidence": "medium",
+   "source_ids": [
+    "wikiwiki_saicho_2026",
+    "hatena_78p_2024"
+   ]
+  }
+ ],
+ "rosenmap_top_le3km": [
+  {
+   "rank": 1,
+   "station_a": "馬橋",
+   "station_b": "北小金",
+   "longest_km": 1035.4,
+   "shortest_km": 2.9
+  },
+  {
+   "rank": 2,
+   "station_a": "安善",
+   "station_b": "海芝浦",
+   "longest_km": 1018.5,
+   "shortest_km": 2.2
+  },
+  {
+   "rank": 3,
+   "station_a": "弁天橋",
+   "station_b": "海芝浦",
+   "longest_km": 1018.4,
+   "shortest_km": 2.3
+  },
+  {
+   "rank": 4,
+   "station_a": "西日暮里",
+   "station_b": "上中里",
+   "longest_km": 1018.2,
+   "shortest_km": 2.5
+  },
+  {
+   "rank": 5,
+   "station_a": "川崎",
+   "station_b": "矢向",
+   "longest_km": 1018.1,
+   "shortest_km": 2.6
+  },
+  {
+   "rank": 6,
+   "station_a": "新芝浦",
+   "station_b": "大川",
+   "longest_km": 1018.1,
+   "shortest_km": 3.0
+  },
+  {
+   "rank": 7,
+   "station_a": "武蔵中原",
+   "station_b": "向河原",
+   "longest_km": 1018.1,
+   "shortest_km": 2.6
+  },
+  {
+   "rank": 8,
+   "station_a": "西日暮里",
+   "station_b": "三河島",
+   "longest_km": 1018.0,
+   "shortest_km": 1.7
+  },
+  {
+   "rank": 9,
+   "station_a": "川崎",
+   "station_b": "八丁畷",
+   "longest_km": 1017.9,
+   "shortest_km": 2.8
+  },
+  {
+   "rank": 10,
+   "station_a": "武蔵白石",
+   "station_b": "海芝浦",
+   "longest_km": 1017.9,
+   "shortest_km": 2.8
+  },
+  {
+   "rank": 11,
+   "station_a": "目白",
+   "station_b": "板橋",
+   "longest_km": 1017.9,
+   "shortest_km": 3.0
+  },
+  {
+   "rank": 12,
+   "station_a": "東千葉",
+   "station_b": "本千葉",
+   "longest_km": 1017.8,
+   "shortest_km": 2.3
+  },
+  {
+   "rank": 13,
+   "station_a": "上中里",
+   "station_b": "日暮里",
+   "longest_km": 1017.7,
+   "shortest_km": 3.0
+  },
+  {
+   "rank": 14,
+   "station_a": "安善",
+   "station_b": "大川",
+   "longest_km": 1017.7,
+   "shortest_km": 1.6
+  },
+  {
+   "rank": 15,
+   "station_a": "安善",
+   "station_b": "新芝浦",
+   "longest_km": 1017.7,
+   "shortest_km": 1.4
+  },
+  {
+   "rank": 16,
+   "station_a": "弁天橋",
+   "station_b": "新芝浦",
+   "longest_km": 1017.6,
+   "shortest_km": 1.5
+  },
+  {
+   "rank": 17,
+   "station_a": "関内",
+   "station_b": "石川町",
+   "longest_km": 1017.6,
+   "shortest_km": 0.8
+  },
+  {
+   "rank": 18,
+   "station_a": "桜木町",
+   "station_b": "関内",
+   "longest_km": 1017.4,
+   "shortest_km": 1.0
+  },
+  {
+   "rank": 19,
+   "station_a": "鶯谷",
+   "station_b": "三河島",
+   "longest_km": 1017.4,
+   "shortest_km": 2.3
+  },
+  {
+   "rank": 20,
+   "station_a": "新日本橋",
+   "station_b": "八丁堀",
+   "longest_km": 1017.3,
+   "shortest_km": 2.4
+  },
+  {
+   "rank": 21,
+   "station_a": "西千葉",
+   "station_b": "本千葉",
+   "longest_km": 1017.3,
+   "shortest_km": 2.8
+  },
+  {
+   "rank": 22,
+   "station_a": "小田栄",
+   "station_b": "扇町",
+   "longest_km": 1017.2,
+   "shortest_km": 2.7
+  },
+  {
+   "rank": 23,
+   "station_a": "浅野",
+   "station_b": "大川",
+   "longest_km": 1017.2,
+   "shortest_km": 2.1
+  },
+  {
+   "rank": 24,
+   "station_a": "田端",
+   "station_b": "三河島",
+   "longest_km": 1017.2,
+   "shortest_km": 2.5
+  },
+  {
+   "rank": 25,
+   "station_a": "石川町",
+   "station_b": "山手",
+   "longest_km": 1017.2,
+   "shortest_km": 1.2
+  },
+  {
+   "rank": 26,
+   "station_a": "神田",
+   "station_b": "新日本橋",
+   "longest_km": 1017.2,
+   "shortest_km": 2.5
+  },
+  {
+   "rank": 27,
+   "station_a": "新芝浦",
+   "station_b": "武蔵白石",
+   "longest_km": 1017.1,
+   "shortest_km": 2.0
+  },
+  {
+   "rank": 28,
+   "station_a": "武蔵白石",
+   "station_b": "扇町",
+   "longest_km": 1017.0,
+   "shortest_km": 2.9
+  },
+  {
+   "rank": 29,
+   "station_a": "有楽町",
+   "station_b": "八丁堀",
+   "longest_km": 1016.9,
+   "shortest_km": 2.0
+  },
+  {
+   "rank": 30,
+   "station_a": "日暮里",
+   "station_b": "西日暮里",
+   "longest_km": 1016.8,
+   "shortest_km": 0.5
+  },
+  {
+   "rank": 31,
+   "station_a": "有楽町",
+   "station_b": "神田",
+   "longest_km": 1016.8,
+   "shortest_km": 2.1
+  },
+  {
+   "rank": 32,
+   "station_a": "浅野",
+   "station_b": "安善",
+   "longest_km": 1016.8,
+   "shortest_km": 0.5
+  },
+  {
+   "rank": 33,
+   "station_a": "磯子",
+   "station_b": "新杉田",
+   "longest_km": 1016.8,
+   "shortest_km": 1.6
+  },
+  {
+   "rank": 34,
+   "station_a": "国道",
+   "station_b": "鶴見小野",
+   "longest_km": 1016.7,
+   "shortest_km": 0.6
+  },
+  {
+   "rank": 35,
+   "station_a": "安善",
+   "station_b": "武蔵白石",
+   "longest_km": 1016.7,
+   "shortest_km": 0.6
+  },
+  {
+   "rank": 36,
+   "station_a": "弁天橋",
+   "station_b": "浅野",
+   "longest_km": 1016.7,
+   "shortest_km": 0.6
+  },
+  {
+   "rank": 37,
+   "station_a": "御徒町",
+   "station_b": "上野",
+   "longest_km": 1016.7,
+   "shortest_km": 0.6
+  },
+  {
+   "rank": 38,
+   "station_a": "浜川崎",
+   "station_b": "大川",
+   "longest_km": 1016.7,
+   "shortest_km": 2.6
+  },
+  {
+   "rank": 39,
+   "station_a": "鶴見小野",
+   "station_b": "新芝浦",
+   "longest_km": 1016.7,
+   "shortest_km": 2.4
+  },
+  {
+   "rank": 40,
+   "station_a": "信濃町",
+   "station_b": "千駄ケ谷",
+   "longest_km": 1016.6,
+   "shortest_km": 0.7
+  }
+ ]
+}

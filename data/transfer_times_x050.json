@@ -1,0 +1,60 @@
+{
+ "note": "data/transfer_times.json x 0.5, each value rounded to the nearest minute (halves to the even minute). Default 2 min. Derived table for 'what if changes of train are quicker'; not researched station by station.",
+ "derived_from": "data/transfer_times.json",
+ "factor": 0.5,
+ "rounding": "nearest, half to even",
+ "default": 2,
+ "stations": {
+  "浜川崎": 3,
+  "大宮": 4,
+  "小山": 3,
+  "品川": 2,
+  "新宿": 2,
+  "横浜": 2,
+  "千葉": 2,
+  "立川": 2,
+  "八王子": 2,
+  "橋本(横)": 2,
+  "日暮里": 2,
+  "南浦和": 2,
+  "武蔵浦和": 2,
+  "新松戸": 2,
+  "川崎": 2,
+  "高崎": 2,
+  "大網": 2
+ },
+ "pairs": [
+  {
+   "sid": "東京",
+   "railways": [
+    "Keiyo",
+    "*"
+   ],
+   "minutes": 9
+  },
+  {
+   "sid": "東京",
+   "railways": [
+    "SobuRapid",
+    "*"
+   ],
+   "minutes": 5
+  },
+  {
+   "sid": "武蔵小杉",
+   "railways": [
+    "Nambu",
+    "Yokosuka|ShonanShinjuku"
+   ],
+   "minutes": 5
+  },
+  {
+   "sid": "鶴見",
+   "railways": [
+    "Tsurumi",
+    "*"
+   ],
+   "minutes": 3
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+# ---- environment and build products
+.venv/
+__pycache__/
+*.pyc
+build/
+tests/verify/brute
+tests/verify/brute_all
+tests/verify/brute_tb
+
+# ---- bulky, regenerable work files
+data/work/
+tests/work/
+tests/xval/
+tests/real_*.txt
+tests/real_*.jsonl
+tests/verify/work/
+site_qa/
+
+# ---- third-party downloads: personal use only, not redistributable
+data/raw/
+research/samples/
+
+# ---- tables and results derived from those downloads
+# (distance graph from the farert database, timetables from mini-tokyo-3d / ODPT
+#  and the JR East official timetable, and everything computed from them).
+# The repository is public, so they stay local; every file below is rebuilt by
+# the scripts in src/ (see README.md).  Remove this block only if the
+# repository is private.
+data/parquet/
+data/sgraph.txt
+data/jgraph.txt
+data/junction_graph.json
+data/allnight_official.json
+data/allnight_trains.json
+data/routes/
+out/
+site/data/

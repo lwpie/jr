@@ -1,0 +1,1033 @@
+[
+ {
+  "season": "2026-27",
+  "category": "allnight",
+  "line": "山手線",
+  "from": "大崎",
+  "to": "大崎",
+  "headway_min": 10,
+  "headway_max": 30,
+  "window": "1:00-4:50",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "大晦日の終電以降元旦にかけて運転する臨時列車（首都圏6路線）※2026年のリリースは「終夜運転」という語を使っていない",
+  "window_basis": "official (運転時間帯, 頃)",
+  "loop": true,
+  "note": "内回り・外回り（全線・環状）",
+  "timetable_check_2026-12-08": "外回り: 新宿発 1:01〜4:44 に18本・最大間隔28分。内回り: 新宿発 1:13〜4:43 に11本・最大間隔32分（大崎・日暮里では最大37分）。定期始発は 5:03（新宿・両方向）。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/630d2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/630u2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "allnight",
+  "line": "京浜東北・根岸線",
+  "from": "桜木町",
+  "to": "大宮",
+  "headway_min": 10,
+  "headway_max": 80,
+  "window": "1:00-4:00",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "大晦日の終電以降元旦にかけて運転する臨時列車（首都圏6路線）※2026年のリリースは「終夜運転」という語を使っていない",
+  "window_basis": "official (運転時間帯, 頃)",
+  "timetable_check_2026-12-08": "南行: 大宮発 0:30,0:50,1:10,1:40,2:20(→桜木町),3:19(→大船5:21着)。区間運転 南浦和発2:15・3:02(→蒲田)。北行: 桜木町発 0:37,0:54,1:25,1:50,2:15,2:40,3:30(→南浦和/大宮),3:07(→蒲田)、蒲田発0:52・1:32(→南浦和)。大宮〜南浦和は最大約70〜80分空く。桜木町〜大船（根岸線）は深夜帯の設定なし（3:19大宮発の大船行きを除く）。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/623d2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/623u2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "allnight",
+  "line": "中央・総武線各駅停車",
+  "from": "三鷹",
+  "to": "千葉",
+  "headway_min": 10,
+  "headway_max": 125,
+  "window": "0:10-4:40",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "大晦日の終電以降元旦にかけて運転する臨時列車（首都圏6路線）※2026年のリリースは「終夜運転」という語を使っていない",
+  "window_basis": "official (運転時間帯, 頃)",
+  "timetable_check_2026-12-08": "中野〜津田沼は1:00〜5:00に各方向9〜13本・最大待ち約45〜50分。三鷹〜中野は各方向6本（三鷹発 0:47,1:04,1:43,2:19,2:40,3:00／新宿発三鷹行 1:05,1:33,1:50,2:19,3:37,4:19）。津田沼〜千葉は千葉行 西船橋発2:03・4:08の2本、千葉発 1:02・3:01の2本のみ（最大約2時間空く）。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/659d2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/659u2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "allnight",
+  "line": "中央線快速電車",
+  "from": "三鷹",
+  "to": "高尾",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "0:40-3:40",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "大晦日の終電以降元旦にかけて運転する臨時列車（首都圏6路線）※2026年のリリースは「終夜運転」という語を使っていない",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "三鷹発(高尾行)": [
+    "1:30頃",
+    "2:20頃",
+    "3:00頃"
+   ],
+   "高尾発(三鷹行)": [
+    "0:40頃",
+    "1:30頃",
+    "2:10頃"
+   ]
+  },
+  "note": "2025-26までの「運転時間帯・間隔」表記から、各方向3本の発時刻表記に変更（実質減便）。三鷹以東（三鷹〜新宿〜東京）の快速線は深夜帯の設定なし（三鷹〜新宿は各駅停車を利用）。",
+  "timetable_check_2026-12-08": "三鷹発 1:33→高尾2:09、2:25→3:01、3:00→3:36。高尾発 0:49→三鷹1:25、1:35→2:10、2:16→2:52。以後は定期始発（高尾発4:27、三鷹発下り4:39）まで列車なし。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/658d2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/658u2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "allnight",
+  "line": "横須賀線",
+  "from": "横浜",
+  "to": "逗子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:30-4:35",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "大晦日の終電以降元旦にかけて運転する臨時列車（首都圏6路線）※2026年のリリースは「終夜運転」という語を使っていない",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "横浜発(逗子行)": [
+    "2:30頃",
+    "4:00頃"
+   ],
+   "逗子発(横浜行)": [
+    "1:30頃",
+    "3:10頃"
+   ]
+  },
+  "note": "2025-26までの「約80分間隔」表記から各方向2本に変更。横浜以北（横浜〜品川〜東京）は設定なし。",
+  "timetable_check_2026-12-08": "横浜発 2:30→大船2:49→逗子3:01、4:01→大船4:20→逗子4:32。逗子発 1:30→大船1:41→横浜1:59、3:15→大船3:26→横浜3:44。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/222d2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/222u2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "allnight",
+  "line": "総武本線・成田線",
+  "from": "千葉",
+  "to": "成田",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:20-4:25",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "大晦日の終電以降元旦にかけて運転する臨時列車（首都圏6路線）※2026年のリリースは「終夜運転」という語を使っていない",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "千葉発(成田行)": [
+    "1:20頃",
+    "3:10頃"
+   ],
+   "成田発(千葉行)": [
+    "2:10頃",
+    "3:50頃"
+   ]
+  },
+  "note": "東千葉駅には停車しません（公式）。時刻表上は快速扱い（停車: 都賀・四街道・物井・佐倉・酒々井）。",
+  "timetable_check_2026-12-08": "千葉発 1:20→佐倉1:37→成田1:50、3:10→佐倉3:27→成田3:40。成田発 2:10→佐倉2:23/2:24→千葉2:41、3:50→佐倉4:03/4:04→千葉4:21。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/213d2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/213u2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "extra_night_train",
+  "line": "青梅線（快速 武蔵御嶽神社初日の出号）",
+  "from": "立川",
+  "to": "御嶽",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:15-5:23",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の6路線には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "立川発→御嶽着": [
+    "2:15→2:57",
+    "3:59→4:41"
+   ],
+   "御嶽発→立川着": [
+    "3:07→3:49"
+   ],
+   "御嶽発→拝島着": [
+    "4:52→5:23"
+   ]
+  },
+  "note": "E233系6両・全車自由席。1/1運転。",
+  "timetable_check_2026-12-08": "立川2:15→拝島2:26/2:27→青梅2:44/2:45→御嶽2:57。御嶽3:07→青梅3:19→拝島3:36/3:37→立川3:49。立川3:59→拝島4:10/4:11→御嶽4:41。御嶽4:52→拝島5:23。宮ノ平〜沢井は通過。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/652d2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/652u2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出1号（中央線・総武線・成田線経由）",
+  "from": "高尾",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:30-4:08",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の6路線には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "高尾発→銚子着": [
+    "1:30→4:08"
+   ]
+  },
+  "stops": [
+   "高尾1:30",
+   "八王子1:36",
+   "立川1:44",
+   "新宿2:05着/2:07発",
+   "錦糸町2:23",
+   "船橋2:35",
+   "千葉2:46着/2:47発",
+   "成田3:10着/3:11発",
+   "銚子4:08"
+  ],
+  "note": "E257系9両・全車指定席（特急券＋指定席が必要）。1/1運転。佐倉・香取・松岸は通過（成田線 佐原経由）。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/223u2.html",
+   "https://timetables.jreast.co.jp/2612/timetable-v/213d2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出3号（総武線・成田線経由）",
+  "from": "大宮",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:15-5:05",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の6路線には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "大宮発→銚子着": [
+    "2:15→5:05"
+   ]
+  },
+  "stops": [
+   "大宮2:15",
+   "新宿2:54着/2:56発",
+   "錦糸町3:13",
+   "船橋3:25",
+   "千葉3:36着/3:37発",
+   "成田4:00着/4:01発",
+   "銚子5:05"
+  ],
+  "note": "E257系9両・全車指定席。1/1運転。池袋・佐倉・香取・松岸は通過。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/213d2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "extra_night_train",
+  "line": "特急 南房総初日の出（総武線・内房線経由）",
+  "from": "新宿",
+  "to": "安房鴨川",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "3:20-6:17",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の6路線には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→安房鴨川着": [
+    "3:20→6:17"
+   ]
+  },
+  "stops": [
+   "新宿3:20",
+   "錦糸町3:36",
+   "船橋3:48",
+   "千葉3:59着/4:00発",
+   "千倉5:47",
+   "江見6:07",
+   "安房鴨川6:17"
+  ],
+  "note": "255系9両・全車指定席。1/1運転。蘇我・木更津・館山は通過。リリース(10/22時点)は内房線 姉ケ崎〜長浦の台風25号被災により運休の可能性ありと注記（同区間は11/9再開見込みと10/23に発表）。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/221d2.html"
+  ]
+ },
+ {
+  "season": "2026-27",
+  "category": "extra_night_train",
+  "line": "特急 富士回遊85号（富士初日の出号）",
+  "from": "新宿",
+  "to": "河口湖",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "4:13-6:17",
+  "source": "https://web.archive.org/web/20261123123454/https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2026/20261022_ho.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2026-10-22",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の6路線には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→河口湖着": [
+    "4:13→6:17"
+   ]
+  },
+  "stops": [
+   "新宿4:13",
+   "立川4:36",
+   "八王子4:48",
+   "（大月以遠 富士急行線）河口湖6:17"
+  ],
+  "note": "E257系5両・全車指定席。1/1運転。",
+  "timetable_source": [
+   "https://timetables.jreast.co.jp/2612/timetable-v/223d2.html"
+  ]
+ },
+ {
+  "season": "2025-26",
+  "category": "allnight",
+  "line": "山手線",
+  "from": "大崎",
+  "to": "大崎",
+  "headway_min": 10,
+  "headway_max": 25,
+  "window": "1:00-5:00",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)",
+  "loop": true,
+  "note": "内回り・外回り"
+ },
+ {
+  "season": "2025-26",
+  "category": "allnight",
+  "line": "京浜東北・根岸線",
+  "from": "桜木町",
+  "to": "大宮",
+  "headway_min": 15,
+  "headway_max": 70,
+  "window": "1:00-4:00",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2025-26",
+  "category": "allnight",
+  "line": "中央・総武線各駅停車",
+  "from": "三鷹",
+  "to": "千葉",
+  "headway_min": 15,
+  "headway_max": 120,
+  "window": "0:20-4:40",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2025-26",
+  "category": "allnight",
+  "line": "中央線快速電車",
+  "from": "三鷹",
+  "to": "高尾",
+  "headway_min": 40,
+  "headway_max": 120,
+  "window": "0:50-4:30",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2025-26",
+  "category": "allnight",
+  "line": "横須賀線",
+  "from": "横浜",
+  "to": "逗子",
+  "headway_min": 80,
+  "headway_max": 80,
+  "window": "1:00-5:00",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2025-26",
+  "category": "allnight",
+  "line": "総武本線・成田線",
+  "from": "千葉",
+  "to": "成田",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:20-4:20",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "千葉発": [
+    "1:20",
+    "3:10"
+   ],
+   "成田発": [
+    "2:10",
+    "3:49"
+   ]
+  },
+  "note": "東千葉駅には停車しません"
+ },
+ {
+  "season": "2025-26",
+  "category": "extra_night_train",
+  "line": "青梅線（快速 武蔵御嶽神社初日の出号）",
+  "from": "立川",
+  "to": "御嶽",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:15-5:23",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "立川発→御嶽着": [
+    "2:15→2:57",
+    "3:59→4:41"
+   ],
+   "御嶽発→立川着": [
+    "3:07→3:49"
+   ],
+   "御嶽発→拝島着": [
+    "4:52→5:23"
+   ]
+  },
+  "note": "E233系6両・全車自由席。前季まで終夜運転扱いだった青梅線臨時列車の後継。"
+ },
+ {
+  "season": "2025-26",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出1号",
+  "from": "高尾",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:30-4:08",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "高尾発→銚子着": [
+    "1:30→4:08"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2025-26",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出3号",
+  "from": "大宮",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:15-5:05",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "大宮発→銚子着": [
+    "2:15→5:05"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2025-26",
+  "category": "extra_night_train",
+  "line": "特急 外房初日の出",
+  "from": "新宿",
+  "to": "千倉",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "3:20-5:55",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→千倉着": [
+    "3:20→5:55"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2025-26",
+  "category": "extra_night_train",
+  "line": "特急 富士回遊85号（富士初日の出号）",
+  "from": "新宿",
+  "to": "河口湖",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "4:13-6:17",
+  "source": "https://web.archive.org/web/20260903132248/https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2025/20251017_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2025-10-17",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→河口湖着": [
+    "4:13→6:17"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2024-25",
+  "category": "allnight",
+  "line": "山手線",
+  "from": "大崎",
+  "to": "大崎",
+  "headway_min": 15,
+  "headway_max": 15,
+  "window": "1:00-5:00",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)",
+  "loop": true,
+  "note": "内回り・外回り"
+ },
+ {
+  "season": "2024-25",
+  "category": "allnight",
+  "line": "京浜東北・根岸線",
+  "from": "桜木町",
+  "to": "大宮",
+  "headway_min": 15,
+  "headway_max": 50,
+  "window": "1:00-4:00",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2024-25",
+  "category": "allnight",
+  "line": "中央・総武線各駅停車",
+  "from": "三鷹",
+  "to": "千葉",
+  "headway_min": 10,
+  "headway_max": 50,
+  "window": "0:30-5:00",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)",
+  "note": "運転間隔は中野～西船橋駅間で記載（公式注記）"
+ },
+ {
+  "season": "2024-25",
+  "category": "allnight",
+  "line": "中央線快速電車",
+  "from": "三鷹",
+  "to": "高尾",
+  "headway_min": 30,
+  "headway_max": 110,
+  "window": "0:30-4:30",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2024-25",
+  "category": "allnight",
+  "line": "横須賀線",
+  "from": "横浜",
+  "to": "逗子",
+  "headway_min": 80,
+  "headway_max": 80,
+  "window": "1:00-5:00",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2024-25",
+  "category": "allnight",
+  "line": "青梅線",
+  "from": "立川",
+  "to": "御嶽",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:19-5:20",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "立川発": [
+    "2:19",
+    "3:20"
+   ],
+   "御嶽発": [
+    "3:20",
+    "4:38"
+   ]
+  },
+  "note": "宮ノ平～沢井駅間は停車しません"
+ },
+ {
+  "season": "2024-25",
+  "category": "allnight",
+  "line": "総武本線・成田線",
+  "from": "千葉",
+  "to": "成田",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:20-4:25",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "終夜運転を実施する線区",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "千葉発": [
+    "1:20",
+    "3:15"
+   ],
+   "成田発": [
+    "2:10",
+    "3:54"
+   ]
+  },
+  "note": "東千葉駅には停車しません"
+ },
+ {
+  "season": "2024-25",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出1号",
+  "from": "高尾",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:30-4:19",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "高尾発→銚子着": [
+    "1:30→4:19"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2024-25",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出3号",
+  "from": "大宮",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:46-4:45",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "大宮発→銚子着": [
+    "1:46→4:45"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2024-25",
+  "category": "extra_night_train",
+  "line": "特急 外房初日の出",
+  "from": "新宿",
+  "to": "千倉",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:30-5:55",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→千倉着": [
+    "2:30→5:55"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2024-25",
+  "category": "extra_night_train",
+  "line": "特急 富士回遊85号（富士初日の出号）",
+  "from": "新宿",
+  "to": "河口湖",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "4:13-6:17",
+  "source": "https://web.archive.org/web/20241107000739/https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2024/20241018_ho01.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2024-10-18",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→河口湖着": [
+    "4:13→6:17"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2023-24",
+  "category": "allnight",
+  "line": "山手線",
+  "from": "大崎",
+  "to": "大崎",
+  "headway_min": 15,
+  "headway_max": 15,
+  "window": "1:00-5:00",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "大晦日終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)",
+  "loop": true,
+  "note": "内回り・外回り"
+ },
+ {
+  "season": "2023-24",
+  "category": "allnight",
+  "line": "京浜東北・根岸線",
+  "from": "桜木町",
+  "to": "大宮",
+  "headway_min": 20,
+  "headway_max": 50,
+  "window": "1:00-4:00",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "大晦日終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2023-24",
+  "category": "allnight",
+  "line": "中央・総武線各駅停車",
+  "from": "三鷹",
+  "to": "千葉",
+  "headway_min": 10,
+  "headway_max": 80,
+  "window": "0:30-5:00",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "大晦日終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)",
+  "note": "津田沼～千葉駅間は最大140分間隔（公式注記）"
+ },
+ {
+  "season": "2023-24",
+  "category": "allnight",
+  "line": "中央線快速電車",
+  "from": "三鷹",
+  "to": "高尾",
+  "headway_min": 30,
+  "headway_max": 60,
+  "window": "0:30-4:30",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "大晦日終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2023-24",
+  "category": "allnight",
+  "line": "横須賀線",
+  "from": "横浜",
+  "to": "逗子",
+  "headway_min": 80,
+  "headway_max": 80,
+  "window": "1:00-5:00",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "大晦日終夜運転を実施する線区",
+  "window_basis": "official (運転時間帯, 頃)"
+ },
+ {
+  "season": "2023-24",
+  "category": "allnight",
+  "line": "青梅線",
+  "from": "立川",
+  "to": "御嶽",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:00-5:20",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "大晦日終夜運転を実施する線区",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "立川発": [
+    "2:00",
+    "3:20"
+   ],
+   "御嶽発": [
+    "3:00",
+    "4:38"
+   ]
+  },
+  "note": "宮ノ平～沢井駅間は停車しません"
+ },
+ {
+  "season": "2023-24",
+  "category": "allnight",
+  "line": "総武本線・成田線",
+  "from": "千葉",
+  "to": "成田",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:20-4:25",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "大晦日終夜運転を実施する線区",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "千葉発": [
+    "1:20",
+    "3:15"
+   ],
+   "成田発": [
+    "2:10",
+    "3:55"
+   ]
+  },
+  "note": "東千葉駅には停車しません"
+ },
+ {
+  "season": "2023-24",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出1号",
+  "from": "高尾",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:30-4:18",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "高尾発→銚子着": [
+    "1:30→4:18"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2023-24",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出3号",
+  "from": "大宮",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "1:46-4:45",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "大宮発→銚子着": [
+    "1:46→4:45"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2023-24",
+  "category": "extra_night_train",
+  "line": "特急 犬吠初日の出5号",
+  "from": "新宿",
+  "to": "銚子",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:45-5:17",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→銚子着": [
+    "2:45→5:17"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2023-24",
+  "category": "extra_night_train",
+  "line": "特急 外房初日の出",
+  "from": "新宿",
+  "to": "千倉",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "2:30-5:55",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→千倉着": [
+    "2:30→5:55"
+   ]
+  },
+  "note": "全車指定席"
+ },
+ {
+  "season": "2023-24",
+  "category": "extra_night_train",
+  "line": "特急 富士回遊85号（富士初日の出号）",
+  "from": "新宿",
+  "to": "河口湖",
+  "headway_min": null,
+  "headway_max": null,
+  "window": "4:13-6:17",
+  "source": "https://web.archive.org/web/20231021041741/https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_original": "https://www.jreast.co.jp/press/2023/20231020_ho02.pdf",
+  "source_type": "primary (JR東日本ニュースリリース, Wayback Machine 経由)",
+  "source_date": "2023-10-20",
+  "official_label": "初日の出観賞に便利な臨時列車（終夜運転の線区には数えない）",
+  "window_basis": "derived: first departure - approx. last arrival (not an official window)",
+  "departures": {
+   "新宿発→河口湖着": [
+    "4:13→6:17"
+   ]
+  },
+  "note": "全車指定席"
+ }
+]

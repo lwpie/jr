@@ -1,0 +1,8 @@
+# Python 3.13
+duckdb==2.0.1
+pyarrow==26.0.1
+numpy==2.5.5
+scipy==1.18.1        # ILP cross-check (src/ref_check.py, tests/xval_*.py)
+# only for page screenshots during QA:
+playwright==1.65.3
+pillow==13.0.0

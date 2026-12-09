@@ -1,0 +1,15 @@
+{
+  "note": "Minimum transfer times (minutes) between arriving and departing trains. 'stations' = per-station value (any railway pair); 'pairs' = railway-pair specific values (symmetric; railway given by its short name, e.g. 'Keiyo' for JR-East.Keiyo; '*' = any; 'A|B' = A or B). Pair values take precedence over the station value; if several pairs match, the largest applies.",
+  "default": 4,
+  "stations": {
+    "浜川崎": 6, "大宮": 7, "小山": 6, "品川": 5, "新宿": 5, "横浜": 5, "千葉": 5, "立川": 5,
+    "八王子": 5, "橋本(横)": 5, "日暮里": 5, "南浦和": 5, "武蔵浦和": 5, "新松戸": 5, "川崎": 5,
+    "高崎": 5, "大網": 4
+  },
+  "pairs": [
+    {"sid": "東京", "railways": ["Keiyo", "*"], "minutes": 18},
+    {"sid": "東京", "railways": ["SobuRapid", "*"], "minutes": 10},
+    {"sid": "武蔵小杉", "railways": ["Nambu", "Yokosuka|ShonanShinjuku"], "minutes": 10},
+    {"sid": "鶴見", "railways": ["Tsurumi", "*"], "minutes": 6}
+  ]
+}
