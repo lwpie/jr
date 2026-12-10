@@ -17,6 +17,13 @@ Steps (run with -I from the project root; every step is resumable, caches in dat
   export    C, E, F: annotations, recommended itineraries (out/itineraries/profiles/*.json), out/turnback_profiles.json,
             out/plans_profiles_summary.md; asserts the expected key numbers, the std reproduction of out/turnback.json
             and monotonicity (x050 <= x075 <= std per first departure)
+  tbdeps    G: `schedule.py departures` (every feasible first departure with its full itinerary, miss analysis and
+            recommended plan) for p1048, p1050, community x std/x075/x050 x fwd/rev ->
+            out/itineraries/profiles/{plan}_{fwd,rev}_plans_{profile}.json + annot_{plan}_{dir}_{profile}.json;
+            asserts: (dep, arr) sets = plans.{plan}.{prof}.departures, identical to the dep_* caches, recommended
+            itinerary = plans.{plan}.{prof}.plan, required turn-backs / ridden_km / limited expresses per itinerary,
+            monotonicity; adds plans.{plan}.{prof}.all_departures.{fwd,rev} and validation.all_departures_checks
+            (also done by export)
   validate  replays every exported itinerary against the raw timetable (tests/verify/claim_replay.py with
             'file:<table>' as transfer model; std turn-back itineraries also tests/verify/sweep_tb_replay.py) and
             stores the results in out/turnback_profiles.json validation
@@ -360,6 +367,207 @@ def step_whatif():
             whatif_one(plan, prof)
 
 
+# ----------------------------------------------------------------------------- G all departures of the turn-back plans
+TB_TIMES = os.path.join(WORK, 'tbdeps_times.json')
+
+
+def tb_path(plan, d, prof):
+    return os.path.join(ITD, f'{plan}_{d}_plans_{prof}.json')
+
+
+def annot_path(name, d, prof):
+    return os.path.join(ITD, f'annot_{name}_{d}_{prof}.json')
+
+
+def tb_cmd(plan, d, prof, out):
+    """the `schedule.py departures` command of one turn-back plan (flags = meta.flags.plans[plan])"""
+    c = PLANS[plan]
+    mode, ov, lx = cfg_tb(plan)
+    dis = disable_for(plan, d)
+    cmd = [PY, '-I', 'src/schedule.py', 'departures', c['route']] + (['--reverse'] if d == 'rev' else []) + \
+        ['--turnback', mode, '--tb-overlap', ov, '--tb-require', ','.join(c['require'])]
+    if dis:
+        cmd += ['--tb-disable', ','.join(dis)]
+    if lx != 'no':
+        cmd += ['--ltdexp', lx]
+    return cmd + ['--transfers', PROFILES[prof], '--jobs', str(ARGS.jobs), '--out', rel(out)]
+
+
+def write_annot(D, plans_file, name, d, prof):
+    """annotation file (out/itineraries/profiles/annot_{name}_{d}_{prof}.json): per first departure every transfer
+    with the profile's and the std table's minimum; returns (file, by_first_departure)"""
+    annot = {}
+    for p in D['plans']:
+        rows, ann = annotate(p)
+        if prof == 'std':
+            assert all(r['std_min'] == r['min_profile'] for r in rows), (name, d, p['start']['time'])
+        annot[S.hm(p['start']['abs'])] = {'dep': p['start']['time'], 'dep_abs': p['start']['abs'],
+                                           'arr': p['end']['time'], 'arr_abs': p['end']['abs'],
+                                           'pareto': p['pareto'], 'n_transfers': p['n_transfers'], **ann,
+                                           'transfers': rows}
+    af = annot_path(name, d, prof)
+    jdump({'route_id': D['route_id'], 'direction': d, 'profile': prof, 'transfers_file': PROFILES[prof],
+           'std_table': PROFILES['std'], 'plans_file': plans_file,
+           'note': 'per first departure (key HH:MM on 12/31): every transfer with the minimum of this profile '
+                   '(min_profile) and of the researched std table (std_min); below_std = wait < std_min',
+           'by_first_departure': annot}, af, 1)
+    return af, annot
+
+
+def tbdeps_run():
+    """`schedule.py departures` for every turn-back plan x profile x direction (cached in out/itineraries/profiles/)"""
+    os.makedirs(ITD, exist_ok=True)
+    times = jload(TB_TIMES) if os.path.exists(TB_TIMES) else {}
+    for plan in PLANS:
+        for prof in PROFILES:
+            for d in DIRS:
+                out = tb_path(plan, d, prof)
+                if fresh(out):
+                    continue
+                cmd = tb_cmd(plan, d, prof, out)
+                log('tbdeps:', ' '.join(cmd[1:]))
+                t0 = time.time()
+                r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+                if r.returncode:
+                    raise SystemExit(r.stderr[-2000:])
+                _DONE.add(out)
+                times[rel(out)] = round(time.time() - t0, 1)
+                jdump(times, TB_TIMES, 1)
+                log(f'tbdeps {plan} {d} {prof}: {jload(out)["n_plans"]} plans ({times[rel(out)]} s)')
+
+
+def _req_pairs(plan):
+    return sorted(tuple(x.split('@')) for x in PLANS[plan]['require'])
+
+
+def tbdeps_attach(plans_out, ref_blocks):
+    """checks the 18 departures files, writes their annotation files and adds plans_out[plan][prof]['all_departures']
+    (additive).  ref_blocks: list of (name, plans dict) of independently produced plans.{plan}.{prof} blocks to
+    compare the departure lists with (the on-disk out/turnback_profiles.json, the freshly built export).
+    -> (checks, problems)"""
+    checks, problems = [], []
+
+    def chk(name, ok, detail=None):
+        checks.append({'check': name, 'ok': bool(ok)} | ({'detail': detail} if detail is not None and not ok else {}))
+        if not ok:
+            problems.append(f'{name}: {detail}')
+    for plan, c in PLANS.items():
+        mode, ov, lx = cfg_tb(plan)
+        by_prof = {d: {} for d in DIRS}
+        for prof in PROFILES:
+            blk = plans_out[plan][prof]
+            alld = {}
+            for d in DIRS:
+                f = tb_path(plan, d, prof)
+                D = jload(f)
+                tag = f'{plan} {d} {prof}'
+                pairs = {p['start']['abs']: p['end']['abs'] for p in D['plans']}
+                by_prof[d][prof] = pairs
+                # -- shape: the champion fields plus the turn-back fields
+                miss = [k for k in ('criterion', 'recommended_dep_abs', 'pareto', 'flags', 'turnback_cfg', 'window')
+                        if k not in D]
+                rec = next((p for p in D['plans'] if p['start']['abs'] == D['recommended_dep_abs']), None)
+                for p in D['plans']:
+                    for k in ('legs', 'transfers', 'slack_summary', 'pareto', 'turnbacks', 'ridden_km',
+                              'max_overlap_level', 'ltdexp_legs'):
+                        if k not in p:
+                            miss.append(f"{p['start']['time']}:{k}")
+                    for t in p['transfers']:
+                        for k in ('if_missed_arrival', 'if_missed_arrival_abs', 'if_missed_delay_min', 'critical',
+                                  'delaying', 'phase', 'off_route'):
+                            if k not in t:
+                                miss.append(f"{p['start']['time']}:transfers.{k}")
+                    for l in p['legs']:
+                        for k in ('tb', 'tb_part', 'from_off', 'to_off', 'ltdexp'):
+                            if k not in l:
+                                miss.append(f"{p['start']['time']}:legs.{k}")
+                    if (p['pareto'] or p is rec) and p['transfers'] and not p.get('full_slack'):
+                        miss.append(f"{p['start']['time']}:full_slack")
+                chk(f'{tag}: champion + turn-back fields present', rec is not None and not miss, miss[:10])
+                fl = D['flags']
+                chk(f'{tag}: flags = meta.flags.plans', (fl.get('turnback'), fl.get('tb_overlap'), fl.get('ltdexp'),
+                                                         fl.get('tb_require'), fl.get('tb_disable')) ==
+                    (mode, ov, lx, c['require'], disable_for(plan, d)), fl)
+                # -- same as the cached sweep_turnback.full_departures run (API path of the existing export)
+                cd = jload(dep_cache(plan, prof, d))
+                same = all(D[k] == cd[k] for k in ('plans', 'pareto', 'recommended_dep_abs', 'n_plans',
+                                                   'n_boarding_departures_tried', 'turnback_cfg', 'window'))
+                chk(f'{tag}: identical to {rel(dep_cache(plan, prof, d))} (plans, pareto, recommended)', same)
+                # -- 1. departures and arrivals = the existing list
+                for rn, ref in ref_blocks:
+                    lst = ref[plan][prof]['departures'][d]
+                    want = {x['dep_abs']: x['arr_abs'] for x in lst['departures']}
+                    chk(f'{tag}: (dep, arr) set = {rn} plans.{plan}.{prof}.departures.{d}', want == pairs,
+                        sorted(set(want.items()) ^ set(pairs.items()))[:10])
+                    chk(f'{tag}: recommended_dep_abs = {rn} plans.{plan}.{prof}.departures.{d}.recommended_dep_abs',
+                        lst['recommended_dep_abs'] == D['recommended_dep_abs'],
+                        (lst['recommended_dep_abs'], D['recommended_dep_abs']))
+                # -- EXPECTED key numbers
+                pr = []
+                check_expected((plan, d, prof), dir_summary(D), None, pr)
+                chk(f'{tag}: expected key numbers (n, window, Pareto, arrival groups)', not pr, pr)
+                # -- 2. the exported recommended itinerary
+                if d == blk['recommended_direction']:
+                    pv = blk['plan']
+                    it = next((p for p in D['plans'] if p['start']['abs'] == pv['dep_abs']), None)
+                    key = lambda l: (l['train'], l['from'], l['to'], l['dep'], l['arr'])
+                    ok = it is not None and [key(l) for l in it['legs']] == [key(l) for l in pv['legs']] and \
+                        it['end']['abs'] == pv['arr_abs']
+                    chk(f'{tag}: itinerary at {pv["dep"]} = plans.{plan}.{prof}.plan (legs train/from/to/dep/arr)',
+                        ok)
+                # -- 3. turn-backs, ridden km, limited expresses
+                bad_tb, bad_km, bad_lx = [], [], []
+                for p in D['plans']:
+                    hm_ = S.hm(p['start']['abs'])
+                    got = sorted((t['iid'], t['apex']) for t in p.get('turnbacks') or [])
+                    if got != _req_pairs(plan):
+                        bad_tb.append((hm_, got))
+                    if p.get('ridden_km') != c['ridden10'] / 10:
+                        bad_km.append((hm_, p.get('ridden_km')))
+                    lxl = [l for l in p['legs'] if l.get('ltdexp')]
+                    if lxl and (lx != 'tb' or any(not l.get('tb') for l in lxl)):
+                        bad_lx.append((hm_, [l['train'] for l in lxl]))
+                    if p['ltdexp_legs'] != len(lxl):          # an int (count) in the itinerary
+                        bad_lx.append((hm_, 'ltdexp_legs count'))
+                chk(f'{tag}: every itinerary rides exactly {_req_pairs(plan)}', not bad_tb, bad_tb[:5])
+                chk(f'{tag}: every itinerary ridden_km = {c["ridden10"] / 10}', not bad_km, bad_km[:5])
+                chk(f'{tag}: limited expresses only with ltdexp tb and only on turn-back hops', not bad_lx, bad_lx[:5])
+                # -- annotation + export block
+                af, annot = write_annot(D, rel(f), plan, d, prof)
+                ra = annot[S.hm(rec['start']['abs'])]
+                alld[d] = {'plans_file': rel(f), 'annotation_file': rel(af), 'n_plans': D['n_plans'],
+                           'recommended_dep': {'dep': rec['start']['time'], 'dep_abs': rec['start']['abs'],
+                                               'arr': rec['end']['time'], 'arr_abs': rec['end']['abs'],
+                                               'n_transfers': rec['n_transfers'], 'n_below_std': ra['n_below_std']},
+                           'n_ltdexp_legs_max': max((p['ltdexp_legs'] for p in D['plans']), default=0),
+                           'command': ' '.join(tb_cmd(plan, d, prof, f)[1:])}
+            blk['all_departures'] = alld
+        for d in DIRS:
+            pr, notes = [], []
+            monotone(f'{plan} {d} (all-departures files)', by_prof[d], pr, notes)
+            chk(f'{plan} {d}: monotone x050 <= x075 <= std per first departure, feasible sets grow '
+                f"({notes[0]['pairs_checked']} pairs)", not pr, pr[:5])
+    return checks, problems
+
+
+def step_tbdeps():
+    tbdeps_run()
+    if not os.path.exists(EXPORT):
+        log('tbdeps: no out/turnback_profiles.json yet; the export step attaches the blocks')
+        return
+    out = jload(EXPORT)
+    disk = jload(EXPORT)['plans']
+    checks, problems = tbdeps_attach(out['plans'], [('out/turnback_profiles.json', disk)])
+    if problems:
+        for p in problems:
+            log('FAIL', p)
+        raise SystemExit(f'tbdeps: {len(problems)} failed checks; nothing exported')
+    out['validation']['all_departures_checks'] = checks
+    jdump(out, EXPORT, 1)
+    write_summary(out)
+    log(f'tbdeps: {len(checks)} checks ok -> {rel(EXPORT)}')
+
+
 # ----------------------------------------------------------------------------- C/E/F export
 def table_view(prof):
     t = jload(os.path.join(ROOT, PROFILES[prof]))
@@ -471,22 +679,8 @@ def step_export():
             summ = dir_summary(D)
             check_expected(('champion', d, prof), summ, None, problems)
             champ_by[d][prof] = {p['start']['abs']: p['end']['abs'] for p in D['plans']}
-            annot = {}
-            for p in D['plans']:
-                rows, ann = annotate(p)
-                if prof == 'std':
-                    assert all(r['std_min'] == r['min_profile'] for r in rows)
-                annot[S.hm(p['start']['abs'])] = {'dep': p['start']['time'], 'dep_abs': p['start']['abs'],
-                                                   'arr': p['end']['time'], 'arr_abs': p['end']['abs'],
-                                                   'pareto': p['pareto'], 'n_transfers': p['n_transfers'], **ann,
-                                                   'transfers': rows}
-            af = os.path.join(ITD, f'annot_champion_{d}_{prof}.json')
-            jdump({'route_id': D['route_id'], 'direction': d, 'profile': prof, 'transfers_file': PROFILES[prof],
-                   'std_table': PROFILES['std'], 'plans_file': rel(f) if prof != 'std' else
-                   f'out/itineraries/champion_{d}_plans.json',
-                   'note': 'per first departure (key HH:MM on 12/31): every transfer with the minimum of this profile '
-                           '(min_profile) and of the researched std table (std_min); below_std = wait < std_min',
-                   'by_first_departure': annot}, af, 1)
+            af, annot = write_annot(D, rel(f) if prof != 'std' else f'out/itineraries/champion_{d}_plans.json',
+                                    'champion', d, prof)
             rk = summ['recommended']
             ra = annot[S.hm(rk['dep_abs'])]
             champion[prof][d] = dict(summ, plans_file=rel(f) if prof != 'std' else
@@ -572,6 +766,16 @@ def step_export():
             ex = EXPECTED_WHATIF.get((plan, prof))
             if ex is not None and v['dep_0508'].get('arr') != ex:
                 problems.append(f"whatif {plan} {prof}: 05:08 -> {v['dep_0508'].get('arr')} != expected {ex}")
+    # ---- G all departures of the turn-back plans (always fatal on a failed check)
+    tbdeps_run()
+    refs = [('export', plans_out)]
+    if os.path.exists(EXPORT):
+        refs.append(('out/turnback_profiles.json', jload(EXPORT)['plans']))
+    tb_checks, tb_problems = tbdeps_attach(plans_out, refs)
+    if tb_problems:
+        for p in tb_problems:
+            log('FAIL', p)
+        raise SystemExit(f'{len(tb_problems)} failed all-departures checks; nothing exported')
     if problems and not ARGS.no_expect:
         for p in problems:
             log('DIFFERENCE', p)
@@ -603,7 +807,7 @@ def step_export():
     out = {'meta': meta, 'profiles': [{'id': p, **table_view(p)} for p in PROFILES], 'champion': champion,
            'plans': plans_out, 'whatif_haijima': wi,
            'validation': {'std_reproduction': std_checks, 'monotonicity': {'ok': not problems, 'checked': mono},
-                          'replay': None}}
+                          'replay': None, 'all_departures_checks': tb_checks}}
     old = jload(EXPORT) if os.path.exists(EXPORT) else None
     if old and old.get('validation', {}).get('replay'):
         out['validation']['replay'] = old['validation']['replay']   # re-validated by the validate step
@@ -661,6 +865,10 @@ def write_summary(out):
                      (f'{d} arrival groups', [', '.join(f"{g['arr'][6:]}×{g['n']}" for g in by[p]['summary'][d]['arrival_groups'])
                                               if len(by[p]['summary'][d]['arrival_groups']) <= 4 else
                                               f"{len(by[p]['summary'][d]['arrival_groups'])} distinct" for p in profs])]
+            if all('all_departures' in by[p] for p in profs):
+                rows.append((f'{d} recommended (all-departures file)',
+                             [f"{by[p]['all_departures'][d]['recommended_dep']['dep'][6:]}→"
+                              f"{by[p]['all_departures'][d]['recommended_dep']['arr']}" for p in profs]))
         rows += [('recommended', [f"{by[p]['recommended_direction']} {by[p]['plan']['from']} {by[p]['plan']['dep']} → "
                                   f"{by[p]['plan']['to']} {by[p]['plan']['arr']}" for p in profs]),
                  ('rec. transfers / min buffer', [f"{by[p]['plan']['n_transfers']} / {by[p]['plan']['min_buffer_min']}"
@@ -740,6 +948,18 @@ def step_validate():
     f = os.path.join(RD, 'recommended_turnback.json')
     jdump({'plans': ps}, f, 1)
     files.append(('recommended turn-back plans (out/itineraries/profiles/p*_ / community_*)', f))
+    for plan in PLANS:                     # every plan of the 18 all-departures files of the turn-back plans
+        for prof in PROFILES:
+            for d in DIRS:
+                D = jload(tb_path(plan, d, prof))
+                ps = []
+                for p in D['plans']:
+                    lab = f"{plan} {d} {prof} {S.hm(p['start']['abs'])}"
+                    ps.append(replay_plan(lab, PLANS[plan]['route'], d, prof, p, cfg_tb(plan)[2]))
+                    expect_below[lab] = annotate(p)[1]['n_below_std']
+                f = os.path.join(RD, f'tb_{plan}_{d}_{prof}.json')
+                jdump({'plans': ps}, f, 1)
+                files.append((f'{plan} {d} {prof} (every plan of {rel(tb_path(plan, d, prof))})', f))
     ps = []
     for plan, by in out['whatif_haijima']['plans'].items():
         for prof in by:
@@ -795,14 +1015,14 @@ def step_validate():
 def main():
     global ARGS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('step', choices=['champion', 'plans', 'whatif', 'export', 'validate', 'all'])
+    ap.add_argument('step', choices=['champion', 'plans', 'whatif', 'tbdeps', 'export', 'validate', 'all'])
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--no-expect', action='store_true')
     ARGS = ap.parse_args()
     ST.ARGS = W.ARGS = argparse.Namespace(jobs=ARGS.jobs, limit=0)
     os.makedirs(WORK, exist_ok=True)
-    steps = ['champion', 'plans', 'whatif', 'export', 'validate'] if ARGS.step == 'all' else [ARGS.step]
+    steps = ['champion', 'plans', 'whatif', 'tbdeps', 'export', 'validate'] if ARGS.step == 'all' else [ARGS.step]
     for s in steps:
         t = time.time()
         globals()[f'step_{s}']()

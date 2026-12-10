@@ -14,6 +14,10 @@ Inputs (read only):
   research/turnback_practice.md           the riders' quote of the limited-express charge
   out/turnback_profiles.json              the three plans under the transfer profiles std / x075 / x050 and the
                                           what-if 拝島 (src/plans_profiles.py); data/transfer_times{,_x075,_x050}.json
+  out/itineraries/profiles/{p1048,p1050,community}_{fwd,rev}_plans_{std,x075,x050}.json   every feasible first
+                                          departure of each plan, table and direction, with its whole itinerary
+  out/itineraries/profiles/annot_{plan}_{dir}_{profile}.json   std minimum of every change of those itineraries
+  data/raw/mini-tokyo-3d/train-timetables/jreast-chuorapid.json   first limited express 新宿 -> 東京 (one sentence)
 Output: site/data/turnback.json, consumed by site/js/turnback.js.  Every number the station shows is in here.
 
 Conventions: km10 = 0.1 km; times = absolute minutes since 2026-12-31 00:00 (1440 = 2027-01-01 00:00);
@@ -77,6 +81,328 @@ def parse_t(s):
 
 def k10(x):
     return int(round(float(x) * 10))
+
+
+# ---------------------------------------------------------------------- every feasible first departure (W9)
+# VERIFIED FACTS per (plan, profile, direction): n, recommended first departure (12/31), its arrival
+# ('HH:MM' = 01/01, '1/2 HH:MM' = 01/02), and where given the arrival groups [(arrival, count)] in time order.
+EXPECT_DIR = {
+    ('ends', 'std', 'fwd'): (66, '09:43', '20:06'), ('ends', 'std', 'rev'): (32, '05:08', '15:21'),
+    ('ends', 'x075', 'fwd'): (66, '09:43', '19:45'), ('ends', 'x075', 'rev'): (39, '05:08', '15:11'),
+    ('ends', 'x050', 'fwd'): (66, '09:29', '19:45'), ('ends', 'x050', 'rev'): (42, '06:34', '13:08'),
+    ('ltd', 'std', 'fwd'): (66, '15:29', '1/2 00:00'), ('ltd', 'std', 'rev'): (6, '05:08', '15:21'),
+    ('ltd', 'x075', 'fwd'): (66, '15:29', '23:43'), ('ltd', 'x075', 'rev'): (8, '05:08', '15:11'),
+    ('ltd', 'x050', 'fwd'): (66, '15:29', '23:25'), ('ltd', 'x050', 'rev'): (9, '05:49', '13:08'),
+    ('community', 'std', 'fwd'): (29, '07:14', '17:05'), ('community', 'std', 'rev'): (39, '07:14', '18:21'),
+    ('community', 'x075', 'fwd'): (29, '07:14', '16:55'), ('community', 'x075', 'rev'): (39, '07:24', '18:21'),
+    ('community', 'x050', 'fwd'): (56, '08:46', '16:35'), ('community', 'x050', 'rev'): (39, '07:24', '18:21'),
+}
+EXPECT_GROUPS = {
+    ('ends', 'std', 'fwd'): [('20:06', 29), ('21:55', 6), ('1/2 00:00', 31)],
+    ('ends', 'std', 'rev'): [('15:21', 2), ('17:21', 4), ('19:40', 26)],
+    ('ltd', 'std', 'fwd'): [('1/2 00:00', 66)], ('ltd', 'x075', 'fwd'): [('23:43', 66)], ('ltd', 'x050', 'fwd'): [('23:25', 66)],
+}
+REC_DIR = {'ends': 'rev', 'ltd': 'rev', 'community': 'fwd'}   # the published recommended direction of each tab
+MAX_LTD = {'ends': {'fwd': 0, 'rev': 0}, 'ltd': {'fwd': 1, 'rev': 1}, 'community': {'fwd': 1, 'rev': 2}}
+
+
+def arr_t(s):
+    return parse_t('01/02 ' + s[4:]) if s.startswith('1/2 ') else parse_t('01/01 ' + s)
+
+
+class Strings:
+    def __init__(self):
+        self.list, self.idx = [], {}
+
+    def __call__(self, s):
+        if s is None:
+            return -1
+        if s not in self.idx:
+            self.idx[s] = len(self.list)
+            self.list.append(s)
+        return self.idx[s]
+
+
+class Pool:
+    """Store each distinct row once; a reference is its index."""
+    def __init__(self):
+        self.list, self.idx = [], {}
+
+    def __call__(self, row):
+        k = json.dumps(row, separators=(',', ':'))
+        if k not in self.idx:
+            self.idx[k] = len(self.list)
+            self.list.append(row)
+        return self.idx[k]
+
+
+def first_ltd_shinjuku_tokyo():
+    """Departure (minutes of the day) of the first limited express of the holiday timetable that runs 新宿 -> 東京."""
+    T = json.load(open(P('data', 'raw', 'mini-tokyo-3d', 'train-timetables', 'jreast-chuorapid.json'), encoding='utf-8'))
+    deps = []
+    for t in T:
+        if 'Holiday' not in t['id'] or t.get('y') != 'JR-East.LimitedExpress':
+            continue
+        ss = [e['s'].split('.')[-1] for e in t['tt']]
+        if 'Shinjuku' in ss and 'Tokyo' in ss and ss.index('Shinjuku') < ss.index('Tokyo'):
+            e = t['tt'][ss.index('Shinjuku')]
+            hh, mm = map(int, (e.get('d') or e.get('a')).split(':'))
+            deps.append(hh * 60 + mm)
+    if not deps:
+        die('no limited express 新宿 -> 東京 in the raw timetable')
+    return min(deps)
+
+
+def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub_plans):
+    """Every feasible first departure of the three turn-back plans x 3 transfer tables x 2 directions.
+
+    Output (site/data/turnback.json 'tt'):
+      strings  train numbers and destinations;  types  train type codes
+      pc       distinct leg geometries: [[line index, km10, kind 0 route / 1 out / 2 back], ...]
+      legs     distinct legs: [dep, arr, from, to, train S, type, dest S, km10, special (1 night extra, 2 changed
+               timing), limited express 0/1, pc index]
+      tr       distinct changes: [required minimum, flags 1 critical 2 delaying 4 all-night station, arrival if the
+               next train is missed (-1: cannot finish), std minimum (only in the quicker tables)]
+      tabs[key] = {route (station indices, forward), route10, ridden10, recDir, tbs [{iid, name, rule, st, rt10}],
+                   prof[prof][dir] = {rec, paretoLatest, why, deps, plans, wait?}}
+        deps[i]  = [dep, arr, dur, nTr, night station, nCrit, nDelay, minCrit, minBuf, pareto, nBelow, minDelay]
+                   (the first eleven exactly as data/plans.json of station 8)
+        plans[i] = {L: [leg index], T: [change index],
+                    O: overnight pieces [station or -1, from, to, train S], B: {iid: [leg positions]},
+                    late?: [[latest dep same arrival, latest dep still feasible, its arrival]]}
+        why      how the recommended departure is chosen (0: no critical change, earliest arrival, latest departure;
+                 1: as 0 but a larger buffer on the delaying changes decides; 2: every departure has a critical change)
+        wait     [leg index of the one limited express every departure rides, longest wait before it] when every
+                 departure of the direction rides the same limited express and arrives at the same time
+    """
+    S = Strings()
+    PC, LEGS, TRS = Pool(), Pool(), Pool()
+    types = []
+    first_ltd = first_ltd_shinjuku_tokyo()
+    tabs = {}
+    n_itin = 0
+    for key in ('ends', 'ltd', 'community'):
+        tp = TPKEY[key]
+        b0 = TP['plans'][tp]['std']
+        route_f = [idx(n) for n in b0['stations']]
+        req = list(b0['turnbacks_required'])
+        tbs = [dict(claim(c), st=None) for c in req]
+        for t, c in zip(tbs, req):
+            t['st'] = section_to(*c.split('@'))
+        tab = {'route': route_f, 'route10': k10(b0['route_km']), 'ridden10': TB_KM10[key], 'recDir': REC_DIR[key],
+               'tbs': [{'iid': t['iid'], 'name': t['name'], 'rule': t['rule'], 'st': t['st'], 'rt10': t['rt10']} for t in tbs],
+               'prof': {}}
+        if tab['route10'] + sum(t['rt10'] for t in tbs) != tab['ridden10']:
+            die(f'{key}: route {tab["route10"]} + turn-backs do not add up to {tab["ridden10"]}')
+        want_tb = sorted(c.split('@')[0] + '@' + c.split('@')[1] for c in req)
+        for prof in PROFILES:
+            b = TP['plans'][tp][prof]
+            if b['stations'] != b0['stations'] or b['turnbacks_required'] != req:
+                die(f'{key} {prof}: route or turn-backs differ from the std block')
+            if b['recommended_direction'] != REC_DIR[key]:
+                die(f'{key} {prof}: recommended direction {b["recommended_direction"]} != {REC_DIR[key]}')
+            tab['prof'][prof] = {}
+            for d in ('fwd', 'rev'):
+                ad = b['all_departures'][d]
+                D = json.load(open(P(ad['plans_file']), encoding='utf-8'))
+                A = json.load(open(P(ad['annotation_file']), encoding='utf-8'))
+                tag = f'{key} {prof} {d}'
+                if A['profile'] != prof or A['direction'] not in (d, {'fwd': 'forward', 'rev': 'reverse'}[d]) \
+                        or D['direction'] not in (d, {'fwd': 'forward', 'rev': 'reverse'}[d]):
+                    die(f'{tag}: files labelled {A["profile"]} {A["direction"]} / {D["direction"]}')
+                route = route_f if d == 'fwd' else route_f[::-1]
+                if names[route[0]] != D['from'] or names[route[-1]] != D['to']:
+                    die(f'{tag}: route does not run {D["from"]} -> {D["to"]}')
+                Pl = D['plans']
+                if len(Pl) != ad['n_plans'] or len(A['by_first_departure']) != len(Pl):
+                    die(f'{tag}: {len(Pl)} plans, summary {ad["n_plans"]}, annotation {len(A["by_first_departure"])}')
+                deps, plans = [], []
+                rec = None
+                ltd_legs = set()
+                for i, p in enumerate(Pl):
+                    n_itin += 1
+                    ptag = f'{tag} {p["start"]["time"]}'
+                    if not p['feasible']:
+                        die(f'{ptag}: infeasible plan in the list')
+                    if p['start']['abs'] == D['recommended_dep_abs']:
+                        rec = i
+                    an = A['by_first_departure'].get(p['start']['time'][-5:])
+                    if an is None or an['dep_abs'] != p['start']['abs'] or an['arr_abs'] != p['end']['abs'] \
+                            or len(an['transfers']) != len(p['transfers']):
+                        die(f'{ptag}: annotation does not match')
+                    # the turn-backs of the tab, nothing else; the ridden distance of the tab
+                    got_tb = sorted(f"{t['iid']}@{t['apex']}" for t in p['turnbacks'])
+                    if got_tb != want_tb or k10(p['ridden_km']) != TB_KM10[key] or k10(p['total_km']) != tab['route10']:
+                        die(f'{ptag}: turn-backs {got_tb} / ridden {p["ridden_km"]} / route {p["total_km"]}')
+                    tbs_p = {t['iid']: t for t in p['turnbacks']}
+                    L = []
+                    km_sum = 0
+                    n_ltd = 0
+                    for li, l in enumerate(p['legs']):
+                        pieces = leg_geom(l, tbs_p, route, ptag, li)
+                        if l['type'] not in types:
+                            types.append(l['type'])
+                        tid = l['train_id']
+                        special = 1 if tid.startswith('Official.X') else 2 if tid.startswith('Official.R') else 0
+                        dest = re.sub(r'\s+\d{4}$', '', l['dest'] or '')
+                        ltd = int(bool(l['ltdexp']))
+                        if ltd != (l['type'] == 'LimitedExpress'):
+                            die(f'{ptag} leg {li}: ltdexp {l["ltdexp"]} but type {l["type"]}')
+                        n_ltd += ltd
+                        km_sum += k10(l['km'])
+                        row = [l['dep_abs'], l['arr_abs'], idx(l['from']), idx(l['to']), S(l['train']), types.index(l['type']),
+                               S(dest), k10(l['km']), special, ltd, PC(pieces)]
+                        L.append(LEGS(row))
+                        if ltd:
+                            ltd_legs.add(L[-1])
+                    if n_ltd != p['ltdexp_legs'] or n_ltd > MAX_LTD[key][d]:
+                        die(f'{ptag}: {n_ltd} limited-express legs (data {p["ltdexp_legs"]}, max {MAX_LTD[key][d]})')
+                    rid = sum(LEGS.list[j][7] for j in L)
+                    if rid != TB_KM10[key]:
+                        die(f'{ptag}: legs add up to {rid}, not {TB_KM10[key]}')
+                    # changes, with the std minimum from the annotation file
+                    T = []
+                    n_below = 0
+                    for j, (t, at) in enumerate(zip(p['transfers'], an['transfers'])):
+                        if at['station'] != t['sid'] or at['arrive'] != t['arrive'] or at['depart'] != t['depart'] \
+                                or at['wait'] != t['wait_min'] or at['min_profile'] != t['min_required']:
+                            die(f'{ptag}: annotated change {at} does not match {t["sid"]} {t["arrive"]}')
+                        if t['wait_min'] != p['legs'][j + 1]['dep_abs'] - p['legs'][j]['arr_abs'] or t['sid'] != p['legs'][j]['to']:
+                            die(f'{ptag}: change {j} does not sit between its legs')
+                        if at['below_std'] != (at['wait'] < at['std_min']):
+                            die(f'{ptag}: below_std flag inconsistent at {at["station"]}')
+                        if prof == 'std' and (at['std_min'] != t['min_required'] or at['below_std']):
+                            die(f'{ptag}: std minimum differs from the plan minimum at {t["sid"]}')
+                        n_below += at['below_std']
+                        f = (1 if t['critical'] else 0) | (2 if t['delaying'] else 0) | (4 if t['allnight_station'] else 0)
+                        mi = t['if_missed_arrival_abs']
+                        tr = [t['min_required'], f, mi if mi is not None else -1]
+                        if prof != 'std':
+                            tr.append(at['std_min'])
+                        T.append(TRS(tr))
+                    if n_below != an['n_below_std']:
+                        die(f'{ptag}: {n_below} changes below std, annotation {an["n_below_std"]}')
+                    on = p.get('overnight') or {}
+                    O = []
+                    for pc in sorted(on.get('pieces', []), key=lambda x: parse_t(x['from'])):
+                        if pc['where'] == 'on train':
+                            O.append([-1, parse_t(pc['from']), parse_t(pc['to']), S(re.sub(r'\s*\(.*\)$', '', pc['train']))])
+                        else:
+                            O.append([sid[pc['where']], parse_t(pc['from']), parse_t(pc['to']), -1])
+                    B = {}
+                    for t in p['turnbacks']:
+                        lg = t['legs']
+                        if not lg or any(p['legs'][x]['tb'] is None or t['iid'] not in p['legs'][x]['tb'].split('+') for x in lg):
+                            die(f'{ptag}: turn-back {t["iid"]} legs {lg} are not marked')
+                        B[t['iid']] = lg
+                    marked = {x for x, l in enumerate(p['legs']) if l['tb']}
+                    if marked != {x for v in B.values() for x in v}:
+                        die(f'{ptag}: turn-back legs {sorted(marked)} vs {B}')
+                    ss = p['slack_summary']
+                    where = on.get('where')
+                    deps.append([p['start']['abs'], p['end']['abs'], p['duration_min'], p['n_transfers'],
+                                 sid.get(where, -1) if where else -1, ss['n_critical'], ss['n_delaying'],
+                                 ss['min_critical_buffer'] if ss['min_critical_buffer'] is not None else -1,
+                                 p['min_buffer_min'], 1 if p['pareto'] else 0, n_below,
+                                 ss['min_delaying_buffer'] if ss['min_delaying_buffer'] is not None else -1])
+                    if p['n_transfers'] != len(T) or p['duration_min'] != p['end']['abs'] - p['start']['abs']:
+                        die(f'{ptag}: transfer count / duration')
+                    pl = {'L': L, 'T': T, 'O': O, 'B': B}
+                    if p['transfers'] and 'latest_dep_feasible_abs' in p['transfers'][0]:
+                        pl['late'] = [[t.get('latest_dep_same_arrival_abs'), t.get('latest_dep_feasible_abs'),
+                                       parse_t(t.get('latest_dep_feasible_arrival'))] for t in p['transfers']]
+                    plans.append(pl)
+                if rec is None:
+                    die(f'{tag}: recommended departure not among the plans')
+                # VERIFIED FACTS
+                n, rdep, rarr = EXPECT_DIR[(key, prof, d)]
+                got = (len(deps), deps[rec][0], deps[rec][1])
+                if got != (n, parse_t('12/31 ' + rdep), arr_t(rarr)) or ad['recommended_dep']['dep_abs'] != deps[rec][0] \
+                        or ad['recommended_dep']['arr_abs'] != deps[rec][1] or ad['recommended_dep']['n_below_std'] != deps[rec][10]:
+                    die(f'{tag}: data {got} != verified facts ({n}, {rdep}, {rarr}) or summary {ad["recommended_dep"]}')
+                if [x[0] for x in deps] != sorted(x[0] for x in deps) or len({x[0] for x in deps}) != len(deps):
+                    die(f'{tag}: departures not in time order')
+                groups = []
+                for x in deps:
+                    if groups and groups[-1][0] == x[1]:
+                        groups[-1][1] += 1
+                    else:
+                        groups.append([x[1], 1])
+                if len({g[0] for g in groups}) != len(groups):
+                    die(f'{tag}: an arrival time comes back after another one (board groups would split)')
+                if (key, prof, d) in EXPECT_GROUPS and [tuple(g) for g in groups] != [(arr_t(a), c) for a, c in EXPECT_GROUPS[(key, prof, d)]]:
+                    die(f'{tag}: arrival groups {groups} != verified {EXPECT_GROUPS[(key, prof, d)]}')
+                # the recommendation: the scheduler's criterion, and which of the page's three sentences describes it
+                inf = float('inf')
+                keyf = lambda i: (deps[i][7] if deps[i][5] else inf, -deps[i][1],  # noqa: E731
+                                  deps[i][11] if deps[i][6] else inf, deps[i][0])
+                if max(range(len(deps)), key=keyf) != rec:
+                    die(f'{tag}: the recommended departure is not the criterion\'s best')
+                zero = [i for i in range(len(deps)) if not deps[i][5]]
+                if zero:
+                    a0 = min(deps[i][1] for i in zero)
+                    grp = [i for i in zero if deps[i][1] == a0]
+                    if rec not in grp:
+                        die(f'{tag}: recommended departure is not in the earliest group without critical changes')
+                    why = 0 if rec == max(grp) else 1
+                    if why == 1 and not all(keyf(i)[2] < keyf(rec)[2] for i in grp if i > rec):
+                        die(f'{tag}: a later departure of the group has as large a buffer on its delaying changes')
+                else:
+                    why = 2
+                    s0 = max(deps[i][7] for i in range(len(deps)))
+                    top = [i for i in range(len(deps)) if deps[i][7] == s0]
+                    a0 = min(deps[i][1] for i in top)
+                    if rec != max(i for i in top if deps[i][1] == a0):
+                        die(f'{tag}: every departure has a critical change, and the rule max buffer / earliest / latest fails')
+                par = [i for i, x in enumerate(deps) if x[9]]
+                if not par or par[-1] != len(deps) - 1:
+                    die(f'{tag}: the last departure is not the latest Pareto plan')
+                if not all('late' in plans[i] for i in set(par) | {rec}):
+                    die(f'{tag}: slack fields missing on the recommended or a Pareto plan')
+                o = {'rec': rec, 'paretoLatest': par[-1], 'why': why, 'deps': deps, 'plans': plans}
+                # one limited express shared by every departure, and one arrival time: how long one waits for it
+                ltd_one = [{j for j in pl['L'] if LEGS.list[j][9]} for pl in plans]
+                if len(ltd_legs) == 1 and all(x == ltd_legs for x in ltd_one) and len(groups) == 1:
+                    j = next(iter(ltd_legs))
+                    lg = LEGS.list[j]
+                    waits = []
+                    for pl in plans:
+                        q = pl['L'].index(j)
+                        waits.append(lg[0] - LEGS.list[pl['L'][q - 1]][1])
+                    if (names[lg[2]], names[lg[3]]) != ('新宿', '東京') or lg[0] % 1440 != first_ltd or lg[0] < 1440:
+                        die(f'{tag}: the shared limited express is not the first one 新宿 -> 東京 of New Year\'s Day')
+                    if d == REC_DIR[key]:
+                        die(f'{tag}: the direction that waits for the first limited express is the recommended one')
+                    o['wait'] = [j, max(waits)]
+                tab['prof'][prof][d] = o
+                # the published recommended plan is the same itinerary
+                if d == REC_DIR[key]:
+                    po = pub_plans[(prof, key)]
+                    pr = plans[rec]
+                    mine = [[LEGS.list[j][0], LEGS.list[j][1], LEGS.list[j][2], LEGS.list[j][3], S.list[LEGS.list[j][4]],
+                             types[LEGS.list[j][5]], PC.list[LEGS.list[j][10]], LEGS.list[j][9], int(LEGS.list[j][8] == 1),
+                             LEGS.list[j][7]] for j in pr['L']]
+                    if mine != po['legs']:
+                        die(f'{tag}: the recommended itinerary differs from the published plan')
+                    if [[t[0], t[1] & 3, t[2]] + t[3:] for t in (TRS.list[q] for q in pr['T'])] != [[x[1], x[2] & 3, x[3]] + x[4:] for x in po['trs']]:
+                        die(f'{tag}: the changes of the recommended itinerary differ from the published plan')
+                    if {t['name']: t['legs'] for t in po['tbs']} != {next(x['name'] for x in tab['tbs'] if x['iid'] == k): v
+                                                                       for k, v in pr['B'].items()}:
+                        die(f'{tag}: turn-back legs differ from the published plan')
+                    if po['night'] != deps[rec][4] or po['minBuf'] != deps[rec][8] or po['nTr'] != deps[rec][3]:
+                        die(f'{tag}: overnight station / min buffer / changes differ from the published plan')
+            # the recommended direction arrives first (the board note says so)
+            pr_ = tab['prof'][prof]
+            a_rec = min(x[1] for x in pr_[REC_DIR[key]]['deps'])
+            a_oth = min(x[1] for x in pr_['rev' if REC_DIR[key] == 'fwd' else 'fwd']['deps'])
+            if not a_rec < a_oth:
+                die(f'{key} {prof}: the recommended direction does not arrive first ({a_rec} vs {a_oth})')
+        tabs[key] = tab
+    if n_itin != 763:
+        die(f'{n_itin} itineraries, expected 763')
+    print(f'[tt] {n_itin} itineraries, {len(LEGS.list)} distinct legs, {len(PC.list)} leg geometries, '
+          f'{len(TRS.list)} distinct changes, {len(S.list)} strings', file=sys.stderr)
+    return {'strings': S.list, 'types': types, 'pc': PC.list, 'legs': LEGS.list, 'tr': TRS.list, 'tabs': tabs}
 
 
 def main():
@@ -449,6 +775,63 @@ def main():
         die('the 1048.1 route is no longer the second route of core.json')
 
     # ------------------------------------------------------------------ plans (itinerary viewer)
+    def leg_geom(l, tbs, route, key, li):
+        """Pieces [line, km10, kind] of one leg (kind 0 = on the route, 1 = turn-back out, 2 = turn-back back).
+        A leg inside a turn-back section carries the junction's route index in from_idx / to_idx; a 'link' leg
+        leaves one stretch (back to its junction), rides the route and enters the next stretch."""
+        parts = []   # [station list, kind]
+
+        def sec_pos(t, name):
+            sec = section_to(t['iid'], t['apex'])
+            p = [names[i] for i in sec]
+            if name not in p:
+                die(f'{key} leg {li}: {name} not in section of {t["iid"]}')
+            return sec, p.index(name)
+        if not l['tb']:
+            parts.append([route[l['from_idx']:l['to_idx'] + 1], 0])
+        else:
+            ids = l['tb'].split('+')
+            t1, t2 = tbs[ids[0]], tbs[ids[-1]]
+            if l['from_off'] and l['to_off'] and len(ids) == 1:
+                sec, p0 = sec_pos(t1, l['from'])
+                _, p1 = sec_pos(t1, l['to'])
+                st = sec[p0:p1 + 1] if p1 >= p0 else sec[p1:p0 + 1][::-1]
+                parts.append([st, 1 if l['tb_part'] == 'out' else 2])
+            else:
+                if l['from_off']:
+                    sec, p0 = sec_pos(t1, l['from'])
+                    parts.append([sec[:p0 + 1][::-1], 2])
+                    r0 = t1['junction_idx']
+                else:
+                    r0 = l['from_idx']
+                if l['to_off']:
+                    r1 = t2['junction_idx']
+                    parts.append([route[r0:r1 + 1], 0])
+                    sec, p1 = sec_pos(t2, l['to'])
+                    parts.append([sec[:p1 + 1], 1])
+                else:
+                    parts.append([route[r0:l['to_idx'] + 1], 0])
+        pieces = []
+        tot = 0
+        for st, kind in parts:
+            for a, b in zip(st, st[1:]):
+                if (a, b) not in seg:
+                    die(f'{key} leg {li}: no segment {names[a]}-{names[b]}')
+                km, ln = seg[(a, b)]
+                tot += km
+                if pieces and pieces[-1][0] == ln and pieces[-1][2] == kind:
+                    pieces[-1][1] += km
+                else:
+                    pieces.append([ln, km, kind])
+        # the pieces start at the boarding station and end at the alighting station
+        if names[parts[0][0][0]] != l['from'] or names[parts[-1][0][-1]] != l['to']:
+            die(f'{key} leg {li}: geometry runs {names[parts[0][0][0]]}->{names[parts[-1][0][-1]]}, leg {l["from"]}->{l["to"]}')
+        if abs(tot - k10(l['km'])) > 1:
+            die(f'{key} leg {li} {l["from"]}->{l["to"]}: geometry {tot} vs leg km {l["km"]}')
+        if l['type'] not in TYPE_KEEP:
+            die(f'unknown train type {l["type"]}')
+        return pieces
+
     def plan_out(pl, route_names, key, label, deps_dir, rec_dep, other, prof='std'):
         route = [idx(n) for n in route_names]
         if pl['direction'] in ('reverse', 'rev'):
@@ -459,54 +842,7 @@ def main():
         specials = pl.get('allnight_special_legs') or []
         legs = []
         for li, l in enumerate(pl['legs']):
-            parts = []   # [station list, kind]  kind 0 route, 1 out, 2 back
-
-            def sec_pos(t, name):
-                sec = section_to(t['iid'], t['apex'])
-                p = [names[i] for i in sec]
-                if name not in p:
-                    die(f'{key} leg {li}: {name} not in section of {t["iid"]}')
-                return sec, p.index(name)
-            if not l['tb']:
-                parts.append([route[l['from_idx']:l['to_idx'] + 1], 0])
-            else:
-                ids = l['tb'].split('+')
-                t1, t2 = tbs[ids[0]], tbs[ids[-1]]
-                if l['from_off'] and l['to_off'] and len(ids) == 1:
-                    sec, p0 = sec_pos(t1, l['from'])
-                    _, p1 = sec_pos(t1, l['to'])
-                    st = sec[p0:p1 + 1] if p1 >= p0 else sec[p1:p0 + 1][::-1]
-                    parts.append([st, 1 if l['tb_part'] == 'out' else 2])
-                else:
-                    if l['from_off']:
-                        sec, p0 = sec_pos(t1, l['from'])
-                        parts.append([sec[:p0 + 1][::-1], 2])
-                        r0 = t1['junction_idx']
-                    else:
-                        r0 = l['from_idx']
-                    if l['to_off']:
-                        r1 = t2['junction_idx']
-                        parts.append([route[r0:r1 + 1], 0])
-                        sec, p1 = sec_pos(t2, l['to'])
-                        parts.append([sec[:p1 + 1], 1])
-                    else:
-                        parts.append([route[r0:l['to_idx'] + 1], 0])
-            pieces = []
-            tot = 0
-            for st, kind in parts:
-                for a, b in zip(st, st[1:]):
-                    if (a, b) not in seg:
-                        die(f'{key} leg {li}: no segment {names[a]}-{names[b]}')
-                    km, ln = seg[(a, b)]
-                    tot += km
-                    if pieces and pieces[-1][0] == ln and pieces[-1][2] == kind:
-                        pieces[-1][1] += km
-                    else:
-                        pieces.append([ln, km, kind])
-            if abs(tot - k10(l['km'])) > 1:
-                die(f'{key} leg {li} {l["from"]}->{l["to"]}: geometry {tot} vs leg km {l["km"]}')
-            if l['type'] not in TYPE_KEEP:
-                die(f'unknown train type {l["type"]}')
+            pieces = leg_geom(l, tbs, route, key, li)
             sp = int(any(s.startswith(l['train'] + ' ') and l['dep'][-5:] in s for s in specials))
             legs.append([l['dep_abs'], l['arr_abs'], idx(l['from']), idx(l['to']), l['train'], l['type'], pieces,
                          int(bool(l['ltdexp'])), sp, k10(l['km'])])
@@ -614,6 +950,11 @@ def main():
     if (champ_prof['std']['fwdArr'], champ_prof['x075']['fwdArr'], champ_prof['x050']['fwdArr']) != \
             (parse_t('01/01 16:35'), parse_t('01/01 16:25'), parse_t('01/01 16:05')):
         die(f'champion arrivals per profile changed: {champ_prof}')
+
+    # ------------------------------------------------------------------ every feasible first departure (W9 board)
+    pub_plans = {('std', x['key']): x for x in plans}
+    pub_plans.update({(prof, x['key']): x for prof, row in prof_plans.items() for x in row})
+    tt_pack = pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub_plans)
 
     # what-if 拝島: the overnight window ending at 04:10 instead of 04:15
     WI = TP['whatif_haijima']
@@ -723,8 +1064,8 @@ def main():
                                     'union': flip_union},
         'rescue': rescue, 'rescueDirs': rescue_dirs, 'minfare': minfare, 'top60': top60, 'earlier': earlier,
         'ladder': ladder, 'scen': scen, 'boundNo10': bound_no, 'wideSame': wide_same, 'routes': routes_meta,
-        'fee': int(fee.group(1)), 'plans': plans, 'example': example, 'ver': ver,
-        'profiles': prof_meta, 'profPlans': prof_plans, 'champProf': champ_prof, 'whatif': whatif, 'boundLtd10': bound_ltd,
+        'fee': int(fee.group(1)), 'tt': tt_pack, 'example': example, 'ver': ver,
+        'profiles': prof_meta, 'champProf': champ_prof, 'whatif': whatif, 'boundLtd10': bound_ltd,
         'readings': {
             'cons': {'ridden10': k10(T['ridden'][CONS]['optimum_km']), 'pp': mfp[CONS]['feasible'], 'flip': flip_n[CONS]},
             'ends': {'ridden10': k10(T['ridden'][HEAD]['optimum_km']), 'ltd10': k10(T['ridden'][LTD]['optimum_km']), 'pp': mfp[HEAD]['feasible'], 'flip': flip_n[HEAD]},
@@ -735,7 +1076,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'wrote {OUT} ({os.path.getsize(OUT):,} bytes): {len(items)} stretches, {len(plans)} plans, '
+    print(f'wrote {OUT} ({os.path.getsize(OUT):,} bytes): {len(items)} stretches, '
           f'{len(lad_rows)} ladder rows, {len(scen)} scenarios')
 
 

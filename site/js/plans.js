@@ -1,32 +1,13 @@
-// Timetable section: departure board, plan tiles, two-day timeline + scrubbed map, leg table,
-// alternatives, fare ladder vs timetable, and the 6の字 block of 灰色地带. Data: data/plans.json.
+// Timetable section: departure board, plan tiles, two-day timeline + scrubbed map, leg table (the viewer is shared
+// with station 9: ttview.js), alternatives, fare ladder vs timetable, and the 6の字 block of 灰色地带.
+// Data: data/plans.json.
 import { RailMap } from './map.js';
+import { createTimetable, dirSeg, hm, dt, durZh, km1, esc, dn, plain, pad, TYPE_ZH } from './ttview.js';
 
-const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NS = 'http://www.w3.org/2000/svg';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const pad = (n) => String(n).padStart(2, '0');
-const hm = (t) => `${pad(Math.floor((t % 1440) / 60))}:${pad(t % 60)}`;
-const DATES = ['12/31', '01/01', '01/02'];
-const dt = (t) => `${DATES[Math.floor(t / 1440)]} ${hm(t)}`;
-const dayZh = (t) => ['12/31', '元旦', '1/2'][Math.floor(t / 1440)];
-const durZh = (m) => `${Math.floor(m / 60)} 小时 ${pad(m % 60)} 分`;
 const durShort = (m) => `${Math.floor(m / 60)}h${pad(m % 60)}`;
-const km1 = (k10) => (k10 / 10).toFixed(1);
 const nf = (n) => n.toLocaleString('en-US');
-function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-// DotGothic16 gives ".", "," and ":" a whole digit cell; .pt pulls the next glyph back in
-// (.pt.c: the colon sits in the middle of its cell, so it is tightened on both sides).
-const dn = (s) => esc(s).replace(/[.,:]/g, (c) => `<span class="pt${c === ':' ? ' c' : ''}">${c}</span>`);
-// readers see 橋本, not the database's 橋本(横)
-const plain = (s) => String(s).replace(/\((.)\)/g, '');
-
-const TYPE_ZH = {
-  Local: '普通', Rapid: '快速', SpecialRapid: '特别快速', ChuoSpecialRapid: '中央特快', OmeSpecialRapid: '青梅特快',
-  CommuterRapid: '通勤快速', CommuterSpecialRapid: '通勤特快', SemiExpress: '准急', Express: '急行',
-};
-const DEST_ZH = { OuterLoop: '外回り', InnerLoop: '内回り' };
 
 export async function initPlans(ctx) {
   const { core, lineColor } = ctx;
@@ -119,284 +100,46 @@ export async function initPlans(ctx) {
   // what each table assumes, in words (shared with station 9)
   const profFacts = profileFacts(P, ALL);
 
-  // ---------------------------------------------------------------- skeleton
+  // ---------------------------------------------------------------- the viewer (shared with station 9)
+  let prof = PROFS[0], dir = DIRS.fwd, map = null;
   root.classList.remove('pending');
   root.removeAttribute('data-pending');
-  root.innerHTML = `
-    <div class="plan-ctrl">
-      <span class="seg" role="group" aria-label="行进方向">
-        <button type="button" id="plan-dir-fwd" aria-pressed="true">正向 <span class="jp">${N[DIRS.fwd.from]}→${N[DIRS.fwd.to]}</span></button><button type="button" id="plan-dir-rev" aria-pressed="false">反向 <span class="jp">${N[DIRS.rev.from]}→${N[DIRS.rev.to]}</span></button>
-      </span>
-      ${PROFS.length > 1 ? profileSeg('plan-prof', PROFS) : ''}
-    </div>
-    ${PROFS.length > 1 ? '<div class="prof-desc" id="plan-prof-desc" aria-live="polite"></div>' : ''}
-    <div class="board" id="plan-board"></div>
-    <p class="board-note" id="plan-board-note"></p>
-    <div class="ptiles" id="plan-tiles" aria-live="polite"></div>
-    <figure class="ptl">
-      <div class="ptl-head"><h3 class="ptl-title" id="plan-tl-title">两天的时间轴</h3><span class="ptl-hint">时间轴可以左右滑动</span></div>
-      <div class="scroll-x ptl-box" id="plan-timeline"></div>
-      <div class="ptl-ctrl">
-        <button type="button" class="play" id="plan-play" aria-pressed="false">播放</button>
-        <label for="plan-scrub" class="sr-only">把时间拖到旅途中的某一刻</label>
-        <input type="range" id="plan-scrub" min="0" max="1" step="1" value="0">
-      </div>
-      <p class="ptl-readout" id="plan-readout" aria-live="off"></p>
-      <figcaption class="ptl-legend"><span><i class="ride"></i>在车上，颜色是线路</span><span><i class="wait"></i>换乘候车</span><span><i class="nt"></i>01:15–04:15 夜间</span><span><i class="crit">▼</i>关键衔接：错过就坐不完</span><span><i class="sp"></i>夜间加开列车</span></figcaption>
-    </figure>
-    <div class="plan-grid">
-      <figure style="margin:0">
-        <div id="map-plan"></div>
-        <figcaption>细线是整条路线，粗线是到所选时刻为止已经坐过的部分，圆点是此刻所在的位置。宽的蓝色带子是跨年夜整夜有车的 6 个线区。</figcaption>
-      </figure>
-      <div class="nightbox" id="plan-night"></div>
-    </div>
-    <h3 class="plan-legs-title" id="plan-legs-title">逐段乘车表</h3>
-    <p class="measure plan-legs-note">「候车/最少」是换乘时在站台上等的分钟数和这个车站要求的最少换乘时间。「错过这班会怎样」是假设前一班车晚点、这一班没赶上时，按时刻表重新算出的结果<span id="plan-legs-late-note"></span>。<span class="narrow-only">表格比屏幕宽，可以左右滑动。</span></p>
-    <div class="tbl-wrap"><table class="tbl tbl-plan" id="plan-legs">
-      <thead><tr><th class="n">#</th><th class="n">发车</th><th>上车站</th><th class="n">到达</th><th>下车站</th><th>车次</th><th>线路</th><th class="n">km</th><th class="n">候车/最少</th><th>错过这班会怎样</th></tr></thead>
-      <tbody></tbody>
-    </table></div>`;
-
-  // ---------------------------------------------------------------- map
-  const map = new RailMap($('#map-plan'), core, {
+  const view = createTimetable(root, {
+    idp: 'plan', hl: 3, N, nightSt, lineColor, W0, W1,
+    ctrl: dirSeg('plan', N, DIRS.fwd, DIRS.rev) + (PROFS.length > 1 ? profileSeg('plan-prof', PROFS) : ''),
+    profDesc: PROFS.length > 1,
+    mapId: 'map-plan', sideId: 'plan-night', sideClass: 'nightbox',
+    mapCaption: '细线是整条路线，粗线是到所选时刻为止已经坐过的部分，圆点是此刻所在的位置。宽的蓝色带子是跨年夜整夜有车的 6 个线区。',
+    prof: () => prof,
+    plan: (d, i) => d.plans[i],
+    durSub: () => `${km1(P.champion.km10)} km`,
+    side: (p) => nightHtml(p, N, S, W0, W1, nightSt),
+    onDir: (d) => { map.setTrack(d.route); map.fitRoute(); },
+    // the line under the traveller and the distance along the route (for the map) come from the route itself
+    lineAt: (l, f, d) => {
+      const km = d.cum[l.fi] + (d.cum[l.ti] - d.cum[l.fi]) * f;
+      let k = l.fi;
+      while (k < l.ti - 1 && d.cum[k + 1] <= km) k++;
+      return { line: d.segLine[Math.min(d.segLine.length - 1, Math.max(0, k))] };
+    },
+    onTime: (s, p, d) => {
+      const l = s.leg;
+      const km = s.kind === 'ride' ? d.cum[l.fi] + (d.cum[l.ti] - d.cum[l.fi]) * s.f
+        : s.kind === 'end' ? d.cum[l.ti] : d.cum[l.fi];
+      map.setProgressKm(km);
+    },
+  });
+  map = new RailMap($('#map-plan'), core, {
     label: '所选方案的路线地图：已经坐过的部分和此刻的位置',
     legend: '<span><i></i>已经坐过</span><span><i class="t"></i>还没坐</span><span><i class="n"></i>跨年夜整夜有车</span><span><i class="b"></i>其余线路</span>',
   });
   map.setLayer('night', true);
 
-  // ---------------------------------------------------------------- state
-  let prof = PROFS[0], dir = DIRS.fwd, plan = null, tNow = 0, playRaf = 0, playTimer = 0;
-  const scrub = $('#plan-scrub');
-  const playBtn = $('#plan-play');
-
-  const lineName = (dirO, i) => dirO.segLine[Math.min(dirO.segLine.length - 1, Math.max(0, i))];
-  // where the traveller is at time t
-  const stateAt = (t) => {
-    const L = plan.legs;
-    if (t <= L[0].dep) return { kind: 'start', km: dir.cum[L[0].fi], st: L[0].from, leg: L[0] };
-    if (t >= plan.end) { const l = L[L.length - 1]; return { kind: 'end', km: dir.cum[l.ti], st: l.to, leg: l }; }
-    for (let i = 0; i < L.length; i++) {
-      const l = L[i];
-      if (t < l.dep) return { kind: 'wait', km: dir.cum[l.fi], st: l.from, leg: l, tr: plan.trs[i - 1] };
-      if (t <= l.arr) {
-        const f = l.arr > l.dep ? (t - l.dep) / (l.arr - l.dep) : 1;
-        const km = dir.cum[l.fi] + (dir.cum[l.ti] - dir.cum[l.fi]) * f;
-        let k = l.fi;
-        while (k < l.ti - 1 && dir.cum[k + 1] <= km) k++;
-        return { kind: 'ride', km, leg: l, line: lineName(dir, k) };
-      }
-    }
-    const l = L[L.length - 1];
-    return { kind: 'end', km: dir.cum[l.ti], st: l.to, leg: l };
-  };
-  const readout = (t) => {
-    const s = stateAt(t);
-    if (s.kind === 'ride') {
-      const sp = s.leg.special === 1 ? ' · 加开列车' : '';
-      return `${dt(t)} · ${s.line} ${s.leg.train}${sp} · ${N[s.leg.from]}→${N[s.leg.to]}`;
-    }
-    if (s.kind === 'wait') {
-      const inW = t >= W0 && t < W1;
-      return `${dt(t)} · 在 ${N[s.st]} ${inW ? '站内过夜' : '候车'}，${hm(s.leg.dep)} 坐 ${s.leg.train} 出发`;
-    }
-    if (s.kind === 'start') return `${dt(t)} · 从 ${N[s.st]} 进站，${hm(s.leg.dep)} 坐第一班车`;
-    return `${dt(t)} · 到达 ${N[s.st]}，出站`;
-  };
-  const setTime = (t, fromInput) => {
-    tNow = Math.max(plan.start, Math.min(plan.end, Math.round(t)));
-    if (!fromInput) scrub.value = tNow;
-    const txt = readout(tNow);
-    scrub.setAttribute('aria-valuetext', txt);
-    $('#plan-readout').textContent = txt;
-    map.setProgressKm(stateAt(tNow).km);
-    tl.cursor(tNow);
-  };
-  // at rest: the middle of the longest overnight wait (or of the night window)
-  const restTime = (p) => {
-    let best = null;
-    for (const pc of p.pieces) if (pc[0] >= 0 && (!best || pc[2] - pc[1] > best[2] - best[1])) best = pc;
-    const t = best ? Math.round((best[1] + best[2]) / 2) : Math.round((W0 + W1) / 2);
-    return Math.max(p.start, Math.min(p.end, t));
-  };
-
-  // ---------------------------------------------------------------- board
-  const board = $('#plan-board');
-  const renderBoard = () => {
-    const deps = dir.D.deps;
-    const groups = [];
-    deps.forEach((d, i) => {
-      const g = groups[groups.length - 1];
-      if (g && g.arr === d[1]) g.items.push(i); else groups.push({ arr: d[1], items: [i] });
-    });
-    // departures arriving at the same time are contiguous in time order here; keep it robust anyway
-    const rec = dir.D.rec, late = dir.D.paretoLatest;
-    board.innerHTML = `<div class="board-head"><span class="bt">首班出发</span><span class="bs"><span class="jp">${N[dir.from]}</span> 发 · 共 ${deps.length} 班可行 · 按到达时间分组</span></div>` +
-      `<div class="board-body" role="radiogroup" aria-label="可行的首班出发时刻，按到达时间分组">` +
-      groups.map((g) => `<div class="bgrp"><div class="bh"><span>${dayZh(g.arr)}</span> <span class="d">${dn(hm(g.arr))}</span> <span>到</span><span class="bn">${g.items.length} 班</span></div><div class="bchips">` +
-        g.items.map((i) => {
-          const d = deps[i];
-          const tags = (i === rec ? '<span class="tag rec">推荐</span>' : '') + (i === late ? '<span class="tag late">最晚</span>' : '') +
-            (d[5] > 0 ? `<span class="tag crit" title="有 ${d[5]} 处关键衔接">!${d[5]}</span>` : '');
-          const lbl = `12/31 ${hm(d[0])} 出发，元旦 ${hm(d[1])} 到达，全程 ${durZh(d[2])}${i === rec ? '，推荐' : ''}${i === late ? '，最晚可行的出发' : ''}${d[5] ? `，${d[5]} 处关键衔接` : ''}`;
-          return `<button type="button" role="radio" id="dep-${dir.key}-${hm(d[0]).replace(':', '')}" data-i="${i}" aria-checked="false" tabindex="-1" aria-label="${lbl}"><span class="d">${dn(hm(d[0]))}</span>${tags}</button>`;
-        }).join('') + '</div></div>').join('') + '</div>';
-    const r = deps[rec], lt = deps[late];
-    $('#plan-board-note').innerHTML = `点一个出发时刻，下面的数字、时间轴、地图和乘车表都会换成那一班的方案。「推荐」这样选：先排除途中有关键衔接（错过就坐不完）的出发时刻，再取到达最早的一批，同一批里取出发最晚、全程最短的（这里是 12/31 ${hm(r[0])}，全程 ${durZh(r[2])}）。「最晚」是还能坐完全程的最后一个出发时刻（12/31 ${hm(lt[0])}，元旦 ${hm(lt[1])} 到）。「!」后面的数字是这个方案里关键衔接的个数。`;
-  };
-  const chips = () => $$('button[role="radio"]', board);
-  board.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-i]'); if (b) selectPlan(+b.dataset.i);
-  });
-  board.addEventListener('keydown', (e) => {
-    const list = chips();
-    const i = list.indexOf(document.activeElement);
-    if (i < 0) return;
-    let j = -1;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = Math.min(list.length - 1, i + 1);
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = Math.max(0, i - 1);
-    else if (e.key === 'Home') j = 0;
-    else if (e.key === 'End') j = list.length - 1;
-    if (j < 0) return;
-    e.preventDefault();
-    selectPlan(+list[j].dataset.i);
-    list[j].focus();
-  });
-
-  // ---------------------------------------------------------------- tiles
-  const renderTiles = () => {
-    const p = plan;
-    let tight = null;
-    for (const t of p.trs) if (!tight || t.buf < tight.buf) tight = t;
-    const critTs = p.trs.filter((t) => t.crit);
-    const night = p.night >= 0 ? N[p.night] : '—';
-    const critTxt = critTs.length
-      ? `其中最紧的余量 ${Math.min(...critTs.map((t) => t.buf))} 分`
-      : '错过任何一班都还有补救办法';
-    const tile = (k, v, sub, cls = '') => `<div class="pt-tile ${cls}"><span class="k">${k}</span><span class="v">${v}</span><span class="sub">${sub}</span></div>`;
-    $('#plan-tiles').innerHTML =
-      tile('出发', dn(hm(p.start)), `12/31 <span class="jp">${N[dir.from]}</span>`) +
-      tile('到达', dn(hm(p.end)), `${dayZh(p.end)} <span class="jp">${N[dir.to]}</span>`, 'red') +
-      tile('全程时长', `${dn(String(Math.floor(p.dur / 60)))}<span class="u">小时</span>${dn(pad(p.dur % 60))}<span class="u">分</span>`, `${km1(P.champion.km10)} km`) +
-      tile('换乘次数', `${dn(String(p.nTr))}<span class="u">次</span>`, `${p.legs.length} 趟列车`) +
-      tile('过夜车站', `<span class="jp">${esc(night)}</span>`, nightSt.has(p.night) ? '在官方通宵线区上' : '不在官方通宵线区上') +
-      tile('关键衔接', `${dn(String(critTs.length))}<span class="u">处</span>`, `${critTxt}；全程最紧的换乘余量 ${tight.buf} 分（<span class="jp">${N[tight.st]}</span>）`, critTs.length ? 'warn' : '') +
-      (prof.default ? '' : belowTile(p.trs, N, tile));
-    $('#plan-tiles').classList.toggle('n7', !prof.default);
-  };
-
-  // ---------------------------------------------------------------- timeline
-  const tl = makeTimeline($('#plan-timeline'), {
-    W0, W1, lineColor, name: (i) => N[i], onPick: (t) => { stop(); setTime(t); },
-  });
-
-  // ---------------------------------------------------------------- leg table
-  const missText = (t) => {
-    if (t.crit) return '<span class="miss bad">之后无法完成</span>';
-    if (t.delay && t.missed >= 0) return `<span class="miss warn">到达推迟到 <span class="nb">${dt(t.missed)}</span><span class="nb">（+${t.missed - plan.end} 分）</span></span>`;
-    return '<span class="miss ok">改乘下一班，到达时间不变</span>';
-  };
-  // small second line: how late one can still leave this station (only for plans that carry the data)
-  const lateText = (t) => {
-    if (!t.late || t.late[1] == null) return '';
-    const [same, feas, feasArr] = t.late;
-    if (t.crit || feas <= t.dep) return '<span class="late">这一班就是还能坐完的最后一班</span>';
-    const day = (x) => (Math.floor(x / 1440) === Math.floor(t.dep / 1440) ? hm(x) : dt(x));
-    const parts = [];
-    if (same != null && same > t.dep) parts.push(`最晚 ${day(same)} 发仍同时到达`);
-    if (feas != null && feasArr != null) {
-      if (feas === same && feasArr === plan.end) parts.push('再晚就坐不完');
-      else parts.push(`最晚 ${day(feas)} 发仍能坐完（${dt(feasArr)} 到）`);
-    }
-    // each clause stays on one line; a long line breaks after the "；"
-    return parts.length ? `<span class="late">${parts.map((x) => `<span class="nb">${x}</span>`).join('；<wbr>')}</span>` : '';
-  };
-  const renderLegs = () => {
-    const p = plan;
-    const rows = [];
-    let day = 0;
-    p.legs.forEach((l, i) => {
-      const tr = i > 0 ? p.trs[i - 1] : null;
-      if (tr && tr.arr < W1 && tr.dep > W0) {
-        const inW = Math.min(tr.dep, W1) - Math.max(tr.arr, W0);
-        rows.push(`<tr class="nightrow"><td></td><td colspan="9">夜间在 <span class="jp">${N[tr.st]}</span> 候车 ${Math.floor(tr.wait / 60) ? `${Math.floor(tr.wait / 60)} 小时 ` : ''}${tr.wait % 60} 分（${hm(tr.arr)}–${hm(tr.dep)}，其中 ${inW} 分在 01:15–04:15 之内）${nightSt.has(tr.st) ? '，车站在官方通宵线区上' : ''}</td></tr>`);
-      }
-      if (Math.floor(l.dep / 1440) > day) {
-        day = Math.floor(l.dep / 1440);
-        rows.push(`<tr class="dayrow"><td colspan="10"><span>2027 年 1 月 1 日（元旦）</span></td></tr>`);
-      }
-      const arrDay = Math.floor(l.arr / 1440) > Math.floor(l.dep / 1440) ? '<span class="dd">1/1</span>' : '';
-      const badge = l.special === 1 ? '<span class="badge sp">加开列车</span>' : l.special === 2 ? '<span class="badge rp">当晚改时刻</span>' : '';
-      const dest = DEST_ZH[l.dest] || l.dest;
-      const lines = l.lines.map((x) => `<span class="nb"><span class="chip" style="background:${lineColor(x.line)}"></span>${esc(x.line)}</span>`).join('<span class="arr">→</span>');
-      const crit = (tr && tr.crit ? ' crit' : '') + (tr && tr.below ? ' below' : '');
-      rows.push(`<tr class="leg${crit}" data-dep="${l.dep}"><td class="n">${i + 1}</td><td class="n t">${dn(hm(l.dep))}</td><td class="nowrap jp">${esc(N[l.from])}</td><td class="n t">${arrDay}${dn(hm(l.arr))}</td><td class="nowrap jp">${esc(N[l.to])}</td>` +
-        `<td class="trn"><span class="no">${esc(l.train)}</span> ${TYPE_ZH[l.type] || esc(l.type)}${badge}<span class="dst">往 <span class="jp">${esc(plain(dest))}</span></span></td>` +
-        `<td class="lines">${lines}</td><td class="n">${km1(l.km10)}</td>` +
-        `<td class="n">${tr ? `${tr.wait}<span class="muted">/${tr.req}</span>${belowChip(tr)}` : '<span class="muted">起点</span>'}</td>` +
-        `<td class="mx">${tr ? missText(tr) + lateText(tr) : '<span class="muted">—</span>'}</td></tr>`);
-    });
-    $('#plan-legs tbody').innerHTML = rows.join('');
-    const sumKm = p.legs.reduce((a, l) => a + l.km10, 0);
-    $('#plan-legs-title').textContent = `逐段乘车表：12/31 ${hm(p.start)} 出发，${p.legs.length} 趟列车，合计 ${km1(sumKm)} km`;
-    $('#plan-legs').dataset.kmSum = km1(sumKm);
-    $('#plan-legs-late-note').textContent = p.trs.some((t) => t.late && t.late[1] != null)
-      ? '；下面的小字是从这个车站最晚几点发车还能同时到达、还能坐完' : '';
-  };
-
-  // ---------------------------------------------------------------- overnight callout
-  const renderNight = () => {
-    const p = plan;
-    const lastBefore = [...p.legs].reverse().find((l) => l.dep < W0);
-    const firstAfter = p.legs.find((l) => l.dep >= W1);
-    const items = [];
-    if (lastBefore) items.push(`${dt(lastBefore.arr)}：${lastBefore.special === 1 ? '加开列车' : '列车'} ${esc(lastBefore.train)} 到 <span class="jp">${N[lastBefore.to]}</span>。`);
-    for (const [st, a, b, trainS] of p.pieces) {
-      if (st >= 0) items.push(`${hm(a)}–${hm(b)}：在 <span class="jp">${N[st]}</span> 站内候车（${b - a} 分钟）${nightSt.has(st) ? '' : '，这个车站不在官方公布的 6 个通宵线区上'}。`);
-      else {
-        const l = p.legs.find((x) => x.dep <= a && x.arr >= b) || p.legs.find((x) => x.arr > a && x.dep < b);
-        items.push(`${hm(a)}–${hm(b)}：坐${l && l.special === 1 ? '夜间加开列车' : '列车'} ${esc(S[trainS])}${l ? `，<span class="jp">${N[l.from]}</span>→<span class="jp">${N[l.to]}</span>` : ''}。`);
-      }
-    }
-    let crux = '';
-    if (firstAfter) {
-      const i = p.legs.indexOf(firstAfter);
-      const tr = p.trs[i - 1];
-      items.push(`${hm(firstAfter.dep)}：坐 ${firstAfter.lines[0].line} ${esc(firstAfter.train)} 离开 <span class="jp">${N[firstAfter.from]}</span>，开始元旦的行程。`);
-      if (tr) {
-        crux = tr.crit ? `如果错过元旦清晨这一班 ${esc(firstAfter.train)}，这一趟就坐不完了。`
-          : tr.delay ? `如果错过元旦清晨这一班 ${esc(firstAfter.train)}，到达要推迟到 ${dt(tr.missed)}（晚 ${tr.missed - p.end} 分钟）。`
-          : `元旦清晨这一班 ${esc(firstAfter.train)} 后面还有可替换的班次，到达时间不变。`;
-      }
-    }
-    $('#plan-night').innerHTML = `<h4>夜里怎么过</h4><ol>${items.map((x) => `<li>${x}</li>`).join('')}</ol>` +
-      `<p>官方公布的 6 个线区上的车站整夜开放，可以在站内等车。对大多数方案来说，元旦清晨的首班车接续是全程最关键的一环：夜里停在哪个站，决定了天亮后能接上哪一班。${crux}</p>`;
-  };
-
-  // ---------------------------------------------------------------- selection
-  function selectPlan(i) {
-    stop();
-    plan = dir.plans[i];
-    chips().forEach((b) => {
-      const on = +b.dataset.i === i;
-      b.setAttribute('aria-checked', String(on));
-      b.tabIndex = on ? 0 : -1;
-    });
-    renderTiles();
-    renderLegs();
-    renderNight();
-    tl.draw(plan, dir);
-    scrub.min = plan.start; scrub.max = plan.end;
-    setTime(restTime(plan));
-  }
   function setDir(key) {
     dir = ALL[prof.id][key];
     $('#plan-dir-fwd').setAttribute('aria-pressed', String(key === 'fwd'));
     $('#plan-dir-rev').setAttribute('aria-pressed', String(key === 'rev'));
-    map.setTrack(dir.route);
-    map.fitRoute();
-    renderBoard();
-    selectPlan(dir.D.rec);
+    view.setDir(dir);
   }
   function setProf(id) {
     prof = PROFS.find((x) => x.id === id) || PROFS[0];
@@ -410,44 +153,6 @@ export async function initPlans(ctx) {
   }
   $('#plan-dir-fwd').addEventListener('click', () => setDir('fwd'));
   $('#plan-dir-rev').addEventListener('click', () => setDir('rev'));
-  scrub.addEventListener('input', () => { stop(); setTime(+scrub.value, true); });
-
-  // ---------------------------------------------------------------- play
-  function stop() {
-    cancelAnimationFrame(playRaf); clearInterval(playTimer); playRaf = 0; playTimer = 0;
-    playBtn.setAttribute('aria-pressed', 'false');
-    playBtn.textContent = '播放';
-  }
-  playBtn.addEventListener('click', () => {
-    if (playRaf || playTimer) { stop(); return; }
-    if (tNow >= plan.end) setTime(plan.start);
-    playBtn.setAttribute('aria-pressed', 'true');
-    playBtn.textContent = '暂停';
-    if (REDUCED) {
-      // no smooth motion: jump from one departure to the next
-      const stops = [...new Set(plan.legs.flatMap((l) => [l.dep, l.arr]))].sort((a, b) => a - b);
-      playTimer = setInterval(() => {
-        const nx = stops.find((x) => x > tNow);
-        if (nx == null) { stop(); return; }
-        setTime(nx);
-      }, 900);
-      return;
-    }
-    const total = plan.end - plan.start, secs = 40;
-    let last = performance.now();
-    const tick = (t) => {
-      const adv = (t - last) / 1000 * total / secs;
-      last = t;
-      const nt = tNow + Math.max(adv, 0);
-      // keep sub-minute progress between frames
-      tick.acc = (tick.acc || 0) + (nt - tNow);
-      const whole = Math.floor(tick.acc);
-      if (whole >= 1) { tick.acc -= whole; setTime(tNow + whole); }
-      if (tNow >= plan.end) { stop(); return; }
-      playRaf = requestAnimationFrame(tick);
-    };
-    playRaf = requestAnimationFrame(tick);
-  });
 
   setDir('fwd');
 
@@ -457,114 +162,35 @@ export async function initPlans(ctx) {
   renderProfiles(P, N, ALL, PROFS, profFacts);
   renderVariant(P, core, N);
 
-  window.__plans = { P, DIRS, get plan() { return plan; }, get dir() { return dir.key; }, selectPlan, setDir, setTime, map };
+  window.__plans = { P, DIRS, get plan() { return view.plan; }, get dir() { return dir.key; }, selectPlan: view.select, setDir, setTime: view.setTime, map };
 }
 
-// ==================================================================== timeline
-// Also used by the turn-back station (turnback.js): a ride piece with `tb` set (1 = out, 2 = back) gets a dashed
-// mark above the bar, and a leg with `ltd` set is labelled 特急.
-export function makeTimeline(root, { W0, W1, lineColor, name, onPick }) {
-  let svg = null, X = null, cur = null, curDot = null, plan = null, dirO = null, width = 0, tLast = null;
-  const H = 146, LANE = 58, BAR = 20;
-  const mk = (tag, a, p = svg) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
-  const render = () => {
-    if (!plan) return;
-    root.textContent = '';
-    const W = Math.max(680, width || 680);
-    const ml = 14, mr = 14;
-    const t0 = Math.floor(plan.start / 60) * 60, t1 = Math.ceil(plan.end / 60) * 60;
-    X = (t) => ml + (t - t0) / (t1 - t0) * (W - ml - mr);
-    svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.setAttribute('width', W); svg.setAttribute('height', H);
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `时间轴：12/31 ${hm(plan.start)} 出发，元旦 ${hm(plan.end)} 到达，共 ${plan.legs.length} 趟列车；01:15–04:15 是夜间时段`);
-    // night window
-    mk('rect', { x: X(W0), y: 24, width: X(W1) - X(W0), height: 76, class: 'tl-night' });
-    mk('text', { x: (X(W0) + X(W1)) / 2, y: 17, 'text-anchor': 'middle', class: 'tl-nlbl' }).textContent = '夜间：只有 6 个线区有车';
-    // midnight
-    mk('line', { x1: X(1440), x2: X(1440), y1: 24, y2: 126, class: 'tl-mid' });
-    // axis
-    const pxh = (X(t0 + 60) - X(t0));
-    const every = pxh >= 30 ? 1 : pxh >= 15 ? 2 : 3;
-    mk('line', { x1: ml, x2: W - mr, y1: 100, y2: 100, class: 'tl-ax' });
-    for (let t = t0; t <= t1; t += 60) {
-      const h = (t / 60) % 24;
-      const major = h % every === 0;
-      mk('line', { x1: X(t), x2: X(t), y1: 100, y2: major ? 106 : 103, class: 'tl-ax' });
-      if (major && X(t) > ml + 4 && X(t) < W - mr - 4) mk('text', { x: X(t), y: 118, 'text-anchor': 'middle', class: 'tl-h' }).textContent = String(h);
+// ==================================================================== overnight callout (the side box of station 8)
+function nightHtml(p, N, S, W0, W1, nightSt) {
+  const lastBefore = [...p.legs].reverse().find((l) => l.dep < W0);
+  const firstAfter = p.legs.find((l) => l.dep >= W1);
+  const items = [];
+  if (lastBefore) items.push(`${dt(lastBefore.arr)}：${lastBefore.special === 1 ? '加开列车' : '列车'} ${esc(lastBefore.train)} 到 <span class="jp">${N[lastBefore.to]}</span>。`);
+  for (const [st, a, b, trainS] of p.pieces) {
+    if (st >= 0) items.push(`${hm(a)}–${hm(b)}：在 <span class="jp">${N[st]}</span> 站内候车（${b - a} 分钟）${nightSt.has(st) ? '' : '，这个车站不在官方公布的 6 个通宵线区上'}。`);
+    else {
+      const l = p.legs.find((x) => x.dep <= a && x.arr >= b) || p.legs.find((x) => x.arr > a && x.dep < b);
+      items.push(`${hm(a)}–${hm(b)}：坐${l && l.special === 1 ? '夜间加开列车' : '列车'} ${esc(S[trainS])}${l ? `，<span class="jp">${N[l.from]}</span>→<span class="jp">${N[l.to]}</span>` : ''}。`);
     }
-    // dates sit under the hour scale, clear of the night band; the two ends of the trip are named on top
-    mk('text', { x: X(1440) + 5, y: 138, class: 'tl-date' }).textContent = '1 月 1 日（元旦）';
-    mk('text', { x: X(1440) - 5, y: 138, 'text-anchor': 'end', class: 'tl-date' }).textContent = '12 月 31 日';
-    const L0 = plan.legs[0], L1 = plan.legs[plan.legs.length - 1];
-    mk('text', { x: ml, y: 36, class: 'tl-end' }).textContent = `${name(L0.from)} ${hm(plan.start)} 发`;
-    mk('text', { x: W - mr, y: 36, 'text-anchor': 'end', class: 'tl-end' }).textContent = `${name(L1.to)} ${hm(plan.end)} 到`;
-    // waits
-    plan.trs.forEach((t) => {
-      mk('rect', { x: X(t.arr), y: LANE + BAR / 2 - 3, width: Math.max(0.5, X(t.dep) - X(t.arr)), height: 6, class: 'tl-wait' });
-    });
-    // rides, split by line
-    plan.legs.forEach((l) => {
-      const total = l.lines.reduce((a, x) => a + x.km, 0) || 1;
-      let t = l.dep;
-      l.lines.forEach((x) => {
-        const d = (l.arr - l.dep) * x.km / total;
-        const r = mk('rect', { x: X(t), y: LANE, width: Math.max(1.2, X(t + d) - X(t)), height: BAR, class: 'tl-ride', fill: lineColor(x.line) });
-        const ttl = document.createElementNS(NS, 'title');
-        ttl.textContent = `${hm(l.dep)}–${hm(l.arr)} ${x.line} ${l.train}${x.tb ? (x.tb === 1 ? ' · 折返·去程' : ' · 折返·回程') : ''}`;
-        r.appendChild(ttl);
-        if (x.tb) mk('rect', { x: X(t), y: LANE - 7, width: Math.max(2, X(t + d) - X(t)), height: 4, class: 'tl-tbm' });
-        t += d;
-      });
-      if (l.ltd) mk('text', { x: (X(l.dep) + X(l.arr)) / 2, y: LANE + BAR + 14, 'text-anchor': 'middle', class: 'tl-ltd' }).textContent = '特急';
-      if (l.special === 1) mk('rect', { x: X(l.dep) - 1, y: LANE - 3, width: Math.max(3, X(l.arr) - X(l.dep)) + 2, height: BAR + 6, class: 'tl-sp' });
-    });
-    // critical transfers
-    plan.trs.forEach((t) => {
-      if (!t.crit) return;
-      const x = X(t.dep);
-      mk('path', { d: `M${x - 5},${LANE - 12} L${x + 5},${LANE - 12} L${x},${LANE - 3} Z`, class: 'tl-crit' });
-    });
-    cur = mk('line', { x1: 0, x2: 0, y1: 24, y2: 100, class: 'tl-cur' });
-    curDot = mk('circle', { cx: 0, cy: LANE + BAR / 2, r: 6, class: 'tl-dot' });
-    root.appendChild(svg);
-    // pointer: click or drag on the timeline moves the time cursor
-    const pick = (e) => {
-      const r = svg.getBoundingClientRect();
-      const x = (e.clientX - r.left) * (W / r.width);
-      const t = t0 + (x - ml) / (W - ml - mr) * (t1 - t0);
-      onPick(t);
-    };
-    let down = false;
-    svg.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { down = true; pick(e); } });
-    svg.addEventListener('pointermove', (e) => { if (down) pick(e); });
-    svg.addEventListener('pointerup', (e) => { if (down) { down = false; } else if (e.pointerType !== 'mouse') pick(e); });
-    svg.addEventListener('pointerleave', () => { down = false; });
-    if (tLast != null) api.cursor(tLast);
-  };
-  const api = {
-    draw(p, d) { plan = p; dirO = d; render(); },
-    cursor(t) {
-      tLast = t;
-      if (!cur) return;
-      const x = X(t).toFixed(1);
-      cur.setAttribute('x1', x); cur.setAttribute('x2', x);
-      curDot.setAttribute('cx', x);
-      // on a narrow screen the timeline scrolls; keep the cursor in view
-      if (root.scrollWidth > root.clientWidth + 2) {
-        const xv = X(t) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width);
-        if (xv < root.scrollLeft + 20 || xv > root.scrollLeft + root.clientWidth - 20) root.scrollLeft = Math.max(0, xv - root.clientWidth / 2);
-      }
-    },
-  };
-  const measure = () => {
-    const w = Math.round(root.clientWidth);
-    if (w && Math.abs(w - width) > 1) { width = w; render(); }
-  };
-  if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(root);
-  width = Math.round(root.clientWidth) || 680;
-  return api;
+  }
+  let crux = '';
+  if (firstAfter) {
+    const i = p.legs.indexOf(firstAfter);
+    const tr = p.trs[i - 1];
+    items.push(`${hm(firstAfter.dep)}：坐 ${firstAfter.lines[0].line} ${esc(firstAfter.train)} 离开 <span class="jp">${N[firstAfter.from]}</span>，开始元旦的行程。`);
+    if (tr) {
+      crux = tr.crit ? `如果错过元旦清晨这一班 ${esc(firstAfter.train)}，这一趟就坐不完了。`
+        : tr.delay ? `如果错过元旦清晨这一班 ${esc(firstAfter.train)}，到达要推迟到 ${dt(tr.missed)}（晚 ${tr.missed - p.end} 分钟）。`
+        : `元旦清晨这一班 ${esc(firstAfter.train)} 后面还有可替换的班次，到达时间不变。`;
+    }
+  }
+  return `<h4>夜里怎么过</h4><ol>${items.map((x) => `<li>${x}</li>`).join('')}</ol>` +
+    `<p>官方公布的 6 个线区上的车站整夜开放，可以在站内等车。对大多数方案来说，元旦清晨的首班车接续是全程最关键的一环：夜里停在哪个站，决定了天亮后能接上哪一班。${crux}</p>`;
 }
 
 // ==================================================================== alternatives
@@ -801,7 +427,7 @@ export function profileDesc(pr, F, where) {
   }
   const scope = where === 'w8'
     ? `切换只重算这条路线的全部方案。下面「其他可行的路线」表和「放宽票价后的可行性」只按「${zh(std)}」表算过。三张表的对比见<a href="#tt-profiles">「三张换乘表」</a>。`
-    : `切换只重算这三个方案。本站其余的数字（例如最低票价站对里坐得完的 ${F.w9.ppOff} → ${F.w9.ppEnds} 个、救回的 ${F.w9.flip} 条路线）只按「${zh(std)}」表算过。三张表的对比见<a href="#tt-profiles">第 8 站「三张换乘表」</a>。`;
+    : `切换只重算这三种做法的全部出发时刻。本站其余的数字（例如最低票价站对里坐得完的 ${F.w9.ppOff} → ${F.w9.ppEnds} 个、救回的 ${F.w9.flip} 条路线）只按「${zh(std)}」表算过。三张表的对比见<a href="#tt-profiles">第 8 站「三张换乘表」</a>。`;
   return html + `<p class="prof-scope">${scope}</p>`;
 }
 
@@ -819,18 +445,6 @@ function profileFacts(P, ALL) {
   }
   const cmKm10 = P.meta.profTb && P.meta.profTb.community ? Object.values(P.meta.profTb.community)[0][5] : 0;
   return { prof, champArr, cmArr, cmKm10 };
-}
-
-// the tile「短于稳妥表的换乘」and the chip of one change (trs entries carry .below = minutes short of the std table)
-export function belowTile(trs, N, tile, stdZh = '稳妥') {
-  const b = trs.filter((t) => t.below);
-  let worst = null;
-  for (const t of b) if (!worst || t.below > worst.below) worst = t;
-  const sub = b.length ? `候车比「${stdZh}」表的最少时间短；最多短 ${worst.below} 分（<span class="jp">${N[worst.st]}</span>）` : `每次换乘都不短于「${stdZh}」表`;
-  return tile(`短于${stdZh}表的换乘`, `${dn(String(b.length))}<span class="u">次</span>`, sub, b.length ? 'warn' : '');
-}
-export function belowChip(tr, stdZh = '稳妥') {
-  return tr && tr.below ? `<span class="bstd">比${stdZh}表少 ${tr.below} 分</span>` : '';
 }
 
 // ==================================================================== 三张换乘表 (comparison block)
@@ -853,7 +467,7 @@ function renderProfiles(P, N, ALL, PROFS, F) {
   const tb = ['p1048', 'p1050', 'community'].filter((k) => T[k]).map((k) => {
     const r0 = T[k][PROFS[0].id];
     const dn0 = r0[0] === 'fwd' ? '北小金→馬橋' : '馬橋→北小金';
-    return `<tr><td><b>${PLAN_ZH[k]}</b> ${km1(r0[5])} km<span class="tb-sub">第 9 站，<span class="jp">${dn0}</span>：推荐方案；可行的首班出发</span></td>` +
+    return `<tr><td><b>${PLAN_ZH[k]}</b> ${km1(r0[5])} km<span class="tb-sub">第 9 站，推荐方向 <span class="jp">${dn0}</span>：推荐方案；这个方向可行的首班出发</span></td>` +
       PROFS.map((p) => {
         const [, n, dep, arr, nb] = T[k][p.id];
         return `<td class="n"><span class="d">${hm(dep)}</span><span class="arw"> → </span><span class="d">${hm(arr)}</span><span class="tb-sub">${n} 个首班${nb ? `；${nb} 次换乘短于「${esc(PROFS[0].zh)}」表` : ''}</span></td>`;
