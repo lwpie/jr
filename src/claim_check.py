@@ -27,7 +27,7 @@ import schedule as S  # noqa: E402
 
 WORK = os.path.join(ROOT, 'data/work/claim')
 OUT = os.path.join(ROOT, 'out/claim')
-CLAIMS = json.load(open(os.path.join(WORK, 'claims.json'), encoding='utf-8'))
+CLAIMS = None   # data/work/claim/claims.json (local, hand-supplied; src/claims_input.py), read in main()
 OUR = json.load(open(S.DEF_TRANSFERS, encoding='utf-8'))
 UNIFORM = os.path.join(WORK, 'uniform_transfers.json')
 A_STA, B_STA = '北小金', '馬橋'          # fwd = 北小金 -> 馬橋
@@ -63,8 +63,8 @@ def load_global():
     if G:
         return
     recs = S.load_records()
-    an, A, cancels = S.load_night(S.DEF_ALLNIGHT)
-    G.update(net=S.load_network(), A=A,
+    an, A, cancels = S.load_night(S.DEF_ALLNIGHT)          # + this tree's overnight-wait policy (A.extra)
+    G.update(net=S.load_network(), A=A, night_wait_extra=list(A.extra),
              ds={True: S.day_sets_for(recs, 2, an, cancels), False: S.day_sets_for(recs, 2)})
 
 
@@ -329,7 +329,8 @@ def cmd_grid(args):
     for s in skips:
         sk.setdefault((s['route'], s['tb'], s['ltd'], s['reason']), s)
     res = finish_grid(hyps)
-    res.update({'routes': [{k: v for k, v in r.items() if k != 'path'} for r in routes], 'n_route_files': n_files,
+    res.update({'night_wait_extra': G['night_wait_extra'],      # overnight-wait policy of the 'ours'/'wide' models
+                'routes': [{k: v for k, v in r.items() if k != 'path'} for r in routes], 'n_route_files': n_files,
                 'pruning': skipped, 'skipped_configs': list(sk.values()), 'grid_seconds': round(time.time() - t0)})
     write_parquet(hyps)
     json.dump(res, open(os.path.join(WORK, 'grid.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -478,9 +479,9 @@ class Oracle:
         self.ncalls += 1
         H = self.H[d]
         P = self.P(d, tr)
-        res = S.search(H, P, dep, latest_board=dep)
         if not plan:
-            return res['best'], None
+            return S.search(H, P, dep, latest_board=dep)['best'], None
+        res = S.plan_search(H, P, dep, latest_board=dep)      # a plan: tie-break of the overnight policy
         if res['best'] is None:
             return None, None
         it = S.build_itinerary(H, P, res, keep_rails=True)
@@ -1098,7 +1099,7 @@ def simple_explanations(O):
                     H = O.H[d]
                     P = O.P(d, models[name])
                     # claimed arrival as an arrival at some station of the plan of the claimed departure
-                    res = S.search(H, P, dep, latest_board=dep)
+                    res = S.plan_search(H, P, dep, latest_board=dep)
                     hits = []
                     if res['best'] is not None:
                         for st, kd, t in times_along(H, res):
@@ -1261,6 +1262,7 @@ def cmd_report(args):
     rep['identifiability'] = ident
     rep['grid_meta'] = {k: grid[k] for k in ('routes', 'n_route_files', 'pruning', 'skipped_configs', 'grid_seconds')}
     rep['grid_meta']['n_hypotheses'] = len(grid['hypotheses'])
+    rep['grid_meta']['night_wait_extra'] = grid.get('night_wait_extra', '(not recorded: grid made before 2026-12-11)')
     rep['grid_meta']['n_full'] = len(full)
     rep['relaxed_best_in_grid'] = max(h['relaxed']['n'].get('exact', 0) for h in grid['hypotheses'])
     rep['inference'] = inf
@@ -1422,6 +1424,9 @@ def main():
     ap.add_argument('--only', help='infer: comma list of family ids to (re)run; the others are only aggregated')
     ap.add_argument('--no-spawn', action='store_true', help='infer: only aggregate existing infer_<family>.json')
     a = ap.parse_args()
+    global CLAIMS
+    import claims_input
+    CLAIMS = claims_input.load_claims(os.path.join(WORK, 'claims.json'))
     os.makedirs(OUT, exist_ok=True)
     if a.cmd in ('grid', 'all'):
         cmd_grid(a)

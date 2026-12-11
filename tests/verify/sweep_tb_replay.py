@@ -6,7 +6,11 @@ replay script is imported).
 Reads only: data/parquet/tt_trains.parquet + tt_stops.parquet (calendar SaturdayHoliday), tokyo_segments.parquet,
 the night file named in the itinerary flags, data/transfer_times.json, data/turnback_rules.json (pattern, junction,
 section, kind of the claimed instances).  The six non-stop hops that do not run over the shortest path of the fare
-graph (rule 1 of the scheduler) are restated in VIA.
+graph (rule 1 of the scheduler) are restated in VIA; VIA_RAILWAY restates the hops whose real path depends on the
+train's railway (2026-12-10: しもうさ号 / むさしの号 via 浦和・南浦和, あかぎ 大宮-池袋 via 田端, 特急湘南 大崎-藤沢 via
+品鶴線; same waypoints as the engine's HOP_VIA_RAILWAY, whose expansion here is checked station by station
+against tests/validate_itinerary.py REAL_PATH_BY_RAILWAY in a one-off check on 2026-12-10).  The transfer table is the file
+named in the itinerary's flags ('transfers'), else data/transfer_times.json; --transfers overrides both.
 
 Checks per itinerary (ids used in the report):
   R1 route file: consecutive stations adjacent, route km = file total_km; riding order per 'direction'
@@ -23,20 +27,29 @@ Checks per itinerary (ids used in the report):
   L1 limited expresses: ltdexp no -> none; tb -> every limited-express hop has an end strictly inside an excursion;
      file flags legs[].ltdexp / ltdexp_legs agree
   X1 every change of train waits >= the minimum transfer time (own reading of transfer_times.json)
-  N1 overnight rule: a wait that intersects (w_start, w_end) is at an all-night station of the night file
+  N1 overnight rule: a wait that intersects (w_start, w_end) is at an all-night station of the night file or at an
+     overnight-wait extra station of the itinerary's own flags.night_wait_extra (absent = none; each must be listed
+     in data/night_wait_extra.json, read by tests/night_policy.py; --night-extra-stations LIST|none overrides)
   Q1 --tb-require items are all ridden to their apex and nothing else is ridden
 
 Usage (project root):  .venv/bin/python -I tests/verify/sweep_tb_replay.py FILE.json --route ROUTE.json [--show]
-       [--expect-km X] [--json OUT]
+       [--expect-km X] [--json OUT] [--night-extra-stations LIST|none]
 """
 import argparse, heapq, json, os, sys
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, 'tests'))         # tests/night_policy.py (needed with python -I)
+import night_policy as NP  # noqa: E402
 PQ = os.path.join(ROOT, 'data/parquet')
 VIA = {('赤羽', '池袋'): ['赤羽', '田端', '池袋'], ('浦和', '池袋'): ['浦和', '赤羽', '田端', '池袋'],
        ('上野', '赤羽'): ['上野', '尾久', '赤羽'], ('渋谷', '東京'): ['渋谷', '品川', '東京'],
        ('東京', '海浜幕張'): ['東京', '二俣新町', '海浜幕張'], ('東京', '蘇我'): ['東京', '二俣新町', '蘇我']}
+# (railway short name, x, y) -> waypoints (both directions; looked up before VIA when the hop's railway is known)
+VIA_RAILWAY = {('MusashinoNishiUrawaBranch', '大宮', '武蔵浦和'): ['大宮', '浦和', '南浦和', '武蔵浦和'],
+               ('MusashinoOmiyaBranch', '大宮', '北朝霞'): ['大宮', '浦和', '南浦和', '武蔵浦和', '北朝霞'],
+               ('ShonanShinjuku', '大宮', '池袋'): ['大宮', '浦和', '赤羽', '田端', '池袋'],
+               ('OsakiBranch', '大崎', '藤沢'): ['大崎', '品川', '西大井', '新川崎', '鶴見', '横浜', '藤沢']}
 CAP = {'forbid': 0, 'ends': 2, 'allow': 3}
 
 
@@ -117,8 +130,13 @@ class Raw:
             p.append(prev[0])
         return p[::-1]
 
-    def hop(self, x, y):
-        w = VIA.get((x, y))
+    def hop(self, x, y, railway=None):
+        rw = railway.split('.')[-1] if railway else None
+        w = VIA_RAILWAY.get((rw, x, y))
+        if w is None and (rw, y, x) in VIA_RAILWAY:
+            w = VIA_RAILWAY[(rw, y, x)][::-1]
+        if w is None:
+            w = VIA.get((x, y))
         if w is None and (y, x) in VIA:
             w = VIA[(y, x)][::-1]
         if w is None:
@@ -170,7 +188,8 @@ def pattern_hits(R, pat):
     return False
 
 
-def replay(it, route, raw, tcfg, rules, expect_km=None):
+def replay(it, route, raw, tcfg, rules, expect_km=None, extra=None):
+    """extra: overnight-wait extra stations (list); None = the itinerary's own flags.night_wait_extra"""
     E, info = [], {}
 
     def err(code, msg):
@@ -190,6 +209,12 @@ def replay(it, route, raw, tcfg, rules, expect_km=None):
         err('R1', f"route km {total / 10} != file {it['total_km']} / route file {route['total10'] / 10}")
     scale = fl.get('min_transfer_scale', 1.0)
     ws, we = pm(fl['w_start']), pm(fl['w_end'])
+    try:
+        xs = NP.extra_stations(fl, extra)
+    except ValueError as e:
+        err('N1', str(e))
+        xs = []
+    allnight = (raw.allnight | set(xs)) if fl.get('allnight', True) else raw.allnight
     lx = fl.get('ltdexp') or ('all' if fl.get('allow_ltdexp') else 'no')
     # ---- T1: legs -> calls
     legs = []
@@ -201,6 +226,8 @@ def replay(it, route, raw, tcfg, rules, expect_km=None):
         if r is None:
             err('T1', f'leg {li}: no record {tid}')
             return E, info
+        if off not in (0, 1440):
+            err('T1', f'leg {li}: day offset {off} (only 12/31 and 01/01 instances exist)')
         if raw.cancelled(r, day):
             err('T1', f'leg {li}: {tid} is cancelled on day {day}')
         if r['night'] and off:
@@ -278,9 +305,13 @@ def replay(it, route, raw, tcfg, rules, expect_km=None):
         err('T2', 'start/end abs do not match the legs')
     if it['duration_min'] != legs[-1]['arr'] - legs[0]['dep']:
         err('T2', 'duration')
+    gap = False
     for a, b in zip(legs, legs[1:]):
         if a['to'] != b['from']:
             err('T2', f"legs do not connect: {a['to']} / {b['from']}")
+            gap = True
+    if gap:                          # a missing leg: the stations ridden cannot be chained into one walk
+        return E, info
     # ---- W1: stations ridden
     walk = [legs[0]['from']]
     bounds = [0]                     # walk index where each leg starts; last = end
@@ -289,8 +320,8 @@ def replay(it, route, raw, tcfg, rules, expect_km=None):
     leg_km = []
     for li, g in enumerate(legs):
         hs, k10 = [], 0
-        for (s1, _, _, _), (s2, _, _, _) in zip(g['calls'], g['calls'][1:]):
-            p = raw.hop(s1, s2)
+        for (s1, _, _, _), (s2, _, _, rw2) in zip(g['calls'], g['calls'][1:]):
+            p = raw.hop(s1, s2, rw2)                 # the hop is run by the record that provides the call at s2
             if p is None:
                 err('W1', f'leg {li}: hop {s1}->{s2} has no unique shortest path')
                 return E, info
@@ -429,7 +460,7 @@ def replay(it, route, raw, tcfg, rules, expect_km=None):
         t = it['transfers'][li]
         if t['sid'] != a['to'] or t['wait_min'] != w or t['min_required'] != need or t['buffer_min'] != w - need:
             err('X1', f"transfer {li} at {a['to']}: file wait/min {t['wait_min']}/{t['min_required']} != {w}/{need}")
-        if a['arr'] < we and b['dep'] > ws and a['to'] not in raw.allnight:
+        if a['arr'] < we and b['dep'] > ws and a['to'] not in allnight:
             err('N1', f"wait at {a['to']} {hm(a['arr'])}-{hm(b['dep'])} intersects the overnight window; not an all-night station")
         waits.append((w - need, a['to'], w, need))
     if it.get('min_buffer_min') is not None and waits and min(x[0] for x in waits) != it['min_buffer_min']:
@@ -440,7 +471,7 @@ def replay(it, route, raw, tcfg, rules, expect_km=None):
                 arrives_after_midnight=legs[-1]['arr'] > 2880,
                 min_buffer=min(x[0] for x in waits) if waits else None,
                 tight=[f'{s} wait {w} (min {nd})' for bf, s, w, nd in waits if bf == 0],
-                overnight_waits=[f'{s} {hm(a)}-{hm(b)} ({"all-night" if s in raw.allnight else "NOT all-night"})'
+                overnight_waits=[f'{s} {hm(a)}-{hm(b)} ({"extra (policy)" if s in xs else "all-night" if s in allnight else "NOT all-night"})'
                                  for s, a, b in night],
                 max_level=maxlv, legs=[{'number': g['number'], 'name': g['name'], 'from': g['from'], 'to': g['to'],
                                         'dep': hm(g['dep']), 'arr': hm(g['arr']), 'ltd': g['ltd'],
@@ -465,9 +496,12 @@ def main():
     ap.add_argument('--expect-km', type=float)
     ap.add_argument('--show', action='store_true')
     ap.add_argument('--json')
+    ap.add_argument('--transfers', help='transfer table file (overrides the flags of the itinerary)')
+    ap.add_argument('--night-extra-stations', help=NP.HELP)
     args = ap.parse_args()
+    xo = NP.parse_override(args.night_extra_stations)
     route = json.load(open(args.route, encoding='utf-8'))
-    tcfg = json.load(open(os.path.join(ROOT, 'data/transfer_times.json'), encoding='utf-8'))
+    tcfgs = {}
     rules = json.load(open(os.path.join(ROOT, 'data/turnback_rules.json'), encoding='utf-8'))
     raws, bad, out = {}, 0, []
     for f in args.files:
@@ -476,7 +510,10 @@ def main():
             nf = it['flags'].get('allnight_file') if it['flags'].get('allnight') else None
             if nf not in raws:
                 raws[nf] = Raw(os.path.join(ROOT, nf) if nf else None)
-            E, info = replay(it, route, raws[nf], tcfg, rules, args.expect_km)
+            tp = args.transfers or it['flags'].get('transfers') or 'data/transfer_times.json'
+            if tp not in tcfgs:
+                tcfgs[tp] = json.load(open(os.path.join(ROOT, tp), encoding='utf-8'))
+            E, info = replay(it, route, raws[nf], tcfgs[tp], rules, args.expect_km, xo)
             bad += bool(E)
             tag = f"{os.path.basename(f)} {it['start']['time'] if 'start' in it else ''}"
             print(f"{'FAIL' if E else 'ok  '} {tag}: {info.get('start')} -> {info.get('end')}, route {info.get('route_km')} km, "

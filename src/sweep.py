@@ -18,10 +18,13 @@ Steps (run with -I):
 Options: --jobs N (default 8), --limit N (debug: only the first N candidates per group)
 
 Coverage: a route is "covered" iff every one of its segments lies on some stop-to-stop hop of a train in the
-timetable data (regular SaturdayHoliday records + night file; a hop x->y covers the edges of its shortest path,
+timetable data that the sweep may ride, i.e. not a limited express (regular SaturdayHoliday records + night file;
+since 2026-12-10 limited-express hops no longer count, see context(); a hop x->y covers the edges of its shortest path,
 or of its real path for the HOP_VIA exceptions).  Uncovered routes are not scheduled (feasible = NULL).
 Feasibility = the scheduler finds an itinerary whose first train leaves R[0] between 12/31 04:00 and 16:00
-(any arrival), under the overnight rule W = 25:15-28:15 (waiting during W only at all-night stations).
+(any arrival), under the overnight rule W = 25:15-28:15 (waiting during W only at all-night stations: the night
+file's announced ones plus the enabled stations of this tree's overnight-wait policy data/night_wait_extra.json,
+recorded as flags.night_wait_extra / meta.night_wait_extra in every export).
 """
 import argparse, json, os, subprocess, sys, time
 from collections import defaultdict
@@ -47,9 +50,12 @@ PY = sys.executable
 T_FROM, T_UNTIL = S.pmin('04:00'), S.pmin('16:00')
 W_START, W_END = '25:15', '28:15'
 NIGHT = S.DEF_ALLNIGHT
+NIGHT_EXTRA = S.night_wait_extra()      # this tree's overnight-wait policy (stations added to the all-night set)
 FLAGS = {'calendar': 'SaturdayHoliday', 'days': 2, 'allnight': True, 'allow_ltdexp': False,
          'min_transfer_scale': 1.0, 'default_transfer': None, 'w_start': W_START, 'w_end': W_END,
-         'allnight_file': os.path.relpath(NIGHT, ROOT)}
+         'allnight_file': os.path.relpath(NIGHT, ROOT),
+         'transfers': os.path.relpath(S.DEF_TRANSFERS, ROOT),
+         'night_wait_extra': NIGHT_EXTRA}
 N_NEXT = 20          # ladder fallback: next-best pairs per level
 ARGS = None
 
@@ -137,8 +143,10 @@ def write_pair_routes(pairs, prefix, tag, graph=SGRAPH):
 def step_routes():
     t0 = time.time()
     c = con()
+    # sold = false (data/unsold_pairs.json, e.g. 北千住–綾瀬, 第16条の5: fares NULL) is not a minimum-fare pair
     pairs = [tuple(r) for r in c.execute(f"""select a_idx, b_idx, longest10 from '{PQ}/pairs.parquet'
-                                             where fare_ticket = (select min(fare_ticket) from '{PQ}/pairs.parquet')
+                                             where sold and fare_ticket = (select min(fare_ticket)
+                                                                           from '{PQ}/pairs.parquet' where sold)
                                              order by a_idx, b_idx""").fetchall()]
     if os.path.isdir(RPAIRS):
         for fn in os.listdir(RPAIRS):
@@ -158,13 +166,21 @@ def context():
     if not _C:
         net = S.load_network()
         recs = S.load_records(FLAGS['calendar'])
-        an, A, cancels = S.load_night(NIGHT)
+        an, A, cancels = S.load_night(NIGHT, extra=NIGHT_EXTRA)
         ds = S.day_sets_for(recs, FLAGS['days'], an, cancels)
         tr = S.load_transfers(S.DEF_TRANSFERS, FLAGS['min_transfer_scale'], FLAGS['default_transfer'])
         P = S.Params(tr, S.pmin(W_START), S.pmin(W_END), A)
-        _C.update(net=net, ds=ds, P=P, covered=covered_edges(net, ds))
+        # coverage counts only trains the sweep may ride: no limited expresses (FLAGS allow_ltdexp False).  Up to the
+        # 2026-12-09 data this was the same set (686 edges either way); the dated 12/31 limited expresses of JR's
+        # all-day notes (あずさ75/79/83号 甲府-松本, ひたち41/43/45号 高萩-いわき; src/build_dated_notes.py) added 32
+        # edges covered ONLY by limited expresses, which made routes over them "covered" but never schedulable and
+        # flooded ladder stage 2 with such routes (2026-12-10, out/REVISION_20261210.md).
+        ds_cov = ds if FLAGS['allow_ltdexp'] else \
+            [([r for r in rs if 'LimitedExpress' not in (r['type'] or '')], off, tag) for rs, off, tag in ds]
+        _C.update(net=net, ds=ds, P=P, covered=covered_edges(net, ds_cov))
         log(f'context: {len(recs)} regular records, night file {os.path.relpath(NIGHT, ROOT)} ({len(an)} records, '
-            f'{len(cancels)} cancel rules, {len(A)} all-night stations), {len(_C["covered"])} covered edges')
+            f'{len(cancels)} cancel rules, {len(A)} all-night stations incl. overnight-wait policy '
+            f'{A.extra}), {len(_C["covered"])} covered edges')
     return _C
 
 
@@ -242,7 +258,7 @@ def evaluate(task):
             row['latest_arr'] = max(a for _, a in pairs)
             row['best_duration_min'] = min(a - d for d, a in pairs)
             d, a = min(pairs, key=lambda x: (x[1], -x[0]))      # earliest arrival, latest such departure
-            it = S.build_itinerary(H, P, S.search(H, P, d, latest_board=d))
+            it = S.build_itinerary(H, P, S.plan_search(H, P, d, latest_board=d))   # tie-break (rule 5)
             assert it['feasible'] and it['end']['abs'] == a
             row['rep_dep'], row['rep_arr'] = d, a
             row['overnight_where'] = it['overnight']['where'] if it.get('overnight') else None
@@ -300,7 +316,7 @@ def route_tasks(path, rid, group, fare, levels=None):
 def step_sweep():
     t0 = time.time()
     c = con()
-    fare = {(a, b): f for a, b, f in c.execute(f"select a, b, fare_ticket from '{PQ}/pairs.parquet'").fetchall()}
+    fare = {(a, b): f for a, b, f in c.execute(f"select a, b, fare_ticket from '{PQ}/pairs.parquet' where sold").fetchall()}
     fare_of = lambda r: fare.get((r['a'], r['b']), fare.get((r['b'], r['a'])))
     tasks = []
     groups = {'mf': sorted(f for f in os.listdir(ROUTES) if f.startswith('mf')),
@@ -332,7 +348,7 @@ def step_sweep():
     for L in frontier:
         if f'ld{L}_1' not in feas_route or feas_route[f'ld{L}_1']:
             continue
-        nxt = c.execute(f"""select a_idx, b_idx from '{PQ}/pairs.parquet' where fare_ticket <= {L}
+        nxt = c.execute(f"""select a_idx, b_idx from '{PQ}/pairs.parquet' where sold and fare_ticket <= {L}
                             order by longest10 desc, a_idx, b_idx limit {N_NEXT + len(ld_pairs[L])}""").fetchall()
         nxt = [tuple(p) for p in nxt if tuple(sorted(p)) not in ld_pairs[L]][:N_NEXT]
         log(f'ladder level {L}: winner ld{L}_1 not feasible -> {len(nxt)} next-best pairs')
@@ -416,7 +432,8 @@ def step_ladder():
     log(f'ladder stage 2: covered graph {len(edges)} of {len(seg)} edges -> {os.path.relpath(COV_GRAPH, ROOT)}')
     c = con()
     frontier = [f for (f,) in c.execute(f"select fare_ticket from '{PQ}/ladder.parquet' where frontier order by 1").fetchall()]
-    P = c.execute(f"select a_idx, b_idx, fare_ticket, longest10 from '{PQ}/pairs.parquet'").fetchall()
+    # unsold pairs (sold = false, fares NULL) have no fare level
+    P = c.execute(f"select a_idx, b_idx, fare_ticket, longest10 from '{PQ}/pairs.parquet' where sold").fetchall()
     keys = {}
     for r in rows:
         keys.setdefault(route_key(r['route_file']), r['route_id'])
@@ -550,16 +567,26 @@ def ladder_analysis(rows):
     return out
 
 
+def star(where):
+    """overnight location with ☆ if it is an all-night station only by the overnight-wait policy"""
+    return f'{where} ☆' if where in NIGHT_EXTRA else where
+
+
 def step_report():
     rows = load_rows()
     R = by_route(rows)
     L = ['# Timetable-feasibility sweep (大回り乗車, 2026-12-31 → 2027-01-01)', '']
     L.append(f'Scheduler: src/schedule.py, official night file `{FLAGS["allnight_file"]}`, calendar SaturdayHoliday '
-             f'(12/31 and 1/1), overnight window W = {W_START}–{W_END} (waiting during W only at an all-night station), '
+             f'(12/31 and 1/1), overnight window W = {W_START}–{W_END} (waiting during W only at an all-night station; '
+             f'overnight-wait policy data/night_wait_extra.json: '
+             f'{"also " + ", ".join(NIGHT_EXTRA) if NIGHT_EXTRA else "none, announced all-night sections only"}), '
              f'minimum transfer times data/transfer_times.json (×1.0), no limited expresses; first departure from R[0] '
              f'between 12/31 04:00 and 16:00 (any arrival).  "covered" = every segment of the route lies on a '
-             f'stop-to-stop hop of some train in the timetable data; uncovered routes were not scheduled.  '
-             f'fwd = a→b as in the route file, rev = b→a.  Generated by src/sweep.py from data/parquet/feasibility.parquet.')
+             f'stop-to-stop hop of some train in the timetable data other than a limited express; uncovered routes were '
+             f'not scheduled.  '
+             f'fwd = a→b as in the route file, rev = b→a.  Generated by src/sweep.py from data/parquet/feasibility.parquet.'
+             + ('  ☆ = overnight location that is an all-night station only by the overnight-wait policy.'
+                if NIGHT_EXTRA else ''))
     L.append('')
     g = defaultdict(lambda: defaultdict(int))
     for rid, d in R.items():
@@ -584,7 +611,7 @@ def step_report():
         if not r['feasible']:
             return f"✗ (stuck at {r['explain_furthest']} {r['explain_time'] or ''})"
         return (f"✓ {r['n_feasible_departures']} deps {F(r['earliest_dep'])[6:]}–{F(r['latest_dep'])[6:]}, "
-                f"arr {F(r['earliest_arr'])}, night: {r['overnight_where']}")
+                f"arr {F(r['earliest_arr'])}, night: {star(r['overnight_where'])}")
 
     # (i) champion variants
     L.append('## (i) Champion-pair variants mf001–mf060')
@@ -607,7 +634,7 @@ def step_report():
     st = defaultdict(int)
     for rid in pp:
         st[route_status(R[rid])] += 1
-    L.append('## (ii) Best route of each of the 607 minimum-fare pairs')
+    L.append(f'## (ii) Best route of each of the {len(pp)} minimum-fare pairs')
     L.append('')
     L.append(f"{len(pp)} pairs: covered {len(pp) - st['not covered']}, feasible in at least one direction "
              f"{st['feasible']}, infeasible {st['infeasible']}, not covered {st['not covered']}"
@@ -641,13 +668,13 @@ def step_report():
         fr, to = (r['a'], r['b']) if r['direction'] == 'fwd' else (r['b'], r['a'])
         L.append(f"| {len({x for _, x in seen})} | {rid} | {fr}→{to} ({r['direction']}) | {r['total10'] / 10} | "
                  f"{r['fare_ticket']} | {F(r['earliest_dep'])[6:]}–{F(r['latest_dep'])[6:]} ({r['n_feasible_departures']}) | "
-                 f"{F(r['earliest_arr'])} | {dur(r['best_duration_min'])} | {r['overnight_where']} | {r['n_transfers']} |")
+                 f"{F(r['earliest_arr'])} | {dur(r['best_duration_min'])} | {star(r['overnight_where'])} | {r['n_transfers']} |")
     L.append('')
     ov = defaultdict(int)
     for rid in pp:
         for k, v in R[rid].items():
             if v.get('feasible'):
-                ov[v['overnight_where'] or '(trip ends before W)'] += 1
+                ov[star(v['overnight_where']) or '(trip ends before W)'] += 1
     L.append('### Overnight location (earliest-arrival plan of every feasible pair-best route-direction)')
     L.append('')
     L.append('| overnight | route-directions |')
@@ -719,6 +746,13 @@ def step_report():
 
 
 # ----------------------------------------------------------------------------- export
+def policy_entries():
+    """the entries of this tree's overnight-wait policy file (status / basis texts for the export)"""
+    if not os.path.exists(S.DEF_NIGHT_EXTRA):
+        return []
+    return json.load(open(S.DEF_NIGHT_EXTRA, encoding='utf-8')).get('stations', [])
+
+
 def plan_setup(path, rev):
     C = context()
     r = json.load(open(path, encoding='utf-8'))
@@ -734,7 +768,8 @@ def leg_view(l):
 
 def transfer_view(t):
     keys = ('sid', 'arrive', 'depart', 'arrive_abs', 'depart_abs', 'wait_min', 'min_required', 'buffer_min',
-            'allnight_station', 'phase', 'critical', 'delaying', 'if_missed_arrival', 'if_missed_arrival_abs',
+            'allnight_station', 'night_extra_station', 'phase', 'critical', 'delaying', 'if_missed_arrival',
+            'if_missed_arrival_abs',
             'if_missed_delay_min', 'latest_dep_same_arrival', 'latest_dep_same_arrival_abs',
             'extra_wait_same_arrival_min', 'latest_dep_feasible', 'latest_dep_feasible_abs',
             'latest_dep_feasible_arrival')
@@ -751,9 +786,12 @@ def plan_view(pid, it):
             'dep': it['start']['time'], 'dep_abs': it['start']['abs'], 'arr': it['end']['time'],
             'arr_abs': it['end']['abs'], 'duration_min': it['duration_min'], 'total_km': it['total_km'],
             'n_transfers': it['n_transfers'], 'min_buffer_min': it['min_buffer_min'],
-            'overnight': ({'where': on['where'], 'pieces': on.get('pieces', [])} if on else None),
+            'overnight': ({'where': on['where'], 'pieces': on.get('pieces', []),
+                           **({'night_extra_station': on['night_extra_station']} if 'night_extra_station' in on
+                              else {})} if on else None),
             'allnight_special_legs': it.get('allnight_special_legs', []),
             'replacement_legs': it.get('replacement_legs', []),
+            'dated_extra_legs': it.get('dated_extra_legs', []), 'dated_change_legs': it.get('dated_change_legs', []),
             'slack_summary': it.get('slack_summary'), 'pareto': it.get('pareto'),
             'legs': [leg_view(l) for l in it['legs']], 'transfers': [transfer_view(t) for t in it['transfers']]}
 
@@ -845,9 +883,13 @@ def step_export():
                               'source': night.get('source'), 'counts': night.get('counts'),
                               'n_allnight_stations': len(night.get('allnight_stations', []))},
         'allnight_stations': sorted(night.get('allnight_stations', [])),
+        # overnight-wait policy applied on top of allnight_stations (data/night_wait_extra.json; [] = strict)
+        'night_wait_extra': NIGHT_EXTRA,
+        'night_wait_extra_policy': [e for e in policy_entries() if e.get('station') in NIGHT_EXTRA],
         'overnight_window_W': {'start': f'12/31 {W_START}', 'end': f'12/31 {W_END}', 'start_abs': S.pmin(W_START),
                                'end_abs': S.pmin(W_END),
-                               'rule': 'waiting at a station during any part of W only at an all-night station; '
+                               'rule': 'waiting at a station during any part of W only at an all-night station '
+                                       '(allnight_stations + night_wait_extra); '
                                        'being on a train during W is always allowed'},
         'first_departure_window': {'from': S.fmt(T_FROM), 'until': S.fmt(T_UNTIL), 'from_abs': T_FROM,
                                    'until_abs': T_UNTIL},

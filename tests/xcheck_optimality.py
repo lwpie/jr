@@ -18,7 +18,9 @@ Sections
      records, replacements and cancellations on both sides)
   F  trains that do not take the shortest path (schedule.HOP_VIA vs the validator's REAL_PATH): 湘南新宿ライン
      赤羽-池袋 must be usable on a route via 田端 only (never on the 赤羽線), 宇都宮/高崎線 non-stop 上野-赤羽
-     on a route via 尾久 only
+     on a route via 尾久 only; railway-specific (HOP_VIA_RAILWAY vs REAL_PATH_BY_RAILWAY): しもうさ号 大宮-武蔵浦和
+     and むさしの号 大宮-北朝霞 on the route via 浦和・南浦和 only, 埼京線 non-stop 大宮-武蔵浦和 (weekday) on the
+     route via 与野本町 only
 Compared per case: earliest arrival at the route end, the number of usable hops, and - for EVERY route index
 and arriving railway - the earliest arrival and the earliest arrival >= w_end.  Every itinerary schedule.py
 builds is also replayed by the validator.
@@ -32,18 +34,22 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, HERE)
 import schedule as S            # noqa: E402  (code under test)
 import validate_itinerary as V  # noqa: E402  (independent oracle)
+import night_policy as NP  # noqa: E402  overnight-wait extra stations (read independently of the engine)
 
 G = {}
 
 
 def init():
-    G['route'] = json.load(open(os.path.join(ROOT, 'data/routes/champion_proto.json'), encoding='utf-8'))['stations']
+    G['route'] = json.load(open(os.path.join(ROOT, 'out/routes/mf001.json'), encoding='utf-8'))['stations']   # src/pipeline.py
     G['cfg'] = json.load(open(S.DEF_TRANSFERS, encoding='utf-8'))
     G['snet'] = S.load_network()
     G['srecs'] = S.load_records('SaturdayHoliday')
-    G['san'], G['sA'], G['scancels'] = S.load_night(G.get('allnight_path') or S.DEF_ALLNIGHT)
+    # overnight-wait extra stations: --night-extra-stations, else those data/night_wait_extra.json enables (read by
+    # tests/night_policy.py); the same list is given to the engine and to the validator
+    G['xs'] = NP.extra_stations({}, NP.enabled() if G.get('xs_override') is None else G['xs_override'])
+    G['san'], G['sA'], G['scancels'] = S.load_night(G.get('allnight_path') or S.DEF_ALLNIGHT, extra=G['xs'])
     print(f"night file: {os.path.relpath(G.get('allnight_path') or S.DEF_ALLNIGHT, ROOT)} "
-          f"({len(G['san'])} records, {len(G['scancels'])} cancel rules)")
+          f"({len(G['san'])} records, {len(G['scancels'])} cancel rules); overnight-wait extra stations {G['xs']}")
     G['vnet'] = V.Net()
     G['raw'] = V.RawTT(sorted(G['vnet'].adj))
     if G['raw'].anomalies:
@@ -138,10 +144,19 @@ SPECIAL = {
                 '東十条', '赤羽', '川口', '西川口', '蕨', '南浦和', '浦和'],
     'via-oku': ['東京', '神田', '秋葉原', '御徒町', '上野', '鶯谷', '日暮里', '尾久', '赤羽', '川口', '西川口', '蕨',
                 '南浦和', '浦和'],
+    # railway-specific: しもうさ号 / むさしの号 from 大宮 count as via 浦和・南浦和 (tariff path); 埼京線 trains run via 与野本町
+    'omiya-via-urawa': ['大宮', 'さいたま新都心', '与野', '北浦和', '浦和', '南浦和', '武蔵浦和', '西浦和', '北朝霞', '新座'],
+    'omiya-saikyo': ['大宮', '北与野', '与野本町', '南与野', '中浦和', '武蔵浦和', '西浦和', '北朝霞', '新座'],
 }
-# (route, hop) -> must the non-stop hop be usable there?
-EXPECT = [('akabane-line', ('赤羽', '池袋'), False), ('via-tabata', ('赤羽', '池袋'), True),
-          ('via-oji', ('上野', '赤羽'), False), ('via-oku', ('上野', '赤羽'), True)]
+# (route, hop, must the non-stop hop be usable there?, only trains of this railway (None = any); both calendars)
+EXPECT = [('akabane-line', ('赤羽', '池袋'), False, None), ('via-tabata', ('赤羽', '池袋'), True, None),
+          ('via-oji', ('上野', '赤羽'), False, None), ('via-oku', ('上野', '赤羽'), True, None),
+          ('omiya-via-urawa', ('大宮', '武蔵浦和'), True, 'JR-East.MusashinoNishiUrawaBranch'),
+          ('omiya-saikyo', ('大宮', '武蔵浦和'), False, 'JR-East.MusashinoNishiUrawaBranch'),
+          ('omiya-via-urawa', ('大宮', '北朝霞'), True, 'JR-East.MusashinoOmiyaBranch'),
+          ('omiya-saikyo', ('大宮', '北朝霞'), False, 'JR-East.MusashinoOmiyaBranch'),
+          ('omiya-saikyo', ('大宮', '武蔵浦和'), True, 'JR-East.SaikyoKawagoe'),       # weekday 埼京線 non-stop hops
+          ('omiya-via-urawa', ('大宮', '武蔵浦和'), False, 'JR-East.SaikyoKawagoe')]
 
 
 def special_routes(njobs):
@@ -154,17 +169,22 @@ def special_routes(njobs):
                 jobs.append((f'F {name} {"rev" if rev else "fwd"} start {hm(start)}',
                              dict(stations=r, start=start, ltd=(start % 2 == 0))))
     bad = run_all('F routes around the non-shortest-path trains (schedule.py vs reference)', jobs, njobs)
-    for name, (x, y), want in EXPECT:
+    if 'wrecs' not in G:
+        G['wrecs'] = S.load_records('Weekday')
+    for name, (x, y), want, rail in EXPECT:
         for rev in (False, True):
             r = SPECIAL[name][::-1] if rev else SPECIAL[name]
             a, b = (y, x) if rev else (x, y)
-            H = S.Hops(S.Route(r, G['snet'], name, False), [(G['srecs'], 0, 'day0')], True)
+            recs = [q for q in G['srecs'] + G['wrecs'] if rail is None or q['railway'] == rail]
+            n_run = sum(1 for q in recs for s, s2 in zip(q['stops'], q['stops'][1:]) if (s[0], s2[0]) == (a, b))
+            H = S.Hops(S.Route(r, G['snet'], name, False), [(recs, 0, 'day0')], True)
             n = sum(1 for h in range(H.n) if (r[H.frm[h]], r[H.to[h]]) == (a, b))
             geo = V.Geo(r, G['vnet'])
-            ok = (n > 0) == want and (geo.hop(a, b) == '') == want
+            ok = n_run > 0 and (n > 0) == want and (geo.hop(a, b, rail) == '') == want
             bad += not ok
-            print(f'  {"ok  " if ok else "FAIL"} {name}{" (reversed)" if rev else ""}: non-stop {a}→{b} '
-                  f'{"usable" if n else "rejected"} ({n} trains), expected {"usable" if want else "rejected"}')
+            print(f'  {"ok  " if ok else "FAIL"} {name}{" (reversed)" if rev else ""}: non-stop {a}→{b}'
+                  f'{" [" + S.short_rail(rail) + "]" if rail else ""} {"usable" if n else "rejected"} ({n} of {n_run} '
+                  f'train hops), expected {"usable" if want else "rejected"}')
     return bad
 
 
@@ -226,9 +246,10 @@ def mutation_tests():
     R = G['route']
     rt = S.Route(R, G['snet'], 'champion', False)
     H = S.Hops(rt, S.day_sets_for(G['srecs'], 2, G['san'], G['scancels']), False)
-    P = S.Params(S.Transfers(G['cfg'], 1.0), 1515, 1695, set(G['sA']))
+    P = S.Params(S.Transfers(G['cfg'], 1.0), 1515, 1695, G['sA'])
     it = S.build_itinerary(H, P, S.search(H, P, 583))
-    ctx = V.Ctx(None, False, net=G['vnet'], raw=G['raw'], stations=R, allnight_path=G.get('allnight_path'))
+    ctx = V.Ctx(None, False, net=G['vnet'], raw=G['raw'], stations=R, allnight_path=G.get('allnight_path'),
+                night_extra=G['xs'])
     e, _ = V.check_itinerary(ctx, it, 'base')
     assert it['feasible'] and not e, e
     assert any('→' in l['railway'] for l in it['legs']), 'base itinerary should contain a through train'
@@ -320,7 +341,8 @@ def mutation_tests():
     missed = 0
     for name, f in muts:
         d = copy.deepcopy(it)
-        ctx2 = V.Ctx(None, False, net=G['vnet'], raw=G['raw'], stations=R, allnight_path=G.get('allnight_path'))
+        ctx2 = V.Ctx(None, False, net=G['vnet'], raw=G['raw'], stations=R, allnight_path=G.get('allnight_path'),
+                     night_extra=G['xs'])
         saved = dict(G['raw']._links)
         f(d)
         e, _ = V.check_itinerary(ctx2, d, 'mut')
@@ -341,8 +363,10 @@ def main():
     ap.add_argument('--skip-profile', action='store_true')
     ap.add_argument('--allnight', help='night file to use instead of the default (schedule.DEF_ALLNIGHT: '
                                        'data/allnight_official.json if present)')
+    ap.add_argument('--night-extra-stations', help=NP.HELP + ' (default: those the policy file enables)')
     args = ap.parse_args()
     G['allnight_path'] = args.allnight
+    G['xs_override'] = NP.parse_override(args.night_extra_stations)
     init()
     R = G['route']
     rng = random.Random(args.seed)

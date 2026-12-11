@@ -678,8 +678,11 @@ export class RailMap {
     const lines = [...this.stLines[i]].join('、');
     let extra = '';
     if (this.route && this.routeSet.has(i) && this.cum) {
-      const p = this.route.indexOf(i);
-      extra = `<br>本路线第 ${p + 1} 站 · 已坐 ${(this.cum[p] / 10).toFixed(1)} km`;
+      // F11: a station the route passes twice (the end of a 6の字) names both positions
+      const ps = this.route.reduce((a, s, k) => (s === i ? a.concat(k) : a), []);
+      const last = this.route.length - 1;
+      const pos = (p) => (p === last && ps.length > 1 ? `终点（${(this.cum[p] / 10).toFixed(1)} km）` : `第 ${p + 1} 站（${(this.cum[p] / 10).toFixed(1)} km）`);
+      extra = ps.length > 1 ? `<br>本路线 ${ps.map(pos).join(' · ')}` : `<br>本路线第 ${ps[0] + 1} 站 · 已坐 ${(this.cum[ps[0]] / 10).toFixed(1)} km`;
     }
     this.tip.innerHTML = `<b>${st.name[i]}</b><span class="y">${st.yomi[i]}</span><br>${kind} · ${lines}${extra}`;
     this.tip.hidden = false;

@@ -36,7 +36,8 @@ import check_turnback as C     # noqa: E402
 import ref_turnback as RT      # noqa: E402
 
 PQ = os.path.join(ROOT, 'data/parquet')
-WORK = os.path.join(HERE, 'work', 'tbs')
+# 2026-12-10 (c_numbers): work dir selectable; tbs = evidence of the 12-08 run, tbs3 = run on the corrected data
+WORK = os.path.join(HERE, 'work', os.environ.get('TBS_WORKDIR', 'tbs3'))
 SW = os.path.join(ROOT, 'data/work/turnback_sweep')
 PY = sys.executable
 BT = os.path.join(HERE, 'brute_tb')
@@ -79,11 +80,13 @@ def write_superset_table(path, g, insts):
 
 
 _D = {}
+_XS = [None]      # overnight-wait extra stations: main() sets the checked results' list (RT.checked_extra);
+                  # None when imported as a library = the stations the policy file enables (RT.load_real)
 
 
 def data():
     if not _D:
-        net, day_sets, tr, A, ws, we, rules, rules_path = RT.load_real()
+        net, day_sets, tr, A, ws, we, rules, rules_path = RT.load_real(night_extra=_XS[0])
         _D.update(net=net, geo=C.Geo(net), tt=C.TT(day_sets), P=(tr, A, ws, we), rules=rules)
     return _D
 
@@ -127,7 +130,11 @@ def main():
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--skip-enum', action='store_true')
     ap.add_argument('--skip-brute', action='store_true')
+    ap.add_argument('--night-extra-stations', help=RT.NP.HELP + " (default: out/turnback.json meta.night_wait_extra, "
+                                                   "which must match the stations data/night_wait_extra.json enables)")
     args = ap.parse_args()
+    _XS[0] = RT.checked_extra(RT.NP.parse_override(args.night_extra_stations))
+    print(f'overnight-wait extra stations applied: {_XS[0]}', flush=True)
     os.makedirs(WORK, exist_ok=True)
     g = CM.Graph()
     names = g.names
@@ -140,12 +147,13 @@ def main():
 
     # ---------------------------------------------------------------- 1 own exhaustive emission
     print('== 1. own exhaustive enumeration (brute_tb, superset rule table)')
-    pp = CM.sql(f"select a_idx, b_idx, fare_ticket, a, b from '{PQ}/pairs.parquet'")
+    # 2026-12-10: pairs that are not sold (sold = false, NULL fares: 北千住-綾瀬) belong to no fare class
+    pp = CM.sql(f"select a_idx, b_idx, fare_ticket, a, b from '{PQ}/pairs.parquet' where coalesce(sold, true) and fare_ticket is not null")
     minf = min(r[2] for r in pp)
     mpairs = sorted((r[0], r[1]) for r in pp if r[2] == minf)
     si = CM.sql(f"select idx, sid from '{PQ}/station_index.parquet' order by idx")
     check('own station order == station_index.parquet (pair indices are comparable)', [s for _, s in si] == names)
-    check(f'minimum fare {minf} yen: {len(mpairs)} pairs', minf == 160 and len(mpairs) == 607, len(mpairs))
+    check(f'minimum fare {minf} yen: {len(mpairs)} pairs', minf == 160 and len(mpairs) == 606, len(mpairs))
     og, rt_, qf, of, pf, ef = (os.path.join(WORK, x) for x in ('bnb_graph.txt', 'bnb_rules_superset.txt', 'bnb_q.txt',
                                                                'bnb_o.txt', 'bnb_p.txt', 'bnb_e.txt'))
     g.write_graph(og)
@@ -364,7 +372,7 @@ def main():
                   f"{'' if r['in_sweep'] else '  (not evaluated by the sweep)'}")
     json.dump({'thresholds': TH, 'n_paths': n_paths, 'n_emitted': len(EP), 'result': result, 'n_ok': len(OKS),
                'failed': BAD}, open(os.path.join(WORK, 'bnb.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'\n{len(OKS)} checks ok, {len(BAD)} failed -> tests/verify/work/tbs/bnb.json')
+    print(f'\n{len(OKS)} checks ok, {len(BAD)} failed -> ' + os.path.relpath(os.path.join(WORK, 'bnb.json'), ROOT) + '')
     return 1 if BAD else 0
 
 

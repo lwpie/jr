@@ -1,9 +1,12 @@
 // 第 9 站「折返特例」: the turn-back rules (第160条の2 / 第160条の4第2項), what they change, and rideable plans.
-// Data: data/turnback.json (built by src/build_site_turnback.py). Every number of the station comes from it.
+// Data: data/turnback.json (built by src/build_site_turnback.py; default overnight variant) and
+// data/turnback_strict.json (strict), loaded by night.js. Every number of the station comes from them; the switch
+//「拝島 夜间候车」re-renders every part that depends on the variant (onVariant in render()).
 // If the file cannot be loaded, the station shows a plain-language fallback instead of numbers.
 import { RailMap } from './map.js';
 import { createTimetable, dirSeg, hm, dayZh, esc, dn, plain, km1 as km, TYPE_ZH, REDUCED } from './ttview.js';
 import { profileSeg, profileDesc } from './plans.js';
+import { NIGHT, cur, loadDefault, variantOf, nightSeg, bindSwitch, onVariant, STAR, nxNeed, thisSt, nxSts } from './night.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -24,37 +27,28 @@ const SCEN_LABEL = {
 };
 const PLAN_LABEL = { ends: '只坐普通列车', ltd: '加一张特急券', community: '爱好者的走法' };
 
-let started = false;
-let failTimer = 0;
 
 // Plain-language fallback: the section never stays blank or "loading".
 export function failTurnback(why) {
   const sec = $('#turnback');
   if (!sec || sec.classList.contains('tb-ok')) return;
-  clearTimeout(failTimer);
   sec.classList.remove('tb-loading');
   sec.classList.add('tb-failed');
   $$('.tb-need').forEach((n) => { n.hidden = true; });
   $$('.tb-fail').forEach((n) => { n.hidden = false; });
   if (why) console.error('turnback station:', why);
 }
-// If nothing has started the station after a generous while (e.g. core.json failed), fall back.
-if (typeof document !== 'undefined') failTimer = setTimeout(() => { if (!started) failTurnback('not started'); }, 30000);
+// The station never stays "loading": app.js calls failTurnback when core.json fails or main() throws, and every
+// download before the station (core.json, plans.json, turnback.json) has an idle timeout (night.js getJSON).  (Until
+// 2026-12-11 a 30 s timer from page start did this; on a slow link it fired while core.json was still arriving.)
 
 export async function initTurnback(ctx) {
-  started = true;
-  clearTimeout(failTimer);
+  if ($('#turnback').classList.contains('tb-failed')) return;
   const { core, lineColor } = ctx;
-  let D;
-  try {
-    const ac = typeof AbortController === 'function' ? new AbortController() : null;
-    const to = setTimeout(() => ac && ac.abort(), 20000);
-    const res = await fetch('data/turnback.json', ac ? { signal: ac.signal } : undefined);
-    clearTimeout(to);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    D = await res.json();
-  } catch (e) {
-    failTurnback(e);
+  await loadDefault('turnback');
+  const D = cur('turnback');
+  if (!D) {
+    failTurnback(NIGHT.data.turnback.error);
     return;
   }
   try {
@@ -68,18 +62,58 @@ export async function initTurnback(ctx) {
   sec.classList.add('tb-ok');
 }
 
-function render(D, core, lineColor) {
+function render(D0, core, lineColor) {
   const N = core.st.name;
+  // the unpacked timetable data of each variant, built once and kept (its plan caches too)
+  const Xs = new Map();
+  const XOf = (D) => { if (!Xs.has(D)) Xs.set(D, ttData(D, core)); return Xs.get(D); };
+  renderArticles(D0, N);
+  setupDiagram();
+  renderMap(D0, core);
+  const parts = (D) => {
+    bindTb(D, XOf(D));
+    renderCounts(D, N);
+    renderLadder(D, N);
+    renderBars(D, N);
+  };
+  parts(D0);
+  const plans = renderPlans(D0, core, N, lineColor, XOf);
+  const parts2 = (D) => {
+    renderExample(D, core, N, lineColor);
+    renderReadings(D);
+  };
+  parts2(D0);
+  setupSwipeHints();
+  onVariant(() => {
+    const D = cur('turnback');
+    parts(D);
+    plans.update(D);
+    parts2(D);
+  });
+}
+
+// ==================================================================== scalar bindings [data-tb]
+// pub.ride / pub.planDir / pub.planVer came after 2026-12-10: data built before them lacks these fields, and their
+// elements then keep their static text (the rest of the station is unaffected)
+const OPTIONAL_TB = new Set(['cmRideDir', 'cmRideTrain', 'cmRideLtdFrom', 'cmRideLtdDep', 'cmRideLtdTo', 'cmRideLtdArr', 'cmPlanDir', 'cmPlanVer']);
+function cmPubExtra(pub) {
+  const o = {};
+  const r = pub && pub.ride;
+  if (r) {
+    o.cmRideDir = `${r.from}→${r.to}`; o.cmRideTrain = r.train;
+    o.cmRideLtdFrom = r.ltdFrom; o.cmRideLtdDep = r.ltdDep; o.cmRideLtdTo = r.ltdTo; o.cmRideLtdArr = r.ltdArr;
+  }
+  if (pub && Array.isArray(pub.planDir)) o.cmPlanDir = `${pub.planDir[0]}→${pub.planDir[1]}`;
+  if (pub && Array.isArray(pub.planVer)) o.cmPlanVer = `${pub.planVer[0]}–${String(pub.planVer[1]).slice(2)}`;
+  return o;
+}
+function bindTb(D, X) {
   const S = Object.fromEntries(D.scen.map((s) => [s.key, s]));
   const item = (key) => D.items.find((x) => x.key === key);
   const part = (it, i = 0) => it.parts[i][1];
   const lad = D.ladder.rows;
   const stuck = lad.filter((r) => r.st !== 'ok');
   const rescued = lad.filter((r) => r.st === 'tb');
-  const G = D.groups;
-  const X = ttData(D, core);
-
-  // ---------------------------------------------------------------- scalar bindings
   const V = {
     nStuck: stuck.length, nRescued: rescued.length,
     rtTsurumi: km(part(item('tsurumi'), 0)), rtHigashi: km(part(item('tsurumi'), 2)), rtShinko: km(part(item('tsurumi'), 1)),
@@ -94,6 +128,7 @@ function render(D, core, lineColor) {
     cmYear: `${S.community.pub.year[0]}-12-31/${S.community.pub.year[1]}-01-01`,
     cmPubArr: S.community.pub.arr, cmOurArr: hm(S.community.dirs.fwd.arr), cmSame: S.community.pub.same, cmLegs: S.community.pub.legs,
     cmChg0: S.community.pub.chg[0], cmChg1: S.community.pub.chg[1], cmReq: S.community.pub.req,
+    ...cmPubExtra(S.community.pub),
     cmFwdN: S.community.dirs.fwd.n, cmRevN: S.community.dirs.rev.n,
     fee: nf(D.fee),
     flipEnds: D.flips.ends, flipCons: D.flips.cons, flipWide: D.flips.wide, flipUnion: D.flips.union,
@@ -103,29 +138,18 @@ function render(D, core, lineColor) {
     champFwd: D.earlier.champFwd[1], champRev: D.earlier.champRev[1],
     okuN: D.top60.okuNeeded, top60: D.top60.n, okuMax: km(D.top60.okuMaxKm10),
     ver57: D.ver.instances, verPlans: nf(D.ver.enginePlans), verMut: `${D.ver.mutants[0]} / ${D.ver.mutants[1]}`,
-    verPaths: nf(D.ver.paths607), verPathsAll: nf(D.ver.pathsAll), verRows: nf(D.ver.rows), verRef: nf(D.ver.refRows),
+    verPaths: nf(D.ver.pathsMinfare ?? D.ver.paths607), verAsOf: D.ver.asOf || '—', verEngAsOf: D.ver.enginePlansAsOf || D.ver.asOf || '—', verMutAsOf: D.ver.mutantsAsOf || D.ver.asOf || '—', verPathsAll: nf(D.ver.pathsAll), verRows: nf(D.ver.rows), verRef: nf(D.ver.refRows),
     verItins: D.ver.itins, verItinsPass: D.ver.itinsPass,
+    verSitePlans: nf(Object.values(D.tt.tabs).reduce((a, t) => a + Object.values(t.prof).reduce((b, p) => b + Object.values(p).reduce((c, d) => c + d.plans.length, 0), 0), 0)),
     boundNo: km(D.boundNo10), boundLtd: D.boundLtd10 ? km(D.boundLtd10) : '—',
     ...profBindings(D, X),
   };
   $$('[data-tb-quote]').forEach((n) => { n.textContent = D.quote; });
   $$('[data-tb]').forEach((n) => {
     const k = n.dataset.tb;
-    if (!(k in V)) { console.warn('turnback: no value for', k); return; }
+    if (!(k in V)) { if (!OPTIONAL_TB.has(k)) console.warn('turnback: no value for', k); return; }
     n.textContent = V[k];
   });
-
-  renderArticles(D, N);
-  const diagram = setupDiagram();
-  renderMap(D, core);
-  renderCounts(D, N);
-  renderLadder(D, N);
-  renderBars(D, N);
-  renderPlans(D, core, N, lineColor, X);
-  renderExample(D, core, N, lineColor);
-  renderReadings(D);
-  renderWhatif(D, N, X);
-  setupSwipeHints();
 }
 
 // A table wider than its box scrolls sideways; say so, but only while it really is wider.
@@ -296,10 +320,12 @@ function renderBars(D, N) {
     const d = s.dirs;
     // x.arrs = every distinct arrival of the direction; x.arr = only the earliest one is known
     const arrs = (x) => (x.arrs ? `到达 ${x.arrs.map((a) => `${dayZh(a)} ${hm(a)}`).join('、')}` : `最早 元旦 ${hm(x.arr)} 到达`);
+    // x.nx: the earliest plan needs a wait at an extra overnight station; x.nxN: how many first departures do
+    const star = (x) => (x.nx || x.nxN ? `${x.nx ? ` ${STAR}` : ''}${x.nxN ? `（其中 ${x.nxN} 个要在 JR 公布的 6 个夜间运行线区以外的车站候车 ${STAR}）` : ''}` : '');
     const one = (k, x) => {
       const from = k === 'fwd' ? '北小金→馬橋' : '馬橋→北小金';
-      if (!x.e0 && x.e0 !== 0) return `${from} ${x.n} 个首班`;
-      return `${jp(from)} ${x.n} 个可行首班（12/31 ${hm(x.e0)}–${hm(x.e1)}），${arrs(x)}`;
+      if (!x.e0 && x.e0 !== 0) return `${from} ${x.n} 个首班${star(x)}`;
+      return `${jp(from)} ${x.n} 个可行首班（12/31 ${hm(x.e0)}–${hm(x.e1)}），${arrs(x)}${star(x)}`;
     };
     return `${one('fwd', d.fwd)}；${one('rev', d.rev)}`;
   };
@@ -314,7 +340,7 @@ function renderBars(D, N) {
       const parts = s.parts.map((p) => `${jp(p.name)} ${km(p.rt10)}`).join(' + ');
       const route = s.route10 === D.routes.second10 ? `第 2 名路线 ${km(s.route10)} km（同一对站，绕开 鶴見線 和 南武支線）` : `主路线 ${km(s.route10)} km`;
       need = `${route} + ${parts}。`;
-      if (s.ltd) need += `要坐一程特急（${k === 'community' ? '实乘和本页重排的方案坐的都是' : '推荐方案坐的是'} ${jp(plain(N[s.ltd.from]))} ${hm(s.ltd.dep)} ${esc(s.ltd.train.replace(/^\S+ \((.*)\)$/, '特急$1').replace(' ', ''))} → ${jp(N[s.ltd.to])} ${hm(s.ltd.arr)}）。`;
+      if (s.ltd) need += `要坐一程特急（${k === 'community' ? '本页重排的方案和爱好者的计划坐的都是' : '推荐方案坐的是'} ${jp(plain(N[s.ltd.from]))} ${hm(s.ltd.dep)} ${esc(s.ltd.train.replace(/^\S+ \((.*)\)$/, '特急$1').replace(' ', ''))} → ${jp(N[s.ltd.to])} ${hm(s.ltd.arr)}）。`;
       // the three plans of the widget below show both directions departure by departure; the 保守 reading only here
       const tt = D.tt && D.tt.tabs[k];
       if (tt) {
@@ -376,13 +402,13 @@ function ttData(D, core) {
       const stdMin = t.length > 3 ? t[3] : req;
       const a = legs[k].arr, d = legs[k + 1].dep;
       return { st: legs[k].to, arr: a, dep: d, wait: d - a, req, buf: d - a - req, crit: !!(f & 1), delay: !!(f & 2),
-        allnight: !!(f & 4), missed, late: p.late ? p.late[k] : null, stdMin, below: d - a < stdMin ? stdMin - (d - a) : 0 };
+        allnight: !!(f & 4), missed, late: p.late ? p.late[k] : null, lateNx: !!(p.lx && p.lx.includes(k)), stdMin, below: d - a < stdMin ? stdMin - (d - a) : 0 };
     });
     // the turn-backs of the plan, in the order this itinerary rides them, with its legs
     const tbs = T.tbs.map((t) => ({ ...t, legs: p.B[t.iid] })).sort((x, y) => x.legs[0] - y.legs[0]);
     const pl = { i, legs, trs, pieces: p.O, start: legs[0].dep, end: legs[legs.length - 1].arr, dur: dp[2], nTr: dp[3],
       night: dp[4], nCrit: dp[5], nDelay: dp[6], minCrit: dp[7], minBuf: dp[8], pareto: !!dp[9], nBelow: dp[10],
-      tbs, route10: T.route10, ridden10: T.ridden10 };
+      tbs, route10: T.route10, ridden10: T.ridden10, nx: p.nx || null };
     dir.cache[i] = pl;
     return pl;
   };
@@ -394,32 +420,39 @@ function ttData(D, core) {
   return { TT, legOf, dirOf, planOf, recOf };
 }
 
-function renderPlans(D, core, N, lineColor, X) {
+function renderPlans(D0, core, N, lineColor, XOf) {
   const root = $('#tb-plans');
-  const { TT, legOf, dirOf, recOf } = X;
+  // D, X: the variant on screen (update() swaps them); the reader's choices (tab, prof, dirKey, departure) are kept
+  let D = D0, X = XOf(D0);
+  const dirOf = (...a) => X.dirOf(...a), legOf = (j) => X.legOf(j), recOf = (...a) => X.recOf(...a);
   // one set of the three plans per transfer-margin profile; the default (researched) table first
-  const profs = (D.profiles || [{ id: 'std', zh: '稳妥', default: true }]).filter((p) => TT.tabs.ends.prof[p.id]);
+  const profsOf = (Dv, Xv) => (Dv.profiles || [{ id: 'std', zh: '稳妥', default: true }]).filter((p) => Xv.TT.tabs.ends.prof[p.id]);
+  let profs = profsOf(D, X);
   const stdZh = profs[0].zh;
   const order = ['ends', 'ltd', 'community'];
-  const F = { prof: {}, champArr: {}, cmArr: {}, cmKm10: TT.tabs.community.ridden10,
-    w9: { ppOff: D.minfare.off, ppEnds: D.minfare.ends, flip: D.flips.ends } };
-  for (const p of profs) {
-    F.prof[p.id] = p;
-    F.champArr[p.id] = D.champProf ? D.champProf[p.id].fwdArr : 0;
-    F.cmArr[p.id] = recOf('community', p.id).plan.end;
-  }
+  let F, cm;
+  const facts = () => {
+    F = { prof: {}, champArr: {}, cmArr: {}, cmKm10: X.TT.tabs.community.ridden10,
+      w9: { ppOff: D.minfare.off, ppEnds: D.minfare.ends, flip: D.flips.ends } };
+    for (const p of profs) {
+      F.prof[p.id] = p;
+      F.champArr[p.id] = D.champProf ? D.champProf[p.id].fwdArr : 0;
+      F.cmArr[p.id] = recOf('community', p.id).plan.end;
+    }
+    cm = D.scen.find((x) => x.key === 'community');
+  };
+  facts();
   const W0 = D.meta.W[0], W1 = D.meta.W[1];
   const nightSt = new Set(core.night.st);
-  const cm = D.scen.find((x) => x.key === 'community');
-  let tab = 'ends', prof = profs[0], dirKey = TT.tabs[tab].recDir, map = null;
-  const name = (k) => `${N[dirOf(tab, prof.id, k).from]}→${N[dirOf(tab, prof.id, k).to]}`;
+  let tab = 'ends', prof = profs[0], dirKey = X.TT.tabs[tab].recDir, map = null;
   const ltdName = (l) => l.train.replace(/^\S+ \((.*)\)$/, '$1');
 
   const view = createTimetable(root, {
     idp: 'tb', hl: 4, N, nightSt, lineColor, W0, W1, stdZh,
-    ctrl: `<span class="seg" role="group" aria-label="选择方案">${order.map((k, i) => `<button type="button" id="tb-plan-${k}" data-k="${k}" aria-pressed="${i === 0}">${PLAN_LABEL[k]} <span class="muted-in">${km(TT.tabs[k].ridden10)} km</span></button>`).join('')}</span>` +
-      dirSeg('tb', N, dirOf('ends', profs[0].id, 'fwd'), dirOf('ends', profs[0].id, 'rev')) + (profs.length > 1 ? profileSeg('tb-prof', profs) : ''),
+    ctrl: `<span class="seg" role="group" aria-label="选择方案">${order.map((k, i) => `<button type="button" id="tb-plan-${k}" data-k="${k}" aria-pressed="${i === 0}">${PLAN_LABEL[k]} <span class="muted-in">${km(X.TT.tabs[k].ridden10)} km</span></button>`).join('')}</span>` +
+      dirSeg('tb', N, dirOf('ends', profs[0].id, 'fwd'), dirOf('ends', profs[0].id, 'rev')) + (profs.length > 1 ? profileSeg('tb-prof', profs) : '') + nightSeg('tb-nsw'),
     profDesc: profs.length > 1,
+    nightDesc: true,
     mapId: 'map-tbplan', sideId: 'tb-plan-tbs', sideClass: 'tb-box',
     mapCaption: '粗线是路线，蓝色虚线是这一方案里坐的折返段。折返段只有几公里长，都在东京都心，所以地图先放大在这里；点「复位」看整条路线。',
     legendExtra: '<span><i class="tbm"></i>折返段（不计入路线）</span>',
@@ -442,7 +475,7 @@ function renderPlans(D, core, N, lineColor, X) {
       return first ? Math.round((first.dep + first.arr) / 2) : p.start;
     },
     onDir: (d) => {
-      const T = TT.tabs[d.tab];
+      const T = X.TT.tabs[d.tab];
       map.setRoute(d.route);
       map.setExtras(T.tbs.map((t) => t.st));
       // the turn-backs are a few km long: open on the area that holds them (复位 shows the whole route)
@@ -450,6 +483,7 @@ function renderPlans(D, core, N, lineColor, X) {
     },
     noteExtra: (d) => noteExtra(d),
     side: (p) => sideHtml(p),
+    onSelect: (p, d) => nightCmp(p, d, N, XOf, [W0, W1]),
   });
   map = new RailMap($('#map-tbplan'), core, {
     label: '所选方案的路线和折返段地图',
@@ -459,7 +493,7 @@ function renderPlans(D, core, N, lineColor, X) {
   // ---------------------------------------------------------------- the board note: the direction, and why
   const arrTxt = (a) => `${dayZh(a)} ${hm(a)}`;
   function noteExtra(d) {
-    const T = TT.tabs[d.tab];
+    const T = X.TT.tabs[d.tab];
     const other = dirOf(d.tab, d.prof, d.key === 'fwd' ? 'rev' : 'fwd');
     const first = (x) => Math.min(...x.D.deps.map((y) => y[1]));
     const parts = [];
@@ -472,11 +506,30 @@ function renderPlans(D, core, N, lineColor, X) {
     } else if (d.key !== T.recDir) {
       parts.push(`这种做法推荐反方向 ${jp(`${N[other.from]}→${N[other.to]}`)}：它最早 ${arrTxt(first(other))} 到达，这个方向最早 ${arrTxt(first(d))}。`);
     } else {
-      parts.push(`这种做法推荐这个方向：最早 ${arrTxt(first(d))} 到达，反方向 ${jp(`${N[other.from]}→${N[other.to]}`)} 最早 ${arrTxt(first(other))}。`);
+      // ☆ when every earliest plan of this direction needs an extra station; then also the arrival without it
+      const fd = first(d);
+      const eNx = d.D.deps.map((y, i) => [y, d.D.plans[i]]).filter(([y]) => y[1] === fd);
+      let star = '';
+      if (eNx.length && eNx.every(([, q]) => q && q.nx)) {
+        star = ` ${STAR}`;
+        const Ds = NIGHT.has && NIGHT.v === 'default' ? variantOf('turnback', 'strict') : null;
+        const Xs = Ds ? XOf(Ds) : null;
+        const Ts = Xs && Xs.TT.tabs[d.tab];
+        if (Ts && Ts.prof[d.prof] && Ts.prof[d.prof][d.key] && Ts.prof[d.prof][d.key === 'fwd' ? 'rev' : 'fwd']) {
+          const sF = first(Xs.dirOf(d.tab, d.prof, d.key)), sO = first(Xs.dirOf(d.tab, d.prof, d.key === 'fwd' ? 'rev' : 'fwd'));
+          const st = nxSts(eNx.map(([, q]) => q.nx)).map((i) => jp(N[i])).join('、');
+          star += `（不能在 ${st} 候车时 ${arrTxt(sF)}${sF < sO ? '，仍然早于反方向' : ''}）`;
+        }
+      }
+      parts.push(`这种做法推荐这个方向：最早 ${arrTxt(fd)} 到达${star}，反方向 ${jp(`${N[other.from]}→${N[other.to]}`)} 最早 ${arrTxt(first(other))}。`);
     }
     if (d.tab === 'community') {
       const cf = dirOf('community', d.prof, 'fwd');
-      parts.push(`这些都是本页按 2026–27 年时刻表重新排出的方案，不是 ${cm.pub.year.join('–')} 年实乘的原始时刻：实乘走的是 ${jp(`${N[cf.from]}→${N[cf.to]}`)}，${cm.pub.arr} 到达 ${jp(N[cf.to])}。`);
+      const pub = cm.pub;
+      // pub.ride / pub.planVer are absent in data built before 2026-12-11: the sentence then leaves them out
+      parts.push(`这些都是本页按 2026–27 年时刻表重新排出的方案，不是 ${pub.year.join('–')} 年实乘的原始时刻` +
+        (pub.ride ? `：实乘走的是 ${jp(`${pub.ride.from}→${pub.ride.to}`)}；` : '；') +
+        `爱好者 Wiki 上 ${jp(`${N[cf.from]}→${N[cf.to]}`)} 方向的计划${Array.isArray(pub.planVer) ? `（${pub.planVer[0]}–${String(pub.planVer[1]).slice(2)} 年版）` : ''}是 ${pub.arr} 到达 ${jp(N[cf.to])}。`);
     }
     return parts.join('');
   }
@@ -495,16 +548,17 @@ function renderPlans(D, core, N, lineColor, X) {
   }
 
   // ---------------------------------------------------------------- controls
-  const show = () => {
+  const show = (dep) => {
     $$('#tb-plans .plan-ctrl button[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === tab)));
     $('#tb-dir-fwd').setAttribute('aria-pressed', String(dirKey === 'fwd'));
     $('#tb-dir-rev').setAttribute('aria-pressed', String(dirKey === 'rev'));
-    view.setDir(dirOf(tab, prof.id, dirKey));
+    const d = dirOf(tab, prof.id, dirKey);
+    view.setDir(d, dep == null ? -1 : d.D.deps.findIndex((x) => x[0] === dep));
   };
   // a plan opens on its recommended direction; switching the table keeps plan and direction
   root.querySelector('.plan-ctrl').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-k]');
-    if (b) { tab = b.dataset.k; dirKey = TT.tabs[tab].recDir; show(); }
+    if (b) { tab = b.dataset.k; dirKey = X.TT.tabs[tab].recDir; show(); }
   });
   $('#tb-dir-fwd').addEventListener('click', () => { dirKey = 'fwd'; show(); });
   $('#tb-dir-rev').addEventListener('click', () => { dirKey = 'rev'; show(); });
@@ -518,22 +572,100 @@ function renderPlans(D, core, N, lineColor, X) {
     $('#tb-prof').addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (b) setProf(b.dataset.p); });
     $('#tb-prof-desc').innerHTML = profileDesc(prof, F, 'w9');
   }
+  bindSwitch($('#tb-nsw'), $('#tb-nsw-desc'));
   show();
+  return {
+    // the overnight switch: same plan, direction, table and (if this variant has it) departure
+    update(Dn) {
+      const dep = view.plan ? view.plan.start : null;
+      D = Dn; X = XOf(Dn);
+      profs = profsOf(D, X);
+      prof = profs.find((x) => x.id === prof.id) || profs[0];
+      facts();
+      $$('#tb-plans .plan-ctrl button[data-k] .muted-in').forEach((n) => { n.textContent = `${km(X.TT.tabs[n.parentElement.dataset.k].ridden10)} km`; });
+      if (profs.length > 1) $('#tb-prof-desc').innerHTML = profileDesc(prof, F, 'w9');
+      show(dep);
+    },
+  };
+}
+
+// The sentence under the station 9 viewer: the shown plan under both overnight variants (replaces the what-if of
+// 2026-12-10).  p, d: the plan and direction on screen; the other variant's plan is the one with the same table,
+// profile, direction and first departure.
+function nightCmp(p, d, N, XOf, W) {
+  const el = $('#tb-nightcmp');
+  if (!el) return;
+  const Dd = variantOf('turnback', 'default'), Ds = variantOf('turnback', 'strict');
+  const find = (Dv) => {
+    if (!Dv) return null;
+    const Xv = XOf(Dv), T = Xv.TT.tabs[d.tab];
+    if (!T || !T.prof[d.prof] || !T.prof[d.prof][d.key]) return null;
+    const dv = Xv.dirOf(d.tab, d.prof, d.key);
+    const i = dv.D.deps.findIndex((x) => x[0] === p.start);
+    return i >= 0 ? Xv.planOf(dv, i) : null;
+  };
+  const onDef = !NIGHT.has || NIGHT.v === 'default';
+  const pd = onDef ? p : find(Dd);
+  const ps = !NIGHT.has ? null : onDef ? find(Ds) : p;
+  const to = jp(N[d.to]);
+  const arr = (x) => `${dayZh(x.end)} ${hm(x.end)}`;
+  const gap = (m) => (m >= 60 ? `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}` : `${m} 分钟`);
+  const how = (x) => {
+    // what the default plan does at the extra station (and, for m = from, where it spends the night before)
+    const u = x.nx.u[0];
+    const lin = x.legs.find((l) => l.to === u[0] && l.arr === u[1]);
+    const lout = x.legs.find((l) => l.from === u[0] && l.dep === u[2]);
+    const tn = (l) => esc(l.train.replace(/^(\S+) \(.*\)$/, '$1'));
+    const outTxt = lout ? `${hm(lout.dep)} 坐${lout.lines[0] ? ` ${esc(lout.lines[0].line)}` : ''} ${tn(lout)} 继续` : `${hm(u[2])} 继续`;
+    if (x.nx.m === 'full') return `它整夜在 ${jp(N[u[0]])} 候车（${hm(u[1])}–${hm(u[2])}），${outTxt}`;
+    let before = null;
+    for (const t of x.trs) {
+      if (t.st === u[0] || t.arr >= W[1] || t.dep <= W[0]) continue;
+      const inW = Math.min(t.dep, W[1]) - Math.max(t.arr, W[0]);
+      if (!before || inW > before.inW) before = { ...t, inW };
+    }
+    return `它夜里${before ? `在 ${jp(N[before.st])} 候车，` : ' '}${lin ? `${hm(lin.dep)} 坐 ${tn(lin)} 到 ${jp(N[u[0]])}（${hm(u[1])} 到），` : `${hm(u[1])} 到 ${jp(N[u[0]])}，`}` +
+      `在 ${jp(N[u[0]])} 等到 ${hm(u[2])}（${u[2] - u[1]} 分钟，其中 ${u[3]} 分钟在夜间时段内），${outTxt}`;
+  };
+  const head = `12/31 ${hm(p.start)} 出发的这个方案`;
+  let t = '';
+  if (pd && pd.nx) {
+    const sTxt = !NIGHT.has ? '' : ps
+      ? `不能在 ${jp(N[pd.nx.u[0][0]])} 候车时，${ps.end === pd.end ? `同样 ${arr(ps)} 到达` : `${arr(ps)} 才到达，晚 ${gap(ps.end - pd.end)}`}`
+      : `不能在 ${jp(N[pd.nx.u[0][0]])} 候车时，这个出发时刻坐不完`;
+    t = onDef
+      ? `${STAR} ${head}，按默认设定（可以在 ${jp(N[pd.nx.u[0][0]])} 候车）${arr(pd)} 到达 ${to}：${how(pd)}。${sTxt ? `${sTxt}。` : ''}`
+      : `${head}，现在按「不可以」计算，${arr(ps)} 到达 ${to}。按本页默认的设定（可以在 ${jp(N[pd.nx.u[0][0]])} 候车），同一个出发时刻 ${arr(pd)} 到达${ps.end > pd.end ? `，早 ${gap(ps.end - pd.end)}` : ''}：${how(pd)}。`;
+  } else if (pd && ps) {
+    t = ps.end === pd.end
+      ? `${head}不用在 JR 公布的 6 个夜间运行线区以外的车站候车：「拝島 夜间候车」选可以或不可以，都是 ${arr(pd)} 到达 ${to}。`
+      : `${head}按默认设定 ${arr(pd)} 到达，按「不可以」${arr(ps)} 到达 ${to}。`;
+  } else if (!pd && ps && NIGHT.has) {
+    t = `${head}只在「不可以」下有：${arr(ps)} 到达 ${to}；按默认设定，这个出发时刻没有方案。`;
+  }
+  el.hidden = !t;
+  el.innerHTML = t;
 }
 
 // ==================================================================== rescued example around 鶴見⇄横浜
 function renderExample(D, core, N, lineColor) {
   const E = D.example;
   const tbOf = (pieces) => pieces.some((p) => p[2] === 1) ? 1 : pieces.some((p) => p[2] === 2) ? 2 : 0;
+  const W = D.meta.W;
   $('#tb-ex-lead').innerHTML = `例子是 ${nf(E.fare)} 円档的第 1 名 ${jp(`${N[E.a]}–${N[E.b]}`)}（路线 ${km(E.route10)} km）。不折返时它排不进时刻表；按本页默认读法，${jp(`${N[E.from]}→${N[E.to]}`)} 方向有 ${E.n} 个可行首班。下面是其中一个方案：12/31 ${hm(E.dep)} 出发，${dayZh(E.arr)} ${hm(E.arr)} 到达，实际乘车 ${km(E.ridden10)} km。` +
+    (E.nx ? `${STAR} 这个方案${nxNeed(E.nx, N, W)}；${thisSt([E.nx])}不在 JR 公布的 6 个夜间运行线区内，本页默认允许。` : '') +
     `<span class="tb-status found">${STATUS[E.status]}</span>`;
   const rows = E.legs.map((l, i) => {
     const [dep, arr, from, to, train, type, pieces, , , k10] = l;
+    // the wait at an extra overnight station before this leg (E.nx)
+    const prev = i > 0 ? E.legs[i - 1] : null;
+    const u = E.nx && prev ? E.nx.u.find((x) => x[0] === prev[3] && x[1] === prev[1]) : null;
+    const nxRow = u ? `<tr class="nightrow nxrow"><td colspan="8"><span class="nxs" aria-hidden="true">${STAR}</span> 在 ${jp(N[u[0]])} 候车 ${hm(u[1])}–${hm(u[2])}${E.nx.m === 'full' ? '（整夜）' : `，其中 ${u[3]} 分钟在夜间时段（${hm(W[0])}–${hm(W[1])}）内`}：这个车站不在 JR 公布的 6 个夜间运行线区内，本页默认允许</td></tr>` : '';
     const tb = tbOf(pieces);
     const tr = i > 0 ? E.trs[i - 1] : null;
     const lines = pieces.map(([li, kk, kind]) => `<span class="nb${kind ? ' tbp' : ''}"><span class="chip" style="background:${lineColor(core.lines[li])}"></span>${esc(core.lines[li])}</span>`).join('<span class="arr">→</span>');
     const badge = tb === 1 ? '<span class="badge tbo">折返·去程</span>' : tb === 2 ? '<span class="badge tbb">折返·回程</span>' : '';
-    return `<tr class="leg${tb ? ' tbrow' : ''}"><td class="n t">${dn(hm(dep))}</td><td class="nowrap">${jp(N[from])}</td><td class="n t">${dn(hm(arr))}</td><td class="nowrap">${jp(N[to])}</td><td class="trn"><span class="no">${esc(train)}</span> ${TYPE_ZH[type] || esc(type)}${badge}</td><td class="lines">${lines}</td><td class="n">${km(k10)}</td><td class="n">${tr ? `${tr[0]}<span class="muted">/${tr[1]}</span>` : '—'}</td></tr>`;
+    return `${nxRow}<tr class="leg${tb ? ' tbrow' : ''}"><td class="n t">${dn(hm(dep))}</td><td class="nowrap">${jp(N[from])}</td><td class="n t">${dn(hm(arr))}</td><td class="nowrap">${jp(N[to])}</td><td class="trn"><span class="no">${esc(train)}</span> ${TYPE_ZH[type] || esc(type)}${badge}</td><td class="lines">${lines}</td><td class="n">${km(k10)}</td><td class="n">${tr ? `${tr[0]}<span class="muted">/${tr[1]}</span>` : '—'}</td></tr>`;
   });
   $('#tb-ex-legs tbody').innerHTML = rows.join('');
   const tbs = E.tbs.map((t) => `${jp(t.name)} ${km(t.rt10)} km${E.essential.includes(t.name) ? '（少了它就坐不完）' : '（顺路，不是必需）'}`).join('、');
@@ -560,21 +692,4 @@ function profBindings(D, X) {
     if (X.TT.tabs.community.prof[p.id]) o[`cmArr_${p.id}`] = hm(X.recOf('community', p.id).plan.end);
   }
   return o;
-}
-
-// ==================================================================== what-if 拝島 (window ending at 04:10)
-function renderWhatif(D, N, X) {
-  const el = $('#tb-whatif');
-  const W = D.whatif;
-  if (!el || !W || !D.profiles) return;
-  const e = X.recOf('ends', D.profiles[0].id).dir;
-  const ends = { ridden10: X.TT.tabs.ends.ridden10, from: e.from, to: e.to }, ltd = { ridden10: X.TT.tabs.ltd.ridden10 };
-  const rows = D.profiles.map((p) => {
-    const [, arr, main] = W.rows[p.id];
-    return `「${esc(p.zh)}」${hm(arr)}${arr === main ? '（不变）' : `（而不是 ${hm(main)}）`}`;
-  }).join('，');
-  const dep0 = W.rows[D.profiles[0].id][0];
-  el.innerHTML = `<b>假如夜间时段到 ${hm(W.wEnd)} 就结束</b>（本页按 ${hm(W.wEndMain)} 算）：元旦的新年列车 ${esc(W.train)} ${jp(N[W.from])} ${hm(W.dep)} 开、${hm(W.arr)} 到 ${jp(N[W.to])}，正好在夜间时段结束时到达，` +
-    `可以在 ${jp(N[W.to])} 等 ${W.wait} 分钟，接 ${hm(W.next)} 的八高線。这样，${km(ends.ridden10)} km 和 ${km(ltd.ridden10)} km 两个方案从 ${jp(N[ends.from])} 12/31 ${hm(dep0)} 出发，到达 ${jp(N[ends.to])} 是：${rows}。` +
-    `不过 ${jp(N[W.to])} 不在 JR 公布的整夜运行线区里，夜里能不能在站内等车没有保证，所以本页不算这种走法。`;
 }

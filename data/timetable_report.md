@@ -1,6 +1,8 @@
 # Timetable database report (mini-tokyo-3d, JR East, 2026-03-14 revision)
 
-files: 56, train records: 19884, stop rows: 306558, JR-East station ids: 878
+files: 56, train records: 19872, stop rows: 306444, JR-East station ids: 878
+(open data before data/service_suspensions.json: 19884 train records, 306558 stop rows)
+service suspension kururi_kururi_kazusakameyama (久留里線 久留里–上総亀山 (平山, 上総松丘, 上総亀山; 3.1 + 2.6 + 3.9 = 9.6 km), 2026-09-22..2027-03-31): 6 numbers dropped (12 records), 11 truncated at Kururi (22 records), 114 stop rows removed; calendars ['SaturdayHoliday', 'Weekday'] (expected block: OK)
 station ids mapped to our sid: 873 (668 distinct sids of 751); unmapped (outside area): 5
 unmapped names: 仙台 会津若松 原ノ町 喜多方 郡山
 mapping coordinate check (>2 km from our coords): none
@@ -27,7 +29,7 @@ mapping coordinate check (>2 km from our coords): none
 | Keiyo | 296 | 292 | 0 | 44 |
 | KeiyoFutamataBranch | 128 | 116 | 0 | 0 |
 | KeiyoKoyaBranch | 157 | 142 | 0 | 0 |
-| Kururi | 40 | 40 | 0 | 0 |
+| Kururi | 34 | 34 | 0 | 0 |
 | Mito | 62 | 62 | 0 | 0 |
 | Musashino | 288 | 263 | 0 | 0 |
 | MusashinoKunitachiBranch | 5 | 7 | 0 | 0 |
@@ -68,11 +70,11 @@ mapping coordinate check (>2 km from our coords): none
 
 trains needing +1440 (start before 03:30 or wrap past midnight): 556
 trains with decreasing times after normalisation: 0 []
-totals: Weekday 10421, SaturdayHoliday 9463
+totals: Weekday 10415, SaturdayHoliday 9457
 
 ## 2. Our stations with no SaturdayHoliday stop
 
-96 of 751 stations unserved.
+99 of 751 stations unserved.
 
 - 大糸線 (29/29): 一日市場 中萱 信濃大町 信濃常盤 信濃木崎 信濃松川 北大町 北松本 北細野 南大町 南神城 南豊科 安曇沓掛 安曇追分 島内 島高松 有明 松本 柏矢町 梓橋 海ノ口 白馬 神城 稲尾 穂高 簗場 細野 豊科 飯森
 - 常磐線 (23/65): (臨)偕楽園 Jヴィレッジ いわき 久ノ浜 内郷 勿来 南中郷 双葉 四ツ倉 夜ノ森 大津港 大野 富岡 広野(常) 木戸 末続 植田 泉 浪江 湯本 磯原 竜田 草野(常)
@@ -81,20 +83,22 @@ totals: Weekday 10421, SaturdayHoliday 9463
 - 中央東線(辰野支線) (6/6): 信濃川島 塩尻 小野(中) 岡谷 川岸 辰野
 - 信越線(篠ノ井-長野) (5/5): 今井 安茂里 川中島 篠ノ井 長野
 - 小海線 (5/5): 小淵沢 清里 甲斐大泉 甲斐小泉 野辺山
+- 久留里線 (3/14): 上総亀山 上総松丘 平山
 - 鹿島線 (1/6): 鹿島サッカースタジアム（臨）
 
 ## 3. Segment coverage (SaturdayHoliday)
 
-679 of 782 segments have stopping service a->b and b->a.
+676 of 782 segments have stopping service a->b and b->a.
 
-### 3a. Segments with no stopping service in either direction, not passed by any non-stop hop (96)
-- 中央東線 (18): すずらんの里-青柳, すずらんの里-富士見, みどり湖-岡谷, みどり湖-塩尻, 上諏訪-茅野, 上諏訪-下諏訪, 下諏訪-岡谷, 信濃境-小淵沢, 信濃境-富士見, 塩崎-竜王, 塩崎-韮崎, 小淵沢-長坂, 新府-韮崎, 新府-穴山, 日野春-長坂, 日野春-穴山, 甲府-竜王, 茅野-青柳
-- 中央東線(辰野支線) (5): 信濃川島-辰野, 信濃川島-小野(中), 塩尻-小野(中), 岡谷-川岸, 川岸-辰野
-- 信越線(篠ノ井-長野) (4): 今井-篠ノ井, 今井-川中島, 安茂里-長野, 安茂里-川中島
-- 大糸線 (28): 一日市場-中萱, 一日市場-梓橋, 中萱-南豊科, 信濃大町-北大町, 信濃大町-南大町, 信濃常盤-南大町, 信濃常盤-安曇沓掛, 信濃木崎-北大町, 信濃木崎-稲尾, 信濃松川-北細野, 信濃松川-安曇沓掛, 北松本-松本, 北松本-島内, 北細野-細野, 南神城-簗場, 南神城-神城, 南豊科-豊科, 安曇追分-細野, 安曇追分-有明, 島内-島高松, 島高松-梓橋, 有明-穂高, 柏矢町-豊科, 柏矢町-穂高, 海ノ口-簗場, 海ノ口-稲尾, 白馬-飯森, 神城-飯森
-- 小海線 (4): 小淵沢-甲斐小泉, 清里-野辺山, 清里-甲斐大泉, 甲斐大泉-甲斐小泉
-- 常磐線 (22): Jヴィレッジ-木戸, Jヴィレッジ-広野(常), いわき-草野(常), いわき-内郷, 久ノ浜-末続, 久ノ浜-四ツ倉, 内郷-湯本, 勿来-大津港, 勿来-植田, 南中郷-磯原, 南中郷-高萩, 双葉-大野, 双葉-浪江, 四ツ倉-草野(常), 夜ノ森-富岡, 夜ノ森-大野, 大津港-磯原, 富岡-竜田, 広野(常)-末続, 木戸-竜田, 植田-泉, 泉-湯本
-- 篠ノ井線 (14): 冠着-姨捨, 冠着-聖高原, 南松本-松本, 南松本-平田, 坂北-聖高原, 坂北-西条(篠), 塩尻-広丘, 姨捨-稲荷山, 平田-村井, 広丘-村井, 明科-西条(篠), 明科-田沢, 松本-田沢, 稲荷山-篠ノ井
+### 3a. Segments with no stopping service in either direction, not passed by any non-stop hop (99)
+- 中央東線 (18): すずらんの里-富士見, すずらんの里-青柳, みどり湖-塩尻, みどり湖-岡谷, 上諏訪-下諏訪, 上諏訪-茅野, 下諏訪-岡谷, 信濃境-富士見, 信濃境-小淵沢, 塩崎-竜王, 塩崎-韮崎, 小淵沢-長坂, 新府-穴山, 新府-韮崎, 日野春-穴山, 日野春-長坂, 甲府-竜王, 茅野-青柳
+- 中央東線(辰野支線) (5): 信濃川島-小野(中), 信濃川島-辰野, 塩尻-小野(中), 岡谷-川岸, 川岸-辰野
+- 久留里線 (3): 上総亀山-上総松丘, 上総松丘-平山, 久留里-平山
+- 信越線(篠ノ井-長野) (4): 今井-川中島, 今井-篠ノ井, 安茂里-川中島, 安茂里-長野
+- 大糸線 (28): 一日市場-中萱, 一日市場-梓橋, 中萱-南豊科, 信濃大町-北大町, 信濃大町-南大町, 信濃常盤-南大町, 信濃常盤-安曇沓掛, 信濃木崎-北大町, 信濃木崎-稲尾, 信濃松川-北細野, 信濃松川-安曇沓掛, 北松本-島内, 北松本-松本, 北細野-細野, 南神城-神城, 南神城-簗場, 南豊科-豊科, 安曇追分-有明, 安曇追分-細野, 島内-島高松, 島高松-梓橋, 有明-穂高, 柏矢町-穂高, 柏矢町-豊科, 海ノ口-稲尾, 海ノ口-簗場, 白馬-飯森, 神城-飯森
+- 小海線 (4): 小淵沢-甲斐小泉, 清里-甲斐大泉, 清里-野辺山, 甲斐大泉-甲斐小泉
+- 常磐線 (22): Jヴィレッジ-広野(常), Jヴィレッジ-木戸, いわき-内郷, いわき-草野(常), 久ノ浜-四ツ倉, 久ノ浜-末続, 内郷-湯本, 勿来-大津港, 勿来-植田, 南中郷-磯原, 南中郷-高萩, 双葉-大野, 双葉-浪江, 四ツ倉-草野(常), 夜ノ森-大野, 夜ノ森-富岡, 大津港-磯原, 富岡-竜田, 広野(常)-末続, 木戸-竜田, 植田-泉, 泉-湯本
+- 篠ノ井線 (14): 冠着-姨捨, 冠着-聖高原, 南松本-平田, 南松本-松本, 坂北-聖高原, 坂北-西条(篠), 塩尻-広丘, 姨捨-稲荷山, 平田-村井, 広丘-村井, 明科-田沢, 明科-西条(篠), 松本-田沢, 稲荷山-篠ノ井
 - 鹿島線 (1): 鹿島サッカースタジアム（臨）-鹿島神宮
 
 ### 3b. Rapid/through-only gaps: no consecutive-stop service, only passed inside a longer non-stop hop (7)
@@ -112,7 +116,7 @@ totals: Weekday 10421, SaturdayHoliday 9463
 
 ## 4. Junction-leg feasibility (SaturdayHoliday, direct trains incl. through-running via nt links)
 
-SaturdayHoliday records: 9463, physical chains: 6806
+SaturdayHoliday records: 9457, physical chains: 6800
 
 route champion 北小金->馬橋 total10=10354 legs=51
 n = trains/day running frm..to directly (stopping at both; every stop-to-stop hop follows the route leg itself, so parallel-line expresses are excluded); (L) = of which limited express; times = first/last dep from frm (arr at to); hh>=24 = after midnight
@@ -188,22 +192,22 @@ n = trains/day running frm..to directly (stopping at both; every stop-to-stop ho
   - JobanLocal: first dep 04:27, last arr 25:02 (243 records)
   - Joban: first dep 04:27, last arr 24:54 (305 records)
   - SaikyoKawagoe: first dep 04:30, last arr 24:54 (451 records)
-  - Tokaido: first dep 04:30, last arr 25:00 (333 records)
   - Yokosuka: first dep 04:30, last arr 24:40 (312 records)
+  - Tokaido: first dep 04:30, last arr 25:00 (333 records)
   - Yokohama: first dep 04:33, last arr 24:49 (297 records)
   - JobanRapid: first dep 04:33, last arr 24:52 (339 records)
   - Ome: first dep 04:35, last arr 24:53 (297 records)
-  - Utsunomiya: first dep 04:37, last arr 25:03 (310 records)
   - Nambu: first dep 04:37, last arr 24:43 (333 records)
+  - Utsunomiya: first dep 04:37, last arr 25:03 (310 records)
   - Sotobo: first dep 04:40, last arr 24:33 (213 records)
   - Sagami: first dep 04:42, last arr 24:39 (115 records)
   - Musashino: first dep 04:44, last arr 25:03 (263 records)
-  - Uchibo: first dep 04:45, last arr 24:48 (183 records)
   - Hachiko: first dep 04:45, last arr 24:04 (145 records)
   - SobuRapid: first dep 04:45, last arr 24:40 (365 records)
+  - Uchibo: first dep 04:45, last arr 24:48 (183 records)
   - NaritaAbikoBranch: first dep 04:47, last arr 24:33 (80 records)
-  - Keiyo: first dep 04:50, last arr 24:58 (292 records)
   - Narita: first dep 04:50, last arr 24:37 (72 records)
+  - Keiyo: first dep 04:50, last arr 24:58 (292 records)
   - Sobu: first dep 04:50, last arr 24:33 (146 records)
   - Togane: first dep 04:56, last arr 23:18 (61 records)
   - Ryomo: first dep 05:00, last arr 24:20 (117 records)
@@ -217,7 +221,7 @@ n = trains/day running frm..to directly (stopping at both; every stop-to-stop ho
   - KeiyoKoyaBranch: first dep 05:11, last arr 24:49 (142 records)
   - Mito: first dep 05:14, last arr 23:33 (62 records)
   - Kawagoe: first dep 05:16, last arr 24:34 (93 records)
-  - Kururi: first dep 05:17, last arr 23:22 (40 records)
+  - Kururi: first dep 05:17, last arr 23:22 (34 records)
   - Shinetsu: first dep 05:18, last arr 23:48 (44 records)
   - Agatsuma: first dep 05:22, last arr 23:05 (34 records)
   - Itsukaichi: first dep 05:22, last arr 24:36 (92 records)

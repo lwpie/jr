@@ -26,6 +26,8 @@ T_FROM, T_UNTIL, MIDNIGHT = 240, 960, 2880
 CFGS = {'a-forbid-no': ('a', 'forbid', 'no'), 'a-ends-no': ('a', 'ends', 'no'), 'a-allow-no': ('a', 'allow', 'no'),
         'a-ends-tb': ('a', 'ends', 'tb'), 'a-allow-tb': ('a', 'allow', 'tb')}
 _D = {}
+_XS = [None]      # overnight-wait extra stations: main() sets the checked results' list (RT.checked_extra);
+                  # None when imported as a library = the stations the policy file enables (RT.load_real)
 OKS, BAD = [], []
 
 
@@ -36,7 +38,7 @@ def check(name, cond, detail=''):
 
 def data():
     if not _D:
-        net, day_sets, tr, A, ws, we, rules, rules_path = RT.load_real()
+        net, day_sets, tr, A, ws, we, rules, rules_path = RT.load_real(night_extra=_XS[0])
         _D.update(net=net, geo=C.Geo(net), tt=C.TT(day_sets), P=(tr, A, ws, we), rules=rules)
     return _D
 
@@ -101,7 +103,11 @@ def per_departure(pool, R, mode, ov, lx, require=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--jobs', type=int, default=8)
+    ap.add_argument('--night-extra-stations', help=RT.NP.HELP + " (default: out/turnback.json meta.night_wait_extra, "
+                                                   "which must match the stations data/night_wait_extra.json enables)")
     args = ap.parse_args()
+    _XS[0] = RT.checked_extra(RT.NP.parse_override(args.night_extra_stations))
+    print(f'overnight-wait extra stations applied: {_XS[0]}', flush=True)
     import multiprocessing as mp
     D = data()
     J = json.load(open(os.path.join(ROOT, 'out/turnback.json'), encoding='utf-8'))

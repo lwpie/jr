@@ -1,0 +1,11 @@
+{
+ "_doc": "Station pairs between which JR sells no ticket at all. src/pipeline.py (P4) keeps their distance and longest-route rows in data/parquet/pairs.parquet but sets fare_ticket and fare_ic to NULL and sold = false, so they belong to no fare class (ladder, minimum-fare pairs, route counts). Found missing in the 2026-12 cross-validation against another enthusiast's independent project; the rule is 旅客営業規則 第16条の5 (see research/fares.md).",
+ "pairs": [
+  {
+   "pair": ["北千住", "綾瀬"],
+   "article": "旅客営業規則 第16条の5",
+   "text": "常磐線北千住・綾瀬間相互発着となる旅客に対しては、乗車券類の発売を行わないものとする。",
+   "source": "JR東海掲載 旅客営業規則 第12条–第17条, https://railway.jr-central.co.jp/ticket-rule/cjr-regulation/_pdf/000044970.pdf (PDF generated 2026-03-13; JR 各社共通条文); quoted in research/fares.md §3.6 and line 464, confirmed in research/fares.verify.md (item 21; a fare planner lists only 東京メトロ千代田線 for 北千住→綾瀬)"
+  }
+ ]
+}

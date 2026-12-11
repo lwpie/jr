@@ -60,8 +60,10 @@ def hhmm(a):
 
 
 def main():
-    claims = json.load(open(os.path.join(ROOT, 'data/work/claim/claims.json'), encoding='utf-8'))
-    out = {'tables': TABLES, 'results': {}}
+    import claims_input                       # local, hand-supplied table; clear message when missing
+    claims = claims_input.load_claims(os.path.join(ROOT, 'data/work/claim/claims.json'))
+    out = {'tables': TABLES, 'results': {},
+           'night_wait_extra': S.night_extra_of(args_for(False))}     # overnight-wait policy applied
     for dr, rev in (('rev', True), ('fwd', False)):
         H, P0 = S.setup(args_for(rev))
         deps = sorted({d for st in ('tight', 'relaxed') for d, _ in claims[st][dr]})
@@ -70,7 +72,7 @@ def main():
             n_st, n_ok, pairs, pareto = S.profile(H, P, S.pmin('04:00'), S.pmin('16:00'), jobs=8)
             exact = {}
             for d in deps:
-                res = S.search(H, P, S.pmin(d), latest_board=S.pmin(d))
+                res = S.plan_search(H, P, S.pmin(d), latest_board=S.pmin(d))   # arrival = FULL; plan: tie-break
                 exact[d] = hhmm(res['best'])
                 if name == 'REAL' and res['best'] is not None:
                     it = S.build_itinerary(H, P, res, extra={'flags': dict(S.flags_dict(args_for(rev)), transfers='REAL')})

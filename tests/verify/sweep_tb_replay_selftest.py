@@ -75,6 +75,11 @@ def main():
 
     def m_allnight(it):                        # pretend the overnight station is not an all-night station
         raw.allnight.discard(it['overnight']['where'])
+        it['flags']['night_wait_extra'] = [x for x in it['flags'].get('night_wait_extra') or []
+                                           if x != it['overnight']['where']]
+
+    def m_extra_undeclared(it):                # an overnight-wait extra station the policy file does not list
+        it['flags']['night_wait_extra'] = ['大宮']
 
     tests = [('time +1 min', m_time, 'T1'), ('wrong train id', m_train, 'T1'),
              ('regular train calling at 神田 instead of かいじ', m_regular_through_kanda, 'P1'),
@@ -82,7 +87,8 @@ def main():
              ('leg km', m_km, 'K1'), ('claimed apex shortened', m_apex, 'W1'), ('claimed turn-back removed', m_drop_tb, 'W1'),
              ('ridden_km', m_ridden, 'K1'), ('tb_require not ridden as required', m_require, 'Q1'),
              ('grey instance under --turnback a', m_grey, 'W1'), ('overlap level', m_level, 'O1'),
-             ('transfer wait field', m_transfer, 'X1'), ('overnight wait at a non-all-night station', m_allnight, 'N1')]
+             ('transfer wait field', m_transfer, 'X1'), ('overnight wait at a non-all-night station', m_allnight, 'N1'),
+             ('night_wait_extra names a station not listed in data/night_wait_extra.json', m_extra_undeclared, 'N1')]
     bad = 0
     for name, fn, code in tests:
         it = copy.deepcopy(it0)

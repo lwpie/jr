@@ -12,6 +12,10 @@ import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import claim_ref as CR  # noqa: E402
+# overnight spec 'std' in these research scripts means the announced all-night sections only (their labels say
+# 'without 拝島'; 'std+拝島' adds it): no overnight-wait policy station unless --night-extra-stations asks for one
+# (2026-12-11; claim_ref.data() otherwise adds the stations data/night_wait_extra.json enables)
+CR._XS[0] = []
 
 
 def plan_of(wts, wi, legs, R, route, dr, tb, mspec, overnight, ltdexp, night, label, M):
@@ -57,8 +61,11 @@ def main():
     ap.add_argument('--deps', default='claim:tight')
     ap.add_argument('--label')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--night-extra-stations', default='none',
+                    help="overnight-wait extra stations added to 'std' (comma list or 'none'; default none)")
     args = ap.parse_args()
-    claims = json.load(open(CR.CLAIMS, encoding='utf-8'))
+    CR._XS[0] = CR.NP.parse_override(args.night_extra_stations)
+    claims = CR.load_claims()
     if args.deps.startswith('claim:'):
         blk = claims[args.deps.split(':', 1)[1]]
         deps = {dr: [CR.pm(d) for d, a in blk[dr]] for dr in ('rev', 'fwd')}

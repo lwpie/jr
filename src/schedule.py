@@ -19,6 +19,9 @@ Riding rules
     R between them equals the shortest-path distance x..y in the station graph (0.1 km precision).
     Exception: the few non-stop hops listed in HOP_VIA really run over a longer track (湘南新宿ライン
     赤羽-池袋 via 田端, 宇都宮/高崎線 上野-赤羽 via 尾久, ...); they are usable iff R follows that real path.
+    HOP_VIA_RAILWAY does the same for one railway only (since 2026-12-10: しもうさ号 大宮-武蔵浦和 and むさしの号 大宮-北朝霞
+    count as via 浦和・南浦和, while 埼京線 trains between the same stations ride via 与野本町); it is looked up
+    first, with the railway of the train record.
  2. Consecutive usable hops of one physical train (incl. records linked by nt/pt with the same junction sid)
     form a trip: staying on board needs no transfer time.  A non-usable hop ends the trip for good.
  3. A change of train at s needs min_transfer(s, arriving railway, departing railway) minutes
@@ -30,6 +33,35 @@ Riding rules
     in the all-night station set A.  A wait [arr, dep] "intersects" W iff arr < w_end and dep > w_start
     (touching an end point is fine).  Being on a train during W is always fine.  Exact via two labels per
     (route index, arriving railway): earliest arrival, and earliest arrival >= w_end.
+    A = the night file's allnight_stations (JR's announced all-night sections) + the overnight-wait policy
+    data/night_wait_extra.json: every station there with "enabled": true (拝島 by default: outside the announced
+    sections, waiting there judged very likely possible by the project owner).  --night-extra PATH reads another
+    policy file, --no-night-extra adds none (= the strict reading; --no-allnight implies none).  Every output
+    records the applied list as flags.night_wait_extra (also when empty).  When the list is not empty, transfer rows
+    gain night_extra_station (allnight_station keeps the meaning "waiting allowed in W"), overnight gains
+    night_extra_station (also per station piece), explain gains furthest_is_night_extra_station, and the Markdown
+    reports mark such stations with ☆ instead of ★.  With an empty list the output is as before apart from the flag.
+    Tie-break (plan_search; every search that produces a PLAN = an itinerary that is exported, printed or compared
+    leg by leg): a plan leans on an extra station only when that improves the result, and then as late as possible.
+      FULL = the search with the extra stations in A.  Its arrival is the result (feasibility, earliest arrival,
+        profile counts, Pareto sets do not depend on the tie-break).
+      no route position at an extra station (or FULL infeasible): the FULL plan            -> mode 'none'
+      STRICT = the search without the extra stations; same arrival as FULL: the STRICT plan (= the plan of the
+        strict reading for the same inputs)                                                 -> mode 'strict-equal'
+      else thresholds: for a minute tau in (w_start, w_end) a wait [arr, dep] at an extra station is allowed iff
+        dep <= w_start or arr >= tau (the second label is "earliest arrival >= thr[position]", thr = w_end at the
+        other positions and tau at the extra stations).  The arrival is monotone in tau; the largest integer tau
+        whose arrival equals FULL's is found by binary search and its plan used           -> mode 'from', tau
+      no tau in (w_start, w_end) reaches FULL's arrival: the FULL plan                      -> mode 'full'
+      The rule minimises when the reliance on an extra station STARTS (tau), not how many minutes of W are spent
+      there: among the plans with FULL's arrival that are valid at that tau, the threshold search returns its own
+      earliest-arrival plan, which may wait longer at an extra station than another valid one (e.g. stay at the
+      extra station until a later through train instead of moving on to an announced station and waiting there).
+    Analyses attached to a plan (profile, miss analysis, latest departures, robust_x2, explain) use the FULL rule.
+    With a non-empty list every itinerary gains night_extra_use (the plan's waits at an extra station that
+    intersect W: station, arr, dep, minutes_inside_W; [] = none), night_extra_mode and, for 'from',
+    night_extra_from (tau); an itinerary of a plain search (an analysis) is marked 'full' ('none' without an extra
+    station on the route).  The Markdown reports state the mode in one line.
 
 Turn-back specials (区間外乗車, 旅客営業規則 第160条の2 / 第160条の4第2項; --turnback a|grey, default off)
  With --turnback off everything above holds unchanged and the JSON output is the same as without the option.
@@ -94,6 +126,7 @@ Usage (run with -I):
   schedule.py turnbacks <route.json> [--reverse] [--turnback a|grey (default here: grey)] [--tb-overlap allow]
         the turn-back instances the route can use (JSON; no timetable needed)
 flags: --min-transfer-scale 1.0 --default-transfer 4 --w-start 25:15 --w-end 28:15 --no-allnight
+       --night-extra PATH | --no-night-extra
        --allow-ltdexp | --ltdexp no|tb|all --days 2 --calendar SaturdayHoliday --transfers PATH --allnight PATH
        --jobs 8 --turnback off|a|grey --tb-overlap forbid|ends|allow --tb-rules PATH --tb-require LIST
        --tb-disable LIST
@@ -110,6 +143,8 @@ DEF_TRANSFERS = os.path.join(ROOT, 'data/transfer_times.json')
 DEF_ALLNIGHT_OFFICIAL = os.path.join(ROOT, 'data/allnight_official.json')
 DEF_ALLNIGHT_PLACEHOLDER = os.path.join(ROOT, 'data/allnight_trains.json')
 DEF_ALLNIGHT = DEF_ALLNIGHT_OFFICIAL if os.path.exists(DEF_ALLNIGHT_OFFICIAL) else DEF_ALLNIGHT_PLACEHOLDER
+# overnight-wait policy: stations outside JR's announced all-night sections where waiting in W is allowed (rule 5)
+DEF_NIGHT_EXTRA = os.path.join(ROOT, 'data/night_wait_extra.json')
 DATE0 = datetime.date(2026, 12, 31)
 INF = 1 << 30
 
@@ -151,6 +186,38 @@ HOP_VIA = {
     ('東京', '海浜幕張'): ('東京', '二俣新町', '海浜幕張'),  # 京葉線 ltd-exp (ties with 総武線+西船橋-南船橋)
     ('東京', '蘇我'): ('東京', '二俣新町', '蘇我'),
 }
+# The same for hops whose path depends on the RAILWAY of the train: connecting-track services share both end stops
+# with ordinary trains of another alignment that run non-stop between them too, so the exception may only apply to
+# that railway.  (railway id, stop, next stop) -> waypoints (expanded like HOP_VIA); valid in both directions;
+# looked up before HOP_VIA when the caller passes the railway (Route.usable / interps, Hops); a caller without a
+# railway (Network.via(x, y), e.g. src/sweep.py, src/variant_turnback.py) gets HOP_VIA / rule 1 as before.
+# Sources: research/rules.md R15 (+ lines ~538-539: JR East's answer reported in wikiwiki.jp/omawari 「貨物線を走行
+# する列車の経路」: しもうさ号・むさしの号 count as 南浦和・浦和経由).  The gap was found in the 2026-12-10
+# cross-validation against another enthusiast's independent project; every non-stop hop of both calendars and of the
+# night file was then scanned; the cases found are the entries below.  Tests: tests/test_schedule.py
+# TestRailwayHopVia; independent copy: tests/validate_itinerary.py REAL_PATH_BY_RAILWAY.
+HOP_VIA_RAILWAY = {
+    # しもうさ号 大宮-武蔵浦和 (東北貨物線, 別所 connecting track): fare path 大宮-浦和-南浦和-武蔵浦和 9.7 km, not the
+    # 埼京線 alignment via 与野本町 (7.4 km) that 埼京線 trains (JR-East.SaikyoKawagoe, weekday) ride non-stop
+    ('JR-East.MusashinoNishiUrawaBranch', '大宮', '武蔵浦和'): ('大宮', '浦和', '南浦和', '武蔵浦和'),
+    # むさしの号 大宮-北朝霞: 大宮-浦和-南浦和-武蔵浦和-西浦和-北朝霞 16.7 km, not via 与野本町 (14.4 km)
+    ('JR-East.MusashinoOmiyaBranch', '大宮', '北朝霞'): ('大宮', '浦和', '南浦和', '武蔵浦和', '北朝霞'),
+    # 湘南新宿ライン tracks 大宮-池袋 without calling at 浦和 / 赤羽 (特急あかぎ 6号, weekday only): 東北線 to 赤羽,
+    # then 東北貨物線 + 山手貨物線 via 田端 as the HOP_VIA entries above (rules.md R13); 埼京線 trains do not run
+    # non-stop 大宮-池袋, but they would ride via 武蔵浦和 and 十条, hence railway-specific
+    ('JR-East.ShonanShinjuku', '大宮', '池袋'): ('大宮', '浦和', '赤羽', '田端', '池袋'),
+    # 特急湘南 大崎-藤沢 (railway id = 大崎支線, weekday only): leaves 大崎 by the 大崎支線 = 大崎-品川-西大井 for fares
+    # (R11), then 品鶴線 to 鶴見 and 東海道線 横浜-藤沢 (R12; the tariff path is the same if it used the 東海道貨物線)
+    ('JR-East.OsakiBranch', '大崎', '藤沢'): ('大崎', '品川', '西大井', '新川崎', '鶴見', '横浜', '藤沢'),
+}
+
+
+def hop_via_railway_key(x, y, railway):
+    """railway if HOP_VIA_RAILWAY lists the hop x-y (either direction) for that railway, else None (the hop's path
+    does not depend on the railway)"""
+    if railway is None or not HOP_VIA_RAILWAY:
+        return None
+    return railway if (railway, x, y) in HOP_VIA_RAILWAY or (railway, y, x) in HOP_VIA_RAILWAY else None
 
 
 class Network:
@@ -178,13 +245,20 @@ class Network:
             path.append(prev[0])
         return path[::-1]
 
-    def via(self, x, y):
-        """Real path of a non-stop hop x->y listed in HOP_VIA (either direction), else None."""
-        k = (x, y)
+    def via(self, x, y, railway=None):
+        """Real path of a non-stop hop x->y of a train of `railway` listed in HOP_VIA_RAILWAY, else in HOP_VIA (either
+        direction), else None."""
+        rk = hop_via_railway_key(x, y, railway)
+        k = (x, y) if rk is None else (x, y, rk)
         if k not in self._via:
-            way, rev = HOP_VIA.get(k), False
-            if way is None:
-                way, rev = HOP_VIA.get((y, x)), True
+            if rk is not None:
+                way, rev = HOP_VIA_RAILWAY.get((rk, x, y)), False
+                if way is None:
+                    way, rev = HOP_VIA_RAILWAY[(rk, y, x)], True
+            else:
+                way, rev = HOP_VIA.get((x, y)), False
+                if way is None:
+                    way, rev = HOP_VIA.get((y, x)), True
             path = None
             if way is not None and all(self.adj.get(s) for s in way):
                 path = [way[0]]
@@ -442,6 +516,7 @@ class Route:
                 raise ValueError(f'route stations {a}-{b} are not adjacent in the network')
             self.cum.append(self.cum[-1] + k)
         self._ic = {}
+        self._rw = None
         n = len(st)
         # positions: 0..n-1 = route indices; then per excursion O/B positions per copy and J2
         self.pst, self.pidx, self.pkind = list(st), list(range(n)), [PK_MAIN] * n
@@ -489,12 +564,12 @@ class Route:
         self.req_j = [e.j for e in self.exc if e.required]
         self._ics = {}
 
-    def usable(self, x, y):
-        """-> (px, py) if the hop x->y follows the route, else None."""
+    def usable(self, x, y, railway=None):
+        """-> (px, py) if the hop x->y (of a train of `railway`: HOP_VIA_RAILWAY) follows the route, else None."""
         px, py = self.pos.get(x), self.pos.get(y)
         if px is None or py is None or py <= px:
             return None
-        via = self.net.via(x, y)
+        via = self.net.via(x, y, railway)
         if via is not None:                      # known exception: the train does not take the shortest path
             return (px, py) if self.R[px:py + 1] == via else None
         if self.cum[py] - self.cum[px] != self.net.dist_from(x).get(y, INF):
@@ -502,8 +577,8 @@ class Route:
         return px, py
 
     def _ok(self, x, y, km, seq):
-        """S3: a hop x->y over the station sequence seq() of length km is usable"""
-        via = self.net.via(x, y)
+        """S3: a hop x->y over the station sequence seq() of length km is usable (railway: self._rw, set by interps)"""
+        via = self.net.via(x, y, self._rw)
         if via is not None:
             return seq() == via
         return km == self.net.dist_from(x).get(y, INF)
@@ -518,16 +593,19 @@ class Route:
                 return True
         return False
 
-    def interps(self, x, y):
-        """every interpretation of the train hop x -> y on this route: tuple of (from position, to position, km10,
-        hop kind, excursion index or -1).  Without turn-backs: at most one M hop (= usable())."""
-        k = (x, y)
+    def interps(self, x, y, railway=None):
+        """every interpretation of the train hop x -> y (of a train of `railway`) on this route: tuple of (from
+        position, to position, km10, hop kind, excursion index or -1).  Without turn-backs: at most one M hop
+        (= usable())."""
+        rk = hop_via_railway_key(x, y, railway)
+        k = (x, y) if rk is None else (x, y, rk)
         got = self._ic.get(k)
         if got is not None:
             return got
+        self._rw = rk                       # the railway _ok passes on to Network.via (None: does not matter)
         out = []
         R, cum = self.R, self.cum
-        u = self.usable(x, y)
+        u = self.usable(x, y, rk)
         if u is not None:
             p, q = u
             out.append((p, q, cum[q] - cum[p], HK_M, -1))
@@ -573,8 +651,15 @@ class Route:
         got = self._ic[k] = tuple(out)
         return got
 
-    def interps_sec(self, x, y):
+    def interps_sec(self, x, y, railway=None):
         """interps(x, y) without the M / J2 interpretations (= the ones a limited express may use with --ltdexp tb)"""
+        rk = hop_via_railway_key(x, y, railway)
+        if rk is not None:                  # railway-specific real path (HOP_VIA_RAILWAY)
+            k = (x, y, rk)
+            got = self._ics.get(k)
+            if got is None:
+                got = self._ics[k] = tuple(h for h in self.interps(x, y, rk) if h[3] in HK_SEC)
+            return got
         k = (x, y)
         got = self._ics.get(k)
         if got is None:
@@ -612,8 +697,71 @@ def load_records(calendar='SaturdayHoliday'):
     return list(recs.values())
 
 
-def load_night(path):
-    """-> (records: extra trains + replacement trains, all-night station set, cancels [(number, day, railways|None)])"""
+def night_wait_extra(path=DEF_NIGHT_EXTRA):
+    """the stations of the overnight-wait policy file with "enabled": true, sorted ([] if the file is missing)"""
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as f:
+        d = json.load(f)
+    seen, out = set(), []
+    for e in d.get('stations', []):
+        st, en = e.get('station'), e.get('enabled')
+        if not isinstance(st, str) or not st or not isinstance(en, bool):
+            raise ValueError(f'overnight-wait policy {path}: every entry needs a station name and '
+                             f'"enabled": true|false: {e!r}')
+        if st in seen:
+            raise ValueError(f'overnight-wait policy {path}: station {st} listed twice')
+        seen.add(st)
+        if en:
+            out.append(st)
+    return sorted(out)
+
+
+class NightSet(set):
+    """the all-night station set A; .extra = the stations of it added by the overnight-wait policy (sorted list)"""
+    def __init__(self, stations=(), extra=()):
+        super().__init__(stations)
+        self.extra = sorted(extra)
+
+    def __reduce__(self):              # keep .extra through pickling (multiprocessing)
+        return (NightSet, (list(self), self.extra))
+
+
+_NET_STATIONS = []
+
+
+def network_stations():
+    if not _NET_STATIONS:
+        _NET_STATIONS.append(frozenset(load_network().adj))
+    return _NET_STATIONS[0]
+
+
+def resolve_night_extra(extra, announced=()):
+    """extra = 'policy' (data/night_wait_extra.json of this tree) | None (none) | iterable of station names ->
+    sorted list; a station the network does not know, or one already in `announced`, is an error"""
+    if extra is None:
+        return []
+    names = night_wait_extra() if isinstance(extra, str) and extra == 'policy' else extra
+    if isinstance(names, str):
+        raise ValueError(f"night extra: expected 'policy', None or a list of stations, got {names!r}")
+    names = sorted(set(names))
+    if names:
+        known = network_stations()
+        bad = [s for s in names if s not in known]
+        if bad:
+            raise ValueError(f'overnight-wait extra station(s) unknown to the network: {", ".join(bad)}')
+        dup = [s for s in names if s in announced]
+        if dup:
+            raise ValueError(f'overnight-wait extra station(s) already all-night stations of the night file: '
+                             f'{", ".join(dup)}')
+    return names
+
+
+def load_night(path, extra='policy'):
+    """-> (records: extra trains + replacement trains, all-night station set A (a NightSet; .extra = the stations
+    added by the overnight-wait policy), cancels [(number, day, railways|None)]).
+    extra: 'policy' = add night_wait_extra() (this tree's data/night_wait_extra.json), None = add nothing, an
+    iterable = add exactly those station names (each must be a network station not already in allnight_stations)."""
     d = json.load(open(path, encoding='utf-8'))
     recs, cancels = [], []
     for t in list(d.get('trains', [])) + list(d.get('replacements', [])):
@@ -626,12 +774,15 @@ def load_night(path):
             cancels.append(t['cancel'])
     cancels += d.get('cancellations', [])
     cs = {(c['number'], int(c['day']), frozenset(c['railways']) if c.get('railways') else None) for c in cancels}
-    return recs, set(d.get('allnight_stations', [])), sorted(cs, key=lambda x: (x[1], x[0], sorted(x[2] or ())))
+    announced = set(d.get('allnight_stations', []))
+    ex = resolve_night_extra(extra, announced)
+    return (recs, NightSet(announced | set(ex), ex),
+            sorted(cs, key=lambda x: (x[1], x[0], sorted(x[2] or ()))))
 
 
-def load_allnight(path):
+def load_allnight(path, extra='policy'):
     """-> (records, all-night stations); cancellations are NOT applied here - use load_night + day_sets_for"""
-    recs, A, _ = load_night(path)
+    recs, A, _ = load_night(path, extra)
     return recs, A
 
 
@@ -733,7 +884,7 @@ class Hops:
                 if plain:                   # no excursions: at most one (M) interpretation per hop (as before)
                     prev = None
                     for k in range(len(st) - 1):
-                        u = usable(st[k][0], st[k + 1][0])
+                        u = usable(st[k][0], st[k + 1][0], r['railway'])
                         if u is None:
                             prev = None
                             continue
@@ -749,7 +900,7 @@ class Hops:
                     continue
                 prev = ()
                 for k in range(len(st) - 1):
-                    hs = ip(st[k][0], st[k + 1][0])
+                    hs = ip(st[k][0], st[k + 1][0], r['railway'])
                     if not hs:
                         prev = ()
                         continue
@@ -818,15 +969,25 @@ class Hops:
 
 # ----------------------------------------------------------------------------- search
 class Params:
-    def __init__(self, transfers, w_start=1515, w_end=1695, allnight=frozenset()):
-        self.transfers, self.w_start, self.w_end, self.A = transfers, w_start, w_end, set(allnight)
+    def __init__(self, transfers, w_start=1515, w_end=1695, allnight=frozenset(), extra=None):
+        """allnight = A (incl. the policy's extra stations); extra = which of them come from the overnight-wait
+        policy (default: allnight.extra of a NightSet from load_night, else none) - only used to mark them"""
+        ex = getattr(allnight, 'extra', ()) if extra is None else extra
+        self.transfers, self.w_start, self.w_end = transfers, w_start, w_end
+        self.A = NightSet(allnight, ex)
+        self.extra = frozenset(self.A.extra)
 
 
-def search(H, P, start, full=False, latest_board=INF, init=None):
+def search(H, P, start, full=False, latest_board=INF, init=None, tau=None):
     """Connection scan; initial boarding at R[0] with start <= dep <= latest_board.  Returns dict with par/how arrays, labels and the best target hop.
     init = (i, t, railway): instead, the rider is standing at position i (= route index for the main positions) since
     time t, having arrived by `railway` (boarding there needs the transfer time and obeys the overnight rule; only
     departures >= start are scanned).
+    tau = None: the overnight rule with A = P.A (the FULL rule: the policy's extra stations P.extra are all-night
+    stations).  tau = a minute: the extra stations are NOT in A; a wait [arr, dep] at one of them is allowed iff
+    dep <= w_start or arr >= tau (tau = w_end: the strict reading; w_start < tau < w_end: the threshold rule of the
+    tie-break, see plan_search).  Implemented as the second label "earliest arrival >= thr[position]" with
+    thr = w_end at every other position and tau at the extra stations' positions.
     Labels are kept per position (Route.pst = station of a position); an arrival at an out-position O[e,c,m] is also
     a label at its turn-round twin B[e,c,m] (Route.twin); the trip ends at any position of Route.targets."""
     rt = H.route
@@ -834,7 +995,13 @@ def search(H, P, start, full=False, latest_board=INF, init=None):
     tg = rt.istgt
     twin = rt.twin
     Ws, We = P.w_start, P.w_end
-    isA = [s in P.A for s in ST]
+    if tau is None:
+        isA = [s in P.A for s in ST]
+        thr = [We] * len(ST)
+    else:
+        xs = P.extra
+        isA = [s in P.A and s not in xs for s in ST]
+        thr = [tau if s in xs else We for s in ST]
     tr = P.transfers
     dep, arr, frm, to, rail, succ = H.dep, H.arr, H.frm, H.to, H.rail, H.succ
     lab = [None] * rt.npos            # rail -> [t1, h1, t2, h2]
@@ -845,7 +1012,7 @@ def search(H, P, start, full=False, latest_board=INF, init=None):
     SENT = H.n                        # pseudo hop of the init label
     if init is not None:
         ii, ti, ri = init
-        lab[ii] = {ri: [ti, SENT, ti if ti >= We else INF, SENT if ti >= We else -1]}
+        lab[ii] = {ri: [ti, SENT, ti if ti >= thr[ii] else INF, SENT if ti >= thr[ii] else -1]}
         if twin is not None and twin[ii] >= 0:
             lab[twin[ii]] = {ri: list(lab[ii][ri])}
     for c in range(bisect.bisect_left(dep, start), H.n):
@@ -867,7 +1034,7 @@ def search(H, P, start, full=False, latest_board=INF, init=None):
                 if L is None:
                     continue
                 okA = isA[i] or d <= Ws
-                late = d >= We
+                late = d >= thr[i]
                 rc = rail[c]
                 sid = ST[i]
                 bh, bs = -1, -INF
@@ -900,7 +1067,7 @@ def search(H, P, start, full=False, latest_board=INF, init=None):
             v = L[rail[c]] = [INF, -1, INF, -1]
         if a < v[0]:
             v[0], v[1] = a, c
-        if a >= We and a < v[2]:
+        if a >= thr[j] and a < v[2]:
             v[2], v[3] = a, c
         if twin is not None and twin[j] >= 0:
             L = lab[twin[j]]
@@ -911,12 +1078,86 @@ def search(H, P, start, full=False, latest_board=INF, init=None):
                 v = L[rail[c]] = [INF, -1, INF, -1]
             if a < v[0]:
                 v[0], v[1] = a, c
-            if a >= We and a < v[2]:
+            if a >= thr[twin[j]] and a < v[2]:
                 v[2], v[3] = a, c
         if tg[j] and a < best:
             best, besth = a, c
-    return {'best': best if besth >= 0 else None, 'besth': besth, 'par': par, 'how': how, 'lab': lab,
-            'start': start}
+    out = {'best': best if besth >= 0 else None, 'besth': besth, 'par': par, 'how': how, 'lab': lab,
+           'start': start}
+    if init is not None:
+        out['init'] = init
+    return out
+
+
+# ----------------------------------------------------------------------------- tie-break of the overnight policy
+NIGHT_MODES = ('none', 'strict-equal', 'from', 'full')
+# version of the tie-break (enters the cache keys of the sweeps when an overnight-wait policy is in force)
+NIGHT_TIEBREAK = 1
+
+
+def has_extra_position(H, P):
+    """does the route have a position at one of the policy's extra stations (P.extra)?"""
+    xs = P.extra
+    return bool(xs) and any(s in xs for s in H.route.pst)
+
+
+def plan_search(H, P, start, latest_board=INF, init=None):
+    """search() for a PLAN (an itinerary that is exported, printed or compared leg by leg), with the tie-break of
+    the overnight-wait policy (module docstring, rule 5).  The arrival is always that of the FULL rule (search with
+    the extra stations in A); only the itinerary may differ:
+      no extra station in force (P.extra empty): the plain search, result unchanged (no 'night_extra' key);
+      FULL infeasible or no route position at an extra station: the FULL plan, mode 'none';
+      STRICT (tau = w_end) reaches FULL's arrival: the STRICT plan, mode 'strict-equal';
+      else the largest integer tau in (w_start, w_end) whose threshold search (search(..., tau=tau)) reaches FULL's
+      arrival (binary search; the arrival is monotone in tau): that plan, mode 'from', night_extra_from = tau;
+      no such tau: the FULL plan, mode 'full'.
+    Only the start of the reliance is minimised, not its minutes inside W (module docstring, rule 5).
+    -> the search result of the plan used, with res['night_extra'] = {'mode', 'from' (tau or None), 'n_searches'}."""
+    full = search(H, P, start, latest_board=latest_board, init=init)
+    if not P.extra:
+        return full
+    a = full['best']
+    if a is None or not has_extra_position(H, P):
+        full['night_extra'] = {'mode': 'none', 'from': None, 'n_searches': 1}
+        return full
+    Ws, We = P.w_start, P.w_end
+    strict = search(H, P, start, latest_board=latest_board, init=init, tau=We)
+    n = 2
+    if strict['best'] == a:
+        strict['night_extra'] = {'mode': 'strict-equal', 'from': None, 'n_searches': n}
+        return strict
+    lo, hi = Ws + 1, We - 1
+    got = None
+    if lo <= hi:
+        r = search(H, P, start, latest_board=latest_board, init=init, tau=lo)
+        n += 1
+        if r['best'] == a:
+            got = r
+            while lo < hi:                       # invariant: tau = lo reaches a; every tau > hi does not
+                mid = (lo + hi + 1) // 2
+                r = search(H, P, start, latest_board=latest_board, init=init, tau=mid)
+                n += 1
+                if r['best'] == a:
+                    lo, got = mid, r
+                else:
+                    hi = mid - 1
+    if got is None:
+        full['night_extra'] = {'mode': 'full', 'from': None, 'n_searches': n}
+        return full
+    got['night_extra'] = {'mode': 'from', 'from': lo, 'n_searches': n}
+    return got
+
+
+def night_extra_use(P, transfers, init_wait=None, date0=DATE0):
+    """the waits of a plan at an extra station of the policy (P.extra) that intersect W: [{station, arr, dep, arr_abs,
+    dep_abs, minutes_inside_W}] (init_wait = (station, arr, dep): the initial wait of an init search)"""
+    Ws, We = P.w_start, P.w_end
+    ws = [(t['sid'], t['arrive_abs'], t['depart_abs']) for t in transfers]
+    if init_wait is not None:
+        ws.insert(0, init_wait)
+    return [{'station': s, 'arr': fmt(a, date0), 'dep': fmt(d, date0), 'arr_abs': a, 'dep_abs': d,
+             'minutes_inside_W': min(d, We) - max(a, Ws)}
+            for s, a, d in ws if s in P.extra and a < We and d > Ws]
 
 
 # ----------------------------------------------------------------------------- itinerary
@@ -1001,6 +1242,8 @@ def build_itinerary(H, P, res, date0=DATE0, extra=None, keep_rails=False):
                           'wait_min': b['dep_abs'] - a['arr_abs'], 'min_required': req,
                           'buffer_min': b['dep_abs'] - a['arr_abs'] - req,
                           'allnight_station': b['from'] in P.A})
+        if P.extra:
+            transfers[-1]['night_extra_station'] = b['from'] in P.extra
         if tbon:
             transfers[-1]['off_route'] = b['from_off']
     tbs = []
@@ -1033,11 +1276,15 @@ def build_itinerary(H, P, res, date0=DATE0, extra=None, keep_rails=False):
             pieces.append({'where': t['sid'], 'from': fmt(max(t['arrive_abs'], Ws), date0),
                            'to': fmt(min(t['depart_abs'], We), date0),
                            'minutes': min(t['depart_abs'], We) - max(t['arrive_abs'], Ws)})
+            if P.extra:
+                pieces[-1]['night_extra_station'] = t['sid'] in P.extra
     if pieces:
         stn = [p for p in pieces if p['where'] != 'on train']
         main = max(stn, key=lambda p: p['minutes']) if stn else None
         overnight = {'where': main['where'] if main else 'on train',
                      'from': fmt(Ws, date0), 'to': fmt(We, date0), 'pieces': pieces}
+        if P.extra:
+            overnight['night_extra_station'] = bool(main) and main['where'] in P.extra
     elif legs[-1]['arr_abs'] <= Ws:
         overnight = None
     else:
@@ -1056,6 +1303,17 @@ def build_itinerary(H, P, res, date0=DATE0, extra=None, keep_rails=False):
         out['ridden_km'] = (cum[-1] + sum(round(t['extra_km'] * 10) for t in tbs)) / 10
         out['max_overlap_level'] = max((t['overlap_level'] for t in tbs), default=0)
         out['ltdexp_legs'] = sum(1 for l in legs if l['ltdexp'])
+    if P.extra:                     # tie-break of the overnight-wait policy (rule 5; plan_search)
+        ini = res.get('init')
+        iw = None if ini is None else (ST[ini[0]], ini[1], legs[0]['dep_abs'])
+        out['night_extra_use'] = night_extra_use(P, transfers, iw, date0)
+        ne = res.get('night_extra')
+        if ne is None:              # a plain search (an analysis, e.g. robust_x2): the FULL rule
+            ne = {'mode': 'full' if has_extra_position(H, P) else 'none', 'from': None}
+        out['night_extra_mode'] = ne['mode']
+        if ne['mode'] == 'from':
+            out['night_extra_from'] = fmt(ne['from'], date0)
+            out['night_extra_from_abs'] = ne['from']
     return out
 
 
@@ -1108,6 +1366,8 @@ def explain(H, P, start, date0=DATE0, n_show=12, latest_board=INF):
                                    for l in it['legs']]
     fst = ST[furthest]
     out['furthest_is_allnight_station'] = fst in P.A
+    if P.extra:
+        out['furthest_is_night_extra_station'] = fst in P.extra
     fps = [furthest] + ([rt.twin[furthest]] if rt.twin is not None and rt.twin[furthest] >= 0 else [])
     deps = sorted((h for p in fps for h in H.by_from[p]), key=lambda h: H.dep[h])
 
@@ -1159,11 +1419,12 @@ def setup(args, route_path=None, tb=None):
         day_sets = day_sets_for(recs, args.days)
         print('night file: none (--no-allnight)', file=sys.stderr)
     else:
-        an, A, cancels = load_night(args.allnight)
+        an, A, cancels = load_night(args.allnight, extra=night_extra_of(args))
         day_sets = day_sets_for(recs, args.days, an, cancels)
         n_c = sum(len(recs) - len(ds[0]) for ds in day_sets[:-1])
+        xs = f' incl. {len(A.extra)} by the overnight-wait policy: {", ".join(A.extra)}' if A.extra else ''
         print(f'night file: {os.path.relpath(args.allnight, ROOT)} ({len(an)} night/replacement records, '
-              f'{len(cancels)} cancel rules -> {n_c} regular records dropped, {len(A)} all-night stations)',
+              f'{len(cancels)} cancel rules -> {n_c} regular records dropped, {len(A)} all-night stations{xs})',
               file=sys.stderr)
     H = Hops(rt, day_sets, ltdexp_of(args))
     tr = load_transfers(args.transfers, args.min_transfer_scale, args.default_transfer)
@@ -1187,12 +1448,25 @@ def ltdexp_of(args):
     return v if v else ('all' if args.allow_ltdexp else 'no')
 
 
+def night_extra_of(args):
+    """the overnight-wait extra stations the CLI args ask for: [] with --no-allnight or --no-night-extra, else the
+    enabled stations of --night-extra PATH (default: this tree's data/night_wait_extra.json)"""
+    if getattr(args, 'no_allnight', False) or getattr(args, 'no_night_extra', False):
+        return []
+    return night_wait_extra(getattr(args, 'night_extra', None) or DEF_NIGHT_EXTRA)
+
+
 def flags_dict(args):
     lx = ltdexp_of(args)
     out = {'calendar': args.calendar, 'days': args.days, 'allnight': not args.no_allnight,
            'allow_ltdexp': lx == 'all', 'min_transfer_scale': args.min_transfer_scale,
            'default_transfer': args.default_transfer, 'w_start': args.w_start, 'w_end': args.w_end,
-           'allnight_file': None if args.no_allnight else os.path.relpath(os.path.abspath(args.allnight), ROOT)}
+           'allnight_file': None if args.no_allnight else os.path.relpath(os.path.abspath(args.allnight), ROOT),
+           # since 2026-12-10: the minimum-transfer table used (repository-relative path), so that a checker of a
+           # plans file (e.g. the x075 / x050 profile files of src/plans_profiles.py) need not assume the std table
+           'transfers': os.path.relpath(os.path.abspath(getattr(args, 'transfers', DEF_TRANSFERS)), ROOT),
+           # the overnight-wait policy applied (stations added to A outside JR's announced sections; [] = strict)
+           'night_wait_extra': night_extra_of(args)}
     tb = tb_config(args)
     if tb.on:                       # turn-back flags only when used: off-mode JSON stays as before
         out.update({'turnback': tb.mode, 'tb_overlap': tb.overlap, 'tb_rules': tb.rules_name(),
@@ -1206,12 +1480,14 @@ _G = {}
 
 
 def _worker(start):
+    """earliest arrival when boarding at R[0] exactly at `start` (latest_board = start, as plan_for does)"""
     H, P = _G['H'], _G['P']
-    res = search(H, P, start, latest_board=_G['until'])
+    res = search(H, P, start, latest_board=start)
     if res['best'] is None:
         return start, None
     hops = chain(res, res['besth'])
-    return start, (H.dep[hops[0]], res['best'])
+    assert H.dep[hops[0]] == start, (start, H.dep[hops[0]])
+    return start, (start, res['best'])
 
 
 def scaled(P, factor):
@@ -1222,8 +1498,13 @@ def scaled(P, factor):
 
 
 def profile(H, P, t_from, t_until, jobs=8):
-    """Run the search for every distinct boarding departure at R[0] in [t_from, t_until].
-    -> (n_starts, n_feasible, sorted distinct (first dep, arr) pairs, Pareto list)"""
+    """For every distinct boarding departure s at R[0] in [t_from, t_until]: the earliest arrival when boarding
+    exactly at s (search with latest_board = s).  pairs = every feasible (s, arrival); the Pareto list (no other
+    pair leaves later and arrives no later) is derived from them.
+    -> (n_starts, n_feasible = len(pairs), sorted (first dep, arr) pairs, Pareto list)
+    (Before the second round of 2026-12-10 fixes: each start searched with boarding allowed until t_until and kept the distinct
+    (first dep, arr) of the plans found, so a first departure was dropped when a later boarding reached the same
+    arrival; feasibility, earliest arrival, latest departure and the Pareto list are the same under both.)"""
     starts = sorted({H.dep[h] for h in H.by_from[0] if t_from <= H.dep[h] <= t_until})
     _G['H'], _G['P'], _G['until'] = H, P, t_until
     if jobs > 1 and len(starts) > 4:
@@ -1246,8 +1527,8 @@ def options(H, P, t_from, t_until, jobs=8, date0=DATE0, extra=None):
     robustP = scaled(P, 2)
     opts = []
     for d, a in pareto:
-        it = build_itinerary(H, P, search(H, P, d, latest_board=t_until), date0)
-        rres = search(H, robustP, d, latest_board=d)      # same first train, transfer times x2
+        it = build_itinerary(H, P, plan_search(H, P, d, latest_board=t_until), date0)
+        rres = search(H, robustP, d, latest_board=d)      # same first train, transfer times x2 (FULL rule)
         rit = build_itinerary(H, robustP, rres, date0)
         opts.append({'dep': fmt(d, date0), 'arr': fmt(a, date0), 'dep_abs': d, 'arr_abs': a,
                      'duration_min': a - d, 'itinerary': it, 'robust_x2': rit})
@@ -1292,7 +1573,7 @@ def positions_from(H, i):
 
 def plan_for(H, P, d, date0=DATE0):
     """the earliest-arrival itinerary whose first train leaves R[0] exactly at d, with a miss analysis per transfer"""
-    it = build_itinerary(H, P, search(H, P, d, latest_board=d), date0, keep_rails=True)
+    it = build_itinerary(H, P, plan_search(H, P, d, latest_board=d), date0, keep_rails=True)
     if not it['feasible']:
         return it
     arr = it['end']['abs']
@@ -1310,6 +1591,13 @@ def plan_for(H, P, d, date0=DATE0):
                                    if l['train_id'].startswith('Official.X.') or l['train_id'].startswith('AllNight.')]
     it['replacement_legs'] = [f"{l['train']} {l['from']}→{l['to']} {l['dep']}" for l in legs
                               if l['train_id'].startswith('Official.R.')]
+    # JR's all-day dated notes for 12/31 and 1/1 (src/build_dated_notes.py), kept apart from the New-Year-night lists
+    # above: Dated.X.* = dated extra trains (incl. limited expresses), Dated.R.* = dated time changes (時変 / 臨停).
+    # Dated.T.* records are unchanged copies (same physical train / through-link chains) and are not listed.
+    it['dated_extra_legs'] = [f"{l['train']} {l['from']}→{l['to']} {l['dep']}" for l in legs
+                              if l['train_id'].startswith('Dated.X.')]
+    it['dated_change_legs'] = [f"{l['train']} {l['from']}→{l['to']} {l['dep']}" for l in legs
+                               if l['train_id'].startswith('Dated.R.')]
     ss = {}
     for kind in ('critical', 'delaying'):
         xs = [t for t in it['transfers'] if t[kind]]
@@ -1424,6 +1712,9 @@ def render_departures_md(D, options=None):
     L.append(f"Flags: {', '.join(f'{k}={v}' for k, v in fl.items())}  ")
     L.append(f"Night file: `{fl.get('allnight_file')}`; overnight window W = {fl.get('w_start')}–{fl.get('w_end')} "
              f"(waiting at a station during W only at an all-night station).  ")
+    if fl.get('night_wait_extra'):
+        L.append(f"Overnight-wait policy: waiting in W also allowed at {', '.join(fl['night_wait_extra'])} (☆; outside "
+                 f"JR's announced all-night sections, data/night_wait_extra.json).  ")
     L.append(f"First departures tried: {D['n_boarding_departures_tried']} in {D['window'][0]}–{D['window'][1]}; "
              f"feasible plans: {D['n_plans']}.")
     L.append('')
@@ -1445,6 +1736,8 @@ def render_departures_md(D, options=None):
     for k, it in enumerate(D['plans'], 1):
         ss = it['slack_summary']
         on = it['overnight']['where'] if it.get('overnight') else '-'
+        if it.get('overnight') and it['overnight'].get('night_extra_station'):
+            on += ' ☆'
         dur = it['duration_min']
         star = ' **(recommended)**' if it['start']['abs'] == rec else ''
         cb = ss['min_critical_buffer_by_phase']
@@ -1476,12 +1769,15 @@ def render_plan(it, title):
     L.append('')
     on = it.get('overnight')
     if on:
-        L.append(f"**Overnight location:** {on['where']}  ")
+        L.append(f"**Overnight location:** {on['where']}{' ☆' if on.get('night_extra_station') else ''}  ")
         for p_ in on.get('pieces', []):
-            L.append(f"- {p_['where']}{' (' + p_['train'] + ')' if p_.get('train') else ''}: {p_['from']} – {p_['to']} "
+            L.append(f"- {p_['where']}{' ☆' if p_.get('night_extra_station') else ''}"
+                     f"{' (' + p_['train'] + ')' if p_.get('train') else ''}: {p_['from']} – {p_['to']} "
                      f"({p_['minutes']} min inside W)")
     L.append(f"\nAll-night special (extra) trains ridden: {', '.join(it['allnight_special_legs']) or 'none'}  ")
     L.append(f"Time-changed (時変) trains ridden: {', '.join(it['replacement_legs']) or 'none'}")
+    L.append(f"  \nDated extra trains of 12/31 – 1/1 ridden: {', '.join(it.get('dated_extra_legs', [])) or 'none'}  ")
+    L.append(f"Dated time-changed trains of 12/31 – 1/1 ridden: {', '.join(it.get('dated_change_legs', [])) or 'none'}")
     L.append('')
     L.append('### Per-transfer slack')
     L.append('')
@@ -1497,7 +1793,8 @@ def render_plan(it, title):
             f"{t['if_missed_arrival']} (+{t['if_missed_delay_min']})" if t['if_missed_delay_min'] else
             f"{t['if_missed_arrival']} (no loss)")
         crit = '**' if t['critical'] else ('*' if t['delaying'] else '')
-        row = (f"| {k} | {t['sid']}{' ★' if t['allnight_station'] else ''} | {t['phase']} | {t['arrive']} | "
+        mark = ' ☆' if t.get('night_extra_station') else (' ★' if t['allnight_station'] else '')
+        row = (f"| {k} | {t['sid']}{mark} | {t['phase']} | {t['arrive']} | "
                f"{t['depart']} | {t['wait_min']} ({t['min_required']}) | {crit}{t['buffer_min']}{crit} | {miss} |")
         if full:
             row += (f" {t['latest_dep_same_arrival']} (+{t['extra_wait_same_arrival_min']}) | "
@@ -1506,6 +1803,9 @@ def render_plan(it, title):
     L.append('')
     L.append('★ = all-night station; **bold** buffer = critical transfer (missing it ends the trip), *italic* = '
              'delaying transfer (missing it delays the arrival).')
+    if any('night_extra_station' in t for t in it['transfers']):
+        L[-1] = L[-1].replace('★ = all-night station; ', '★ = all-night station; ☆ = waiting in W allowed by the '
+                              "project's overnight-wait policy (outside JR's announced sections); ")
     return L
 
 
@@ -1521,7 +1821,7 @@ def options_table(o):
         dur = op['duration_min']
         tight = '-' if it['min_buffer_min'] is None else f"{it['min_buffer_min']}@{it['tightest']}"
         on = it['overnight']
-        ons = '-' if on is None else on['where']
+        ons = '-' if on is None else on['where'] + (' ☆' if on.get('night_extra_station') else '')
         rarr = rb['end']['time'] + (f" (dep {rb['start']['time']})" if rb['start']['abs'] != op['dep_abs'] else '') \
             if rb['feasible'] else 'infeasible'
         lines.append(f"| {k} | {op['dep']} | {op['arr']} | {dur // 60}h{dur % 60:02d} | {it['n_transfers']} | "
@@ -1568,9 +1868,32 @@ def render_itinerary(it):
     on = it.get('overnight')
     if on:
         L.append('')
-        L.append(f"overnight: {on['where']}" + ''.join(
-            f"; {p['where']} {p['from']}–{p['to']}" for p in on.get('pieces', [])))
+        L.append(f"overnight: {on['where']}{' ☆' if on.get('night_extra_station') else ''}" + ''.join(
+            f"; {p['where']}{' ☆' if p.get('night_extra_station') else ''} {p['from']}–{p['to']}"
+            for p in on.get('pieces', [])))
+    if 'night_extra_mode' in it:
+        L.append('')
+        L.append(night_extra_line(it))
     return '\n'.join(L)
+
+
+def night_extra_line(it):
+    """one Markdown line: which tie-break mode of the overnight-wait policy the plan used (rule 5, plan_search)"""
+    m = it['night_extra_mode']
+    use = '; '.join(f"{u['station']} ☆ {u['arr']}–{u['dep']} ({u['minutes_inside_W']} min inside W)"
+                    for u in it.get('night_extra_use') or [])
+    if m == 'none':
+        txt = 'no ☆ station on the route'
+    elif m == 'strict-equal':
+        txt = "same arrival with JR's announced all-night sections alone; this is the plan of the strict reading"
+    elif m == 'from':
+        txt = (f"the arrival needs a wait at a ☆ station inside W; the plan waits there "
+               f"only from {it.get('night_extra_from')} on (latest such threshold that keeps the arrival)")
+    else:
+        txt = ("plan of the FULL rule (☆ stations count as all-night stations for the whole window; for a selected "
+               "plan: no threshold inside W keeps the arrival)")
+    return (f"Overnight-wait policy (tie-break): mode {m}" + (f" {it.get('night_extra_from')}" if m == 'from' else '')
+            + f" – {txt}" + (f"; waits: {use}" if use else '') + '.')
 
 
 def main(argv=None):
@@ -1587,6 +1910,11 @@ def main(argv=None):
     ap.add_argument('--w-start', default='25:15')
     ap.add_argument('--w-end', default='28:15')
     ap.add_argument('--no-allnight', action='store_true')
+    ap.add_argument('--night-extra', default=None,
+                    help=f'overnight-wait policy file (default: {os.path.relpath(DEF_NIGHT_EXTRA, ROOT)}); its '
+                         'enabled stations are added to the all-night set')
+    ap.add_argument('--no-night-extra', action='store_true',
+                    help='apply no overnight-wait extra station (announced all-night sections only = strict)')
     ap.add_argument('--allow-ltdexp', action='store_true', help='= --ltdexp all')
     ap.add_argument('--ltdexp', choices=list(LTDEXP), default=None,
                     help='limited expresses: no (default), tb (only on hops that ride a turn-back section), all')
@@ -1617,6 +1945,10 @@ def main(argv=None):
         tb_config(args)
     except ValueError as e:
         ap.error(str(e))
+    if args.night_extra and args.no_night_extra:
+        ap.error('--night-extra contradicts --no-night-extra')
+    if args.night_extra and not os.path.exists(args.night_extra):
+        ap.error(f'--night-extra: no such file: {args.night_extra}')
     if args.allow_ltdexp and args.ltdexp not in (None, 'all'):
         ap.error(f'--allow-ltdexp (= --ltdexp all) contradicts --ltdexp {args.ltdexp}')
 
@@ -1649,12 +1981,13 @@ def main(argv=None):
     try:
         H, P = setup(args)
     except ValueError as e:
-        if 'tb-require' not in str(e) and 'turnback' not in str(e):
+        if 'tb-require' not in str(e) and 'turnback' not in str(e) and 'overnight-wait' not in str(e) \
+                and 'night_wait_extra' not in str(e):
             raise
         ap.error(str(e))
     extra = {'flags': flags_dict(args)}
     if args.cmd == 'plan':
-        res = search(H, P, pmin(args.start), latest_board=pmin(args.latest_board))
+        res = plan_search(H, P, pmin(args.start), latest_board=pmin(args.latest_board))
         out = build_itinerary(H, P, res, extra=extra)
         print(render_itinerary(out))
         if not out['feasible']:

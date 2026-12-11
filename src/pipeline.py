@@ -9,6 +9,13 @@ Options: --p2-sample N   run P2 only on a random sample of N pairs
 
 Each step reads its inputs from data/ (parquet / txt) written by the previous steps,
 so single steps can be re-run.  Timings are accumulated in data/parquet/timings.json.
+
+Unsold pairs (data/unsold_pairs.json; added 2026-12-10 after a cross-validation): JR sells no ticket between the
+stations of such a pair (旅客営業規則 第16条の5: 常磐線 北千住・綾瀬).  P4 keeps the pair's row in
+pairs.parquet (dist10, longest10 are facts of the network) but writes fare_ic = fare_ticket = NULL and
+sold = false (sold = true for every other pair).  Every fare-based step (P5 ladder, P6 minimum-fare
+class / ladder winners / counts, P7 export, summary) selects `sold` pairs only, so an unsold pair is in
+no fare class.  results.json carries the list under fare.unsold and the count in stats.n_unsold_pairs.
 """
 import argparse
 import heapq
@@ -34,6 +41,7 @@ JGRAPH = os.path.join(DATA, "jgraph.txt")
 JJSON = os.path.join(DATA, "junction_graph.json")
 FARE_DB = os.path.join(DATA, "raw", "farert", "jrdbNewest.txt")
 TIMINGS = os.path.join(PQ, "timings.json")
+UNSOLD = os.path.join(DATA, "unsold_pairs.json")
 
 ARGS = None
 
@@ -112,6 +120,18 @@ def load_base():
 
 def seg_key(i, j):
     return (i, j) if i < j else (j, i)
+
+
+def load_unsold(idx):
+    """{(i, j) with i < j: entry} for data/unsold_pairs.json; fails on an unknown station."""
+    if not os.path.exists(UNSOLD):
+        return {}
+    out = {}
+    for e in json.load(open(UNSOLD, encoding="utf-8"))["pairs"]:
+        a, b = e["pair"]
+        assert a in idx and b in idx and a != b, f"unsold pair {a}-{b}: unknown station"
+        out[seg_key(idx[a], idx[b])] = e
+    return out
 
 
 # ------------------------------------------------------------------ P1
@@ -366,6 +386,7 @@ def p4():
     # are not sufficient in general: a mixed route of 7-10 km is charged by the 地方交通線 table (220 yen) while a
     # slightly longer 幹線-only route would cost 210, and a 地方交通線-only route is charged by its own table.
     # tests/verify/v3_fares.py re-derives every fare with an exact Pareto search and must agree.
+    unsold = load_unsold(idx)
     rows = []
     for a in range(n):
         bf, be = dijkstra(a, "f"), dijkstra(a, "e")
@@ -379,9 +400,13 @@ def p4():
                 ic, tk = fare_of(ek, fk, cc, kansen, chiho)
                 cands.append((ic, tk, fk))
             ic, tk, fk = min(cands)
-            rows.append((a, b, be[b][0], fk, ic, tk))
+            if (a, b) in unsold:     # no ticket is sold: the pair has no fare (fk10 kept as a distance)
+                ic, tk = None, None
+            rows.append((a, b, be[b][0], fk, ic, tk, (a, b) not in unsold))
+    for (a, b), e in sorted(unsold.items()):
+        log(f"P4: unsold pair {sids[a]} - {sids[b]} ({e['article']}): fare set to NULL, sold = false")
     c = con()
-    c.execute("create table f(a_idx int,b_idx int,dist10 int,fk10 int,fare_ic int,fare_ticket int)")
+    c.execute("create table f(a_idx int,b_idx int,dist10 int,fk10 int,fare_ic int,fare_ticket int,sold bool)")
     insert_rows(c, "f", rows)
     c.execute("create table si(idx int, sid varchar)")
     insert_rows(c, "si", list(enumerate(sids)))
@@ -390,11 +415,15 @@ def p4():
     primary = p2src if n_p2 == n * (n - 1) // 2 else pq("pairs_p3")
     col = "longest10" if primary == p2src else "longest10_cls"
     c.execute(f"""copy (select f.a_idx, f.b_idx, sa.sid a, sb.sid b, l.{col}::int longest10, f.dist10, f.fk10,
-                     f.fare_ic, f.fare_ticket
+                     f.fare_ic, f.fare_ticket, f.sold
               from f join '{primary}' l using (a_idx,b_idx) join si sa on sa.idx=f.a_idx join si sb on sb.idx=f.b_idx
               order by f.a_idx, f.b_idx) to '{pq('pairs')}' (format parquet)""")
     log(f"P4: pairs.parquet written ({len(rows)} rows) using longest from {os.path.basename(primary)}")
-    log(c.sql(f"select fare_ticket, count(*) n, max(longest10) from '{pq('pairs')}' group by 1 order by 1 limit 8"))
+    n_unsold, n_bad = c.execute(f"""select count(*) filter (where not sold),
+              count(*) filter (where (fare_ticket is null) <> (not sold) or (fare_ic is null) <> (not sold))
+              from '{pq('pairs')}'""").fetchall()[0]
+    assert n_unsold == len(unsold) and n_bad == 0, (n_unsold, n_bad)
+    log(c.sql(f"select fare_ticket, count(*) n, max(longest10) from '{pq('pairs')}' where sold group by 1 order by 1 limit 8"))
     save_timing("p4_fares", time.time() - t0, {"primary_longest_source": os.path.basename(primary)})
 
 
@@ -405,10 +434,10 @@ def p5():
     c.execute(f"create view P as select * from '{pq('pairs')}'")
     c.execute("""
       create table lad as
-      with lv as (select fare_ticket f, min(fare_ic) ic, max(longest10) best_exact10, count(*) n_at from P group by 1),
+      with lv as (select fare_ticket f, min(fare_ic) ic, max(longest10) best_exact10, count(*) n_at from P where sold group by 1),
       cum as (select f, ic, best_exact10, n_at, max(best_exact10) over (order by f) best10 from lv)
       select f fare_ticket, ic fare_ic, best10, best_exact10, n_at n_pairs_at_fare,
-        (select count(*) from P where P.fare_ticket<=cum.f and P.longest10=cum.best10) n_pairs,
+        (select count(*) from P where P.sold and P.fare_ticket<=cum.f and P.longest10=cum.best10) n_pairs,
         best10 > coalesce(lag(best10) over (order by f), -1) frontier
       from cum order by f
     """)
@@ -417,7 +446,7 @@ def p5():
     log(c.execute("""
       select l.fare_ticket, l.fare_ic, l.best10/10.0 km, l.n_pairs,
              (select a||' - '||b||' (dist '||(dist10/10.0)||' km, fare '||fare_ticket||')' from P
-              where P.fare_ticket<=l.fare_ticket and P.longest10=l.best10 order by dist10, a, b limit 1) example
+              where P.sold and P.fare_ticket<=l.fare_ticket and P.longest10=l.best10 order by dist10, a, b limit 1) example
       from lad l where frontier order by 1""").fetchall().__str__().replace("), (", "),\n ("))
     save_timing("p5_ladder", time.time() - t0)
 
@@ -490,8 +519,8 @@ def p6():
     sids, idx, seg, deg = route_tools()
     c = con()
     P = pq("pairs")
-    minfare = c.execute(f"select min(fare_ticket) from '{P}'").fetchone()[0]
-    mpairs = c.execute(f"""select a_idx,b_idx,longest10,dist10 from '{P}' where fare_ticket={minfare}
+    minfare = c.execute(f"select min(fare_ticket) from '{P}' where sold").fetchone()[0]
+    mpairs = c.execute(f"""select a_idx,b_idx,longest10,dist10 from '{P}' where sold and fare_ticket={minfare}
                            order by longest10 desc, a_idx, b_idx""").fetchall()
     pinfo = {(a, b): (L, d) for a, b, L, d in mpairs}
     os.makedirs(WORK, exist_ok=True)
@@ -584,7 +613,7 @@ def p6():
     frontier = c.execute(f"select fare_ticket, best10 from '{pq('ladder')}' where frontier order by 1").fetchall()
     lq, lmeta = [], []
     for f, best in frontier:
-        prs = c.execute(f"""select a_idx,b_idx,dist10,fare_ticket from '{P}' where fare_ticket<={f} and longest10={best}
+        prs = c.execute(f"""select a_idx,b_idx,dist10,fare_ticket from '{P}' where sold and fare_ticket<={f} and longest10={best}
                         order by dist10, a_idx, b_idx limit 3""").fetchall()
         for a, b, d, ft in prs:
             lq.append((a, b, -1, -1))
@@ -647,7 +676,11 @@ def p7():
     kansen, chiho = load_fare_tables()
     P = pq("pairs")
     fare_of_pair = {(a, b): (ic, tk, d) for a, b, ic, tk, d in
-                    c.execute(f"select a_idx,b_idx,fare_ic,fare_ticket,dist10 from '{P}'").fetchall()}
+                    c.execute(f"select a_idx,b_idx,fare_ic,fare_ticket,dist10 from '{P}' where sold").fetchall()}
+    unsold = [{"a": a, "b": b, "dist10": d, "longest10": L, "article": load_unsold(idx)[seg_key(ai, bi)]["article"]}
+              for ai, bi, a, b, d, L in c.execute(
+                  f"select a_idx,b_idx,a,b,dist10,longest10 from '{P}' where not sold order by 1,2").fetchall()]
+    assert len(unsold) == len(load_unsold(idx))
 
     def route_obj(rid, a, b, total10, stations_sid):
         st = [idx[s] for s in stations_sid]
@@ -669,8 +702,8 @@ def p7():
         f["endpoints"].append([r[1], r[2], r[3]])
     families = [{"id": k, **v} for k, v in sorted(fams.items(), key=lambda kv: (-kv[1]["best10"], kv[0]))]
     pair_best = [{"a": a, "b": b, "dist10": d, "longest10": L} for a, b, d, L in c.execute(
-        f"select a_idx,b_idx,dist10,longest10 from '{P}' where fare_ticket={minf} order by longest10 desc, dist10, a_idx, b_idx").fetchall()]
-    min_ic = c.execute(f"select min(fare_ic) from '{P}'").fetchone()[0]
+        f"select a_idx,b_idx,dist10,longest10 from '{P}' where sold and fare_ticket={minf} order by longest10 desc, dist10, a_idx, b_idx").fetchall()]
+    min_ic = c.execute(f"select min(fare_ic) from '{P}' where sold").fetchone()[0]
     rl = c.execute(f"select level_ticket,route_id,a_idx,b_idx,total10,stations from '{pq('routes_ladder')}' order by level_ticket, route_id").fetchall()
     rl_by = defaultdict(list)
     for f, rid, a, b, t, st in rl:
@@ -691,13 +724,14 @@ def p7():
                            "Route = simple path (no station twice) between two different stations; fare = cheapest A-B route.",
                            "Fares: JR East tables in force since 2026-03-14 (幹線/地方交通線, IC & ticket). 特定区間 special fares are ignored.",
                            "Fare = cheapest of: min-運賃計算キロ route, min-営業キロ route, shortest 幹線-only route, shortest 地方交通線-only route.",
+                           "Pairs between which no ticket is sold (fare.unsold, data/unsold_pairs.json: 北千住–綾瀬, 第16条の5) have no fare and are in no fare class.",
                            "Longest route per pair computed on the station graph (P2) and cross-checked by class decomposition on the junction graph (P3)."],
                  "p2_p3_mismatches": timings.get("p2_p3_mismatches")},
         "network": {"stations": stations, "segments": segments, "lines": lines,
                     "junctions": [i for i in range(n) if deg[i] >= 3]},
         "fare": {"kansen": [[k, ic, ticket(ic)] for k, ic in kansen if k <= 700],
                  "chiho": [[k, ic, ticket(ic)] for k, ic in chiho],
-                 "min_ticket": minf, "min_ic": min_ic},
+                 "min_ticket": minf, "min_ic": min_ic, "unsold": unsold},
         "minfare": {"ticket": minf, "ic": min_ic, "n_pairs": len(pair_best), "pair_best": pair_best,
                     "routes": routes, "families": families,
                     "champion_pair_count": meta6["champion_pair_count"], "all_pairs_count": meta6["all_pairs_count"],
@@ -706,7 +740,7 @@ def p7():
                     "champion_pair_routes_in_top_n": meta6.get("champion_pair_routes_in_top_n")},
         "ladder": ladder,
         "stats": {"n_stations": n, "n_segments": len(segs), "total_km10": sum(s[2] for s in segments),
-                  "n_pairs": n * (n - 1) // 2, "n_queries": {"p2": timings.get("p2_queries"), "p3": timings.get("p3_queries")},
+                  "n_pairs": n * (n - 1) // 2, "n_unsold_pairs": len(unsold), "n_queries": {"p2": timings.get("p2_queries"), "p3": timings.get("p3_queries")},
                   "timings": timings},
     }
     os.makedirs(OUT, exist_ok=True)
@@ -731,7 +765,7 @@ def summary():
     L.append("  junctions: " + " > ".join(jn))
     L.append(f"  simple routes for champion pair: {m6['champion_pair_count']}; all min-fare pairs: {m6['all_pairs_count']}")
     L.append("Top-15 minimum-fare pairs (longest, direct):")
-    for a, b, l, d in c.execute(f"select a,b,longest10,dist10 from '{P}' where fare_ticket={m6['min_ticket']} order by longest10 desc, dist10, a, b limit 15").fetchall():
+    for a, b, l, d in c.execute(f"select a,b,longest10,dist10 from '{P}' where sold and fare_ticket={m6['min_ticket']} order by longest10 desc, dist10, a, b limit 15").fetchall():
         L.append(f"  {a} - {b}: {l / 10:.1f} km (direct {d / 10:.1f})")
     for w, v in m6["within"].items():
         L.append(f"Min-fare routes within {int(w) / 10:g} km of champion: {v['n_routes']}" + ("" if v["exact"] else " (lower bound, K=100 truncation)"))
@@ -744,9 +778,11 @@ def summary():
         L.append(f"  fam {sk}: best {best / 10:.1f} km, {n} routes, endpoints {eps[:120]}")
     L.append("Fare ladder frontier (ticket / IC: longest km, pairs, example):")
     for f, ic, b, n, ex in c.execute(f"""select l.fare_ticket, l.fare_ic, l.best10, l.n_pairs,
-            (select a||' - '||b||' (direct '||(dist10/10.0)||' km)' from '{P}' p where p.fare_ticket<=l.fare_ticket and p.longest10=l.best10
+            (select a||' - '||b||' (direct '||(dist10/10.0)||' km)' from '{P}' p where p.sold and p.fare_ticket<=l.fare_ticket and p.longest10=l.best10
              order by dist10,a,b limit 1) from '{pq('ladder')}' l where frontier order by 1""").fetchall():
         L.append(f"  {f:>5} / {ic:>5}: {b / 10:7.1f} km  [{n}]  {ex}")
+    for a, b, e in c.execute(f"select a, b, dist10 from '{P}' where not sold order by a_idx, b_idx").fetchall():
+        L.append(f"Unsold pair (no ticket, no fare class): {a} - {b} (direct {e / 10:.1f} km)")
     L.append(f"P2/P3 cross-check: {tm.get('p2_p3_compared')} pairs compared, {tm.get('p2_p3_mismatches')} mismatches")
     L.append("Timings (s): " + ", ".join(f"{k}={v}" for k, v in tm.items() if isinstance(v, (int, float)) and not isinstance(v, bool)))
     s = "\n".join(L)

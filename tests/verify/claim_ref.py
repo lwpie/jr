@@ -21,7 +21,9 @@ A "model" = transfers x overnight rule.   transfers spec:
     + ',<station>>=<M>'           at least M minutes at that station (the larger of M and the table value)
   overnight spec:  std (01:15-04:15 only at all-night stations) | free (wait anywhere) | std+<station>+.. (these
     stations added to the all-night set; 'ome' = the 13 青梅線 stations that have New-Year night trains but are not in
-    the night file's all-night set) | ..@HH:MM-HH:MM (another window, e.g. std@25:15-28:00)
+    the night file's all-night set) | ..@HH:MM-HH:MM (another window, e.g. std@25:15-28:00).  Every spec but free
+    also includes the overnight-wait extra stations: those data/night_wait_extra.json enables (read by
+    tests/night_policy.py), or --night-extra-stations LIST|none
 A "walk set" = route x direction x turn-backs x limited expresses x night trains.   turn-back spec:
     none | req:<iid@apex>+<iid@apex>   (these required, every other matching instance optional: what the engine's
     --tb-require does) | only:<iid@apex>+...  (these required, nothing else may be ridden) | opt (all optional)
@@ -40,10 +42,21 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 import check_turnback as C   # noqa: E402  own matcher, Geo, TT
 import ref_turnback as RT    # noqa: E402  Walk, WalkTT, ref_search (explicit-walk reference)
 import schedule as S         # noqa: E402  DATA LOADERS ONLY
+import night_policy as NP    # noqa: E402  tests/night_policy.py (check_turnback put tests/ on sys.path)
 
 INF = 1 << 30
 OURS = os.path.join(ROOT, 'data/transfer_times.json')
 CLAIMS = os.path.join(ROOT, 'data/work/claim/claims.json')
+
+
+def load_claims(path=CLAIMS):
+    """the claim table: a local, hand-supplied file (not in the repository); a clear message when it is missing"""
+    if not os.path.exists(path):
+        raise SystemExit(f'{os.path.relpath(path, ROOT)} not found: a local, hand-supplied table (not in the '
+                         "repository) of a third party's claimed options for 北小金–馬橋: "
+                         '{"tight"|"relaxed": {"fwd"|"rev": [["HH:MM","HH:MM"], ...]}, "directions": {"fwd": ..., "rev": ...}}')
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
 
 
 def pm(s):
@@ -155,18 +168,26 @@ class Everywhere:
 
 # ------------------------------------------------------------------------------------------- data / walk sets
 _DATA = {}
+_XS = [None]      # --night-extra-stations: overnight-wait extra stations (None = those data/night_wait_extra.json enables)
+
+
+def night_extra():
+    """the overnight-wait extra stations every overnight spec except 'free' adds to the night file's set"""
+    return NP.extra_stations({}, NP.enabled() if _XS[0] is None else _XS[0])
 
 
 def data(night=True):
     """-> (net, geo, tt, all-night set, rules); night=False: no night file (no extra trains, no cancellations,
-    empty all-night set) = the engine's --no-allnight"""
+    empty all-night set) = the engine's --no-allnight.  With the night file the all-night set is its
+    allnight_stations (loaded without the engine's policy) + night_extra()"""
     if night not in _DATA:
         if 'base' not in _DATA:
             _DATA['base'] = (S.load_network(), S.load_records('SaturdayHoliday'),
                              json.load(open(C.DEF_RULES, encoding='utf-8')))
         net, recs, rules = _DATA['base']
         if night:
-            an, A, cancels = S.load_night(S.DEF_ALLNIGHT)
+            an, A, cancels = S.load_night(S.DEF_ALLNIGHT, extra=None)
+            A = set(A) | set(night_extra())
             day_sets = S.day_sets_for(recs, 2, an, cancels)
         else:
             A, day_sets = set(), S.day_sets_for(recs, 2)
@@ -355,8 +376,11 @@ def main(argv=None):
     ap.add_argument('--all', action='store_true', help='print every first departure, not only the Pareto options')
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--out')
+    ap.add_argument('--night-extra-stations', help="overnight-wait extra stations (comma list or 'none'; default: "
+                                                   'those data/night_wait_extra.json enables)')
     args = ap.parse_args(argv)
-    claims = json.load(open(CLAIMS, encoding='utf-8'))
+    _XS[0] = NP.parse_override(args.night_extra_stations)
+    claims = load_claims()
     res = {}
     for dr in args.dir.split(','):
         t0 = time.time()
@@ -364,7 +388,7 @@ def main(argv=None):
         models = {m: model(m, args.overnight, A) for m in args.models.split(';')}
         prof = profile(wts, models, pm(args.t_from), pm(args.until), args.jobs)
         print(f'# {args.route} {dr} ({R[0]} -> {R[-1]}), turn-backs {args.tb}, ltdexp {args.ltdexp}, night file '
-              f'{args.night}, overnight {args.overnight}: {len(wts)} walk(s) [{", ".join(w.walk.name for w in wts)}], '
+              f'{args.night}, overnight {args.overnight} (+ extra {night_extra()}): {len(wts)} walk(s) [{", ".join(w.walk.name for w in wts)}], '
               f'{len(next(iter(prof.values())))} first departures, {time.time() - t0:.0f}s')
         for mk, pf in prof.items():
             par = pareto(pf)

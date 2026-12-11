@@ -29,6 +29,16 @@ Steps (run with -I from the project root; every step is resumable, caches in dat
             stores the results in out/turnback_profiles.json validation
   all       everything in order
 Options: --jobs N (default 8), --force (ignore caches), --no-expect (do not stop on a difference from EXPECTED)
+Overnight-wait policy: the all-night set is that of src/sweep.py (night file + this tree's data/night_wait_extra.json,
+W.NIGHT_EXTRA; the schedule.py subprocesses read the same file); recorded as meta.flags.night_wait_extra, in every
+itinerary's flags and in the dep_* / whatif_* caches (a cache made under another policy is recomputed).  The EXPECTED
+numbers come in one set per policy (EXPECTED_SETS: strict = no extra station, default = 拝島), checked against the
+night file of 2026-12-11; a policy without a set stops the run unless --no-expect.  The set used is recorded in
+out/turnback_profiles.json validation.expected_numbers.
+Plan tie-break (schedule.plan_search, rule 5): every plan comes from the selection; with a non-empty policy the
+dep_* / whatif_* caches carry night_tiebreak = schedule.NIGHT_TIEBREAK and the departures files every plan's
+night_extra_mode (older caches are recomputed).  Export checks (拝島 in the policy) that the main 05:08 plans of
+p1048 / p1050 rev use the tie-break WHATIF_TIEBREAK and, in mode 'from', equal the what-if plans leg by leg.
 """
 import argparse, filecmp, json, os, subprocess, sys, time
 from collections import Counter
@@ -62,6 +72,8 @@ PLANS = {
                   'ridden10': 10496, 'label': 'community route', 'published': ('community',)},
 }
 WHATIF_W_END = '28:10'
+# tie-break of the main 05:08 plans (p1048 / p1050 rev) with 拝島 in the policy: (night_extra_mode, night_extra_from)
+WHATIF_TIEBREAK = {'std': ('from', '01/01 04:10'), 'x075': ('from', '01/01 04:10'), 'x050': ('strict-equal', None)}
 WHATIF_DEP = S.pmin('05:08')
 ARGS = None
 
@@ -78,7 +90,11 @@ def _e(n, window=None, pareto=None, arr_groups=None):
     return d
 
 
-EXPECTED = {
+# Two sets, keyed by the overnight-wait policy applied (W.NIGHT_EXTRA, data/night_wait_extra.json): the STRICT
+# set (no extra station; variants/strict/) and the DEFAULT set (拝島 allowed; the main tree).  Both were checked
+# on 2026-12-11 against `schedule.py departures` runs with the night file of sha256 c5e61aff... (7 through links
+# at 大崎 added; the runs and their summary are local work files, not in the repository).
+STRICT_EXPECTED = {
     ('champion', 'fwd', 'std'): _e(29, ('04:52', '09:43'), [('07:14', '16:35'), ('09:43', '20:27')]),
     ('champion', 'fwd', 'x075'): _e(29, ('04:52', '09:43'), [('07:14', '16:25'), ('08:46', '18:34'), ('09:43', '19:17')]),
     ('champion', 'fwd', 'x050'): _e(64, ('04:52', '15:09'), [('08:46', '16:05'), ('09:43', '19:05'), ('10:50', '20:06'),
@@ -107,14 +123,46 @@ EXPECTED = {
     ('community', 'rev', 'x050'): _e(39, None, [('09:33', '18:21'), ('10:24', '19:29')]),
 }
 # std arrival-set check for p1050 rev (15:21 or 17:51)
-EXPECTED_ARRSET = {('p1050', 'rev', 'std'): {'01/01 15:21', '01/01 17:51'}}
-EXPECTED_STD_REC = {   # out/turnback.json recommended plans and departure counts (fwd, rev)
+STRICT_ARRSET = {('p1050', 'rev', 'std'): {'01/01 15:21', '01/01 17:51'}}
+STRICT_STD_REC = {   # out/turnback.json recommended plans and departure counts (fwd, rev)
     'p1048': ('rev', '12/31 05:08', '01/01 15:21', (66, 32)),
     'p1050': ('rev', '12/31 05:08', '01/01 15:21', (66, 6)),
     'community': ('fwd', '12/31 07:14', '01/01 17:05', (29, 39)),
 }
-EXPECTED_CHAMP_REC_STD = {'fwd': ('12/31 07:14', '01/01 16:35'), 'rev': ('12/31 05:27', '01/01 17:21')}
-EXPECTED_WHATIF = {('p1048', 'std'): '01/01 13:48', ('p1048', 'x075'): '01/01 13:18'}
+STRICT_CHAMP_REC_STD = {'fwd': ('12/31 07:14', '01/01 16:35'), 'rev': ('12/31 05:27', '01/01 17:21')}
+STRICT_WHATIF = {('p1048', 'std'): '01/01 13:48', ('p1048', 'x075'): '01/01 13:18'}
+
+# DEFAULT set (拝島 allowed): the strict set with the only keys that change.  The 05:08 departure 馬橋 -> 北小金 of
+# p1048 / p1050 waits at 拝島 in the window for the 05:01 八高線 train: std 15:21 -> 13:48, x075 15:11 -> 13:18
+# (x050 13:08 either way); every other key, count and recommended plan equals the strict set.
+DEFAULT_EXPECTED = dict(STRICT_EXPECTED)
+DEFAULT_EXPECTED.update({
+    ('p1048', 'rev', 'std'): _e(32, ('04:45', '09:25'), [('05:08', '13:48'), ('06:05', '17:21'), ('09:25', '19:40')]),
+    ('p1048', 'rev', 'x075'): _e(39, ('04:45', '10:24'), [('05:08', '13:18'), ('06:25', '16:41'), ('10:24', '19:29')]),
+    ('p1050', 'rev', 'x075'): _e(8, ('04:45', '06:25'), [('05:08', '13:18'), ('06:25', '16:41')]),
+})
+DEFAULT_ARRSET = {('p1050', 'rev', 'std'): {'01/01 13:48', '01/01 17:51'}}
+DEFAULT_STD_REC = dict(STRICT_STD_REC)
+DEFAULT_STD_REC.update({'p1048': ('rev', '12/31 05:08', '01/01 13:48', (66, 32)),
+                        'p1050': ('rev', '12/31 05:08', '01/01 13:48', (66, 6))})
+DEFAULT_CHAMP_REC_STD = dict(STRICT_CHAMP_REC_STD)
+# the what-if (window ending 28:10) gives the same 05:08 arrivals as the default main result
+DEFAULT_WHATIF = dict(STRICT_WHATIF)
+
+EXPECTED_SETS = {
+    (): {'name': 'strict', 'EXPECTED': STRICT_EXPECTED, 'ARRSET': STRICT_ARRSET, 'STD_REC': STRICT_STD_REC,
+         'CHAMP_REC_STD': STRICT_CHAMP_REC_STD, 'WHATIF': STRICT_WHATIF},
+    ('拝島',): {'name': 'default', 'EXPECTED': DEFAULT_EXPECTED, 'ARRSET': DEFAULT_ARRSET, 'STD_REC': DEFAULT_STD_REC,
+               'CHAMP_REC_STD': DEFAULT_CHAMP_REC_STD, 'WHATIF': DEFAULT_WHATIF},
+}
+# the set of this tree's policy (None: no expected numbers for it; main() then stops unless --no-expect)
+EXPECTED_SET = EXPECTED_SETS.get(tuple(W.NIGHT_EXTRA))
+_X = EXPECTED_SET or {}
+EXPECTED = _X.get('EXPECTED', {})
+EXPECTED_ARRSET = _X.get('ARRSET', {})
+EXPECTED_STD_REC = _X.get('STD_REC', {})
+EXPECTED_CHAMP_REC_STD = _X.get('CHAMP_REC_STD', {})
+EXPECTED_WHATIF = _X.get('WHATIF', {})
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -133,6 +181,25 @@ _DONE = set()
 def fresh(path):
     """cache hit: exists and (without --force) or already (re)computed in this process"""
     return os.path.exists(path) and (not ARGS.force or path in _DONE)
+
+
+# version of the plan tie-break of the overnight-wait policy (schedule.plan_search) the caches must carry ({} when
+# no extra station is in force: the caches stay as before)
+TIEBREAK_KEY = {'night_tiebreak': S.NIGHT_TIEBREAK} if W.NIGHT_EXTRA else {}
+
+
+def policy_ok(doc):
+    """a cached dict made under this tree's policy and plan tie-break?"""
+    return doc.get('night_wait_extra', []) == W.NIGHT_EXTRA and doc.get('night_tiebreak') == \
+        TIEBREAK_KEY.get('night_tiebreak')
+
+
+def plans_fresh(path):
+    """fresh() for a `schedule.py departures` output: with extra stations in force, every plan must carry the
+    tie-break fields (night_extra_mode; older files are recomputed)"""
+    if not fresh(path):
+        return False
+    return not W.NIGHT_EXTRA or all('night_extra_mode' in p for p in jload(path)['plans'])
 
 
 def params_for(prof, w_end=None):
@@ -212,7 +279,7 @@ def step_champion():
     for prof in PROFILES:
         for d in DIRS:
             out = champ_path(d, prof)
-            if fresh(out):
+            if plans_fresh(out):
                 continue
             cmd = champ_cmd(d, prof, out)
             log('champion:', ' '.join(cmd[1:]))
@@ -264,7 +331,7 @@ def cached_full_departures(plan, prof):
     def fd(path, rid, rev, cfg, require, disable):
         assert cfg == PLANS[plan]['cfg'] and list(require) == PLANS[plan]['require']
         f = dep_cache(plan, prof, 'rev' if rev else 'fwd')
-        if not fresh(f):
+        if not fresh(f) or not policy_ok(jload(f)):
             mode, ov, lx = ST.CFGS[cfg]
             rt = S.Route(ST.stations_of(path), W.context()['net'], rid, rev,
                          tb=S.TBConfig(mode, ov, require=require, disable=disable))
@@ -272,6 +339,9 @@ def cached_full_departures(plan, prof):
             t0 = time.time()
             D = S.departures(H, P, W.T_FROM, W.T_UNTIL, ARGS.jobs)
             D['disable'] = list(disable)
+            if W.NIGHT_EXTRA:
+                D['night_wait_extra'] = W.NIGHT_EXTRA
+                D.update(TIEBREAK_KEY)
             jdump(D, f)
             _DONE.add(f)
             log(f'departures {plan} {prof} {"rev" if rev else "fwd"}: {D["n_plans"]} plans ({time.time() - t0:.0f} s)')
@@ -312,7 +382,9 @@ def step_plans():
 def whatif_one(plan, prof):
     f = os.path.join(WORK, f'whatif_{plan}_{prof}.json')
     if fresh(f):
-        return jload(f)
+        res = jload(f)
+        if policy_ok(res):
+            return res
     H = hops_for(plan, True, disable_for(plan, 'rev'))
     P = params_for(prof, WHATIF_W_END)
     n_st, n_ok, pairs, pareto = S.profile(H, P, W.T_FROM, W.T_UNTIL, ARGS.jobs)
@@ -322,10 +394,15 @@ def whatif_one(plan, prof):
            'first_dep': S.fmt(pairs[0][0]) if pairs else None, 'last_dep': S.fmt(pairs[-1][0]) if pairs else None,
            'pareto': [{'dep': S.fmt(d), 'arr': S.fmt(a), 'dep_abs': d, 'arr_abs': a} for d, a in pareto],
            'departures': [{'dep': S.fmt(d), 'arr': S.fmt(a), 'dep_abs': d, 'arr_abs': a} for d, a in pairs],
-           'itinerary_0508': it}
+           'itinerary_0508': it, **({'night_wait_extra': W.NIGHT_EXTRA} if W.NIGHT_EXTRA else {}), **TIEBREAK_KEY}
     jdump(res, f)
     _DONE.add(f)
     return res
+
+
+def legs_key(it):
+    """an itinerary's legs for a leg-by-leg comparison"""
+    return [(l['train_id'], l['train'], l['from'], l['dep_abs'], l['to'], l['arr_abs']) for l in it['legs']]
 
 
 def whatif_view(res, base_arr):
@@ -422,7 +499,7 @@ def tbdeps_run():
         for prof in PROFILES:
             for d in DIRS:
                 out = tb_path(plan, d, prof)
-                if fresh(out):
+                if plans_fresh(out):
                     continue
                 cmd = tb_cmd(plan, d, prof, out)
                 log('tbdeps:', ' '.join(cmd[1:]))
@@ -580,6 +657,16 @@ def table_view(prof):
             'factor': t.get('factor', 1.0), 'rounding': t.get('rounding')}
 
 
+def expected_numbers_view(problems):
+    """which EXPECTED set was asserted (recorded in out/turnback_profiles.json validation.expected_numbers)"""
+    return {'policy_night_wait_extra': W.NIGHT_EXTRA,
+            'set': EXPECTED_SET['name'] if EXPECTED_SET else None,
+            'n_keys': len(EXPECTED), 'asserted': not ARGS.no_expect,
+            'n_differences': len(problems),
+            'note': ('src/plans_profiles.py EXPECTED_SETS: one set per overnight-wait policy; a run with --no-expect '
+                     'exports even when numbers differ (then n_differences > 0 lists how many)')}
+
+
 def check_expected(key, summ, plans_dep_arr, problems):
     e = EXPECTED.get(key)
     if e is None:
@@ -644,7 +731,7 @@ def export_block(plan, prof, run, dep_by_dir):
            'ridden_km': run['candidate']['ridden10'] / 10, 'turnbacks_required': run['candidate']['require'],
            'stations': rf['stations'],
            'departures': {d: {kk: vv for kk, vv in v.items()} for d, v in run['directions'].items()},
-           'recommended_direction': k, 'plan': ST.tb_plan_view(pid, rec, run['flags']), 'itinerary_file': rel(f)}
+           'recommended_direction': k, 'plan': ST.tb_plan_view(pid, rec, doc['flags']), 'itinerary_file': rel(f)}
     raw_blk = json.loads(json.dumps(blk))            # before the annotations (std comparison)
     # ---- C annotations (additive keys only)
     rows, ann = annotate(rec)
@@ -693,6 +780,8 @@ def step_export():
         if prof == 'std':
             for d in DIRS:
                 r = champion['std'][d]['recommended']
+                if d not in EXPECTED_CHAMP_REC_STD:      # no expected set for this policy (--no-expect)
+                    continue
                 ok = (r['dep'], r['arr']) == EXPECTED_CHAMP_REC_STD[d]
                 std_checks.append({'check': f'champion {d} std recommended = {EXPECTED_CHAMP_REC_STD[d]}', 'ok': ok})
                 if not ok:
@@ -729,11 +818,12 @@ def step_export():
                 pubb = {k: v for k, v in node.items() if k in raw_blk}
                 eq = strip_ids(pubb) == strip_ids(raw_blk)
                 diff = sorted(k for k in raw_blk if strip_ids(raw_blk.get(k)) != strip_ids(node.get(k)))
-                kd, dep, arr, counts = EXPECTED_STD_REC[plan]
                 pv = blk['plan']
-                key_ok = (blk['recommended_direction'], pv['dep'], pv['arr'],
-                          (blk['departures']['fwd']['n_feasible_departures'],
-                           blk['departures']['rev']['n_feasible_departures'])) == (kd, dep, arr, counts)
+                got_key = (blk['recommended_direction'], pv['dep'], pv['arr'],
+                           (blk['departures']['fwd']['n_feasible_departures'],
+                            blk['departures']['rev']['n_feasible_departures']))
+                kd, dep, arr, counts = EXPECTED_STD_REC.get(plan, got_key)   # no expected set: not compared
+                key_ok = got_key == (kd, dep, arr, counts)
                 lx_ok = True
                 if plan == 'p1050':
                     lx_ok = any('かいじ 51号' in x['train'] or 'かいじ51号' in x['train'] for x in pv['ltdexp_legs'])
@@ -751,9 +841,13 @@ def step_export():
     wi = {'description': (
         "What-if only (does not change any main result): the overnight window ends at 04:10 instead of 04:15 on 01/01 "
         "(--w-end 28:10).  Then the New-Year train 9545M 立川 03:59 → 拝島 04:10 arrives exactly at the end of the "
-        "window, so waiting at 拝島 (not an all-night station) from 04:10 for the 05:01 八高線 train is allowed.  Same "
-        "plans as p1048 / p1050, direction 馬橋 → 北小金 (rev), same search otherwise; dep_0508 = the earliest-arrival "
-        "plan whose first train leaves 馬橋 at 05:08."), 'w_end': WHATIF_W_END, 'w_end_main': W.W_END, 'plans': {}}
+        "window, so waiting at 拝島 (not an all-night station of JR's announced sections) from 04:10 for the 05:01 "
+        "八高線 train is allowed.  Same plans as p1048 / p1050, direction 馬橋 → 北小金 (rev), same search otherwise; "
+        "dep_0508 = the earliest-arrival plan whose first train leaves 馬橋 at 05:08."
+        + ("  Under this tree's overnight-wait policy 拝島 is already an all-night station (data/night_wait_extra.json), "
+           "so the main results may already contain that wait; the what-if is kept for comparison."
+           if '拝島' in W.NIGHT_EXTRA else '')),
+          'w_end': WHATIF_W_END, 'w_end_main': W.W_END, 'night_wait_extra': W.NIGHT_EXTRA, 'plans': {}}
     for plan in ('p1048', 'p1050'):
         wi['plans'][plan] = {}
         for prof in PROFILES:
@@ -766,6 +860,25 @@ def step_export():
             ex = EXPECTED_WHATIF.get((plan, prof))
             if ex is not None and v['dep_0508'].get('arr') != ex:
                 problems.append(f"whatif {plan} {prof}: 05:08 -> {v['dep_0508'].get('arr')} != expected {ex}")
+            if '拝島' in W.NIGHT_EXTRA:
+                # tie-break (schedule.plan_search): where the main 05:08 plan needs 拝島 (mode 'from') it leans on it
+                # as late as possible, from 04:10 = the what-if plan (window ending 28:10) leg by leg.  (x050: the
+                # main plan is 'strict-equal' (405H 立川 04:46 → 拝島 04:59, no wait at 拝島 in the window) and the
+                # what-if plan rides 9545M; same arrival, different legs - not compared.)
+                main = next((p for p in D['plans'] if p['start']['abs'] == WHATIF_DEP), None)
+                wit = res['itinerary_0508']
+                same = main is not None and bool(wit.get('feasible')) and legs_key(main) == legs_key(wit)
+                mode = None if main is None else main.get('night_extra_mode')
+                v['dep_0508']['main_plan_equals_whatif_plan'] = same
+                v['dep_0508']['main_plan_night_extra_mode'] = mode
+                v['dep_0508']['main_plan_night_extra_from'] = None if main is None else main.get('night_extra_from')
+                want = WHATIF_TIEBREAK.get(prof)
+                if want is not None and (mode, v['dep_0508']['main_plan_night_extra_from']) != want:
+                    problems.append(f'whatif {plan} {prof}: main 05:08 plan tie-break {mode} '
+                                    f"{v['dep_0508']['main_plan_night_extra_from']} != expected {want}")
+                if mode == 'from' and not same:
+                    problems.append(f'whatif {plan} {prof}: the main 05:08 plan (mode from) differs from the what-if '
+                                    f'plan leg by leg')
     # ---- G all departures of the turn-back plans (always fatal on a failed check)
     tbdeps_run()
     refs = [('export', plans_out)]
@@ -786,7 +899,10 @@ def step_export():
         'tables': {p: table_view(p) for p in PROFILES},
         'flags': {'calendar': W.FLAGS['calendar'], 'days': W.FLAGS['days'], 'night_file': W.FLAGS['allnight_file'],
                   'overnight_window': [W.W_START, W.W_END],
-                  'overnight_rule': 'a wait intersecting the window is only allowed at an all-night station',
+                  'overnight_rule': 'a wait intersecting the window is only allowed at an all-night station '
+                                    '(the night file\'s allnight_stations + night_wait_extra)',
+                  # overnight-wait policy applied (data/night_wait_extra.json; [] = announced sections only)
+                  'night_wait_extra': W.NIGHT_EXTRA,
                   'first_departure_window': ['12/31 04:00', '12/31 16:00'],
                   'champion': {'route': CHAMP_ROUTE, 'turnback': 'off', 'ltdexp': 'no'},
                   'plans': {p: {'route': c['route'], 'cfg': c['cfg'], 'turnback': cfg_tb(p)[0],
@@ -806,7 +922,8 @@ def step_export():
         'profiles_order': list(PROFILES)}
     out = {'meta': meta, 'profiles': [{'id': p, **table_view(p)} for p in PROFILES], 'champion': champion,
            'plans': plans_out, 'whatif_haijima': wi,
-           'validation': {'std_reproduction': std_checks, 'monotonicity': {'ok': not problems, 'checked': mono},
+           'validation': {'expected_numbers': expected_numbers_view(problems),
+                          'std_reproduction': std_checks, 'monotonicity': {'ok': not problems, 'checked': mono},
                           'replay': None, 'all_departures_checks': tb_checks}}
     old = jload(EXPORT) if os.path.exists(EXPORT) else None
     if old and old.get('validation', {}).get('replay'):
@@ -829,7 +946,10 @@ def write_summary(out):
     L = ['# Plans under three transfer-margin profiles', '',
          f"Generated by `src/plans_profiles.py` ({out['meta']['generated_at']}).  Profiles: "
          + '; '.join(f"**{p['id']}** `{p['file']}` (default {p['default']})" for p in out['profiles'])
-         + '.  Everything else as in the published plans (window 25:15–28:15, first departures 12/31 04:00–16:00).',
+         + '.  Everything else as in the published plans (window 25:15–28:15, first departures 12/31 04:00–16:00).'
+         + '  Overnight-wait policy (data/night_wait_extra.json): '
+         + (f"waiting in the window also allowed at {', '.join(out['meta']['flags'].get('night_wait_extra'))}."
+            if out['meta']['flags'].get('night_wait_extra') else 'none (announced all-night sections only).'),
          '', 'n = feasible first departures; Pareto = dep→arr (arrival on 01/01 unless (+1)); n_below_std = changes of '
          'the recommended plan shorter than the researched std minimum.', '']
     profs = list(PROFILES)
@@ -915,7 +1035,9 @@ def write_summary(out):
 
 # ----------------------------------------------------------------------------- validation
 def replay_plan(label, route, d, prof, it, ltdexp):
+    # night_wait_extra: the overnight-wait extra stations the plan was made with (claim_replay adds them to 'std')
     return {'label': label, 'route': route, 'dir': d, 'transfers': 'file:' + PROFILES[prof], 'overnight': 'std',
+            'night_wait_extra': (it.get('flags') or {}).get('night_wait_extra', W.NIGHT_EXTRA),
             'ltdexp': ltdexp, 'night_file': True, 'first_dep_abs': it['start']['abs'], 'arrival_abs': it['end']['abs'],
             'excursions': [{'iid': t['iid'], 'apex': t['apex']} for t in it.get('turnbacks') or []],
             'legs': [{k: l[k] for k in ('from', 'to', 'dep_abs', 'arr_abs', 'train_id')} for l in it['legs']]}
@@ -932,7 +1054,7 @@ def step_validate():
             ps = []
             for p in D['plans']:
                 lab = f"champion {d} {prof} {S.hm(p['start']['abs'])}"
-                ps.append(replay_plan(lab, CHAMP_ROUTE, d, prof, p, 'no'))
+                ps.append(replay_plan(lab, CHAMP_ROUTE, d, prof, dict(p, flags=D.get('flags')), 'no'))
                 expect_below[lab] = annotate(p)[1]['n_below_std']
             f = os.path.join(RD, f'champion_{d}_{prof}.json')
             jdump({'plans': ps}, f, 1)
@@ -955,7 +1077,8 @@ def step_validate():
                 ps = []
                 for p in D['plans']:
                     lab = f"{plan} {d} {prof} {S.hm(p['start']['abs'])}"
-                    ps.append(replay_plan(lab, PLANS[plan]['route'], d, prof, p, cfg_tb(plan)[2]))
+                    ps.append(replay_plan(lab, PLANS[plan]['route'], d, prof, dict(p, flags=D.get('flags')),
+                                          cfg_tb(plan)[2]))
                     expect_below[lab] = annotate(p)[1]['n_below_std']
                 f = os.path.join(RD, f'tb_{plan}_{d}_{prof}.json')
                 jdump({'plans': ps}, f, 1)
@@ -969,7 +1092,8 @@ def step_validate():
     f = os.path.join(RD, 'whatif_haijima.json')
     jdump({'plans': ps}, f, 1)
     files.append(('what-if 拝島 05:08 plans (expected: only N1 at 拝島, since the checker fixes the window at '
-                  '01:15-04:15)', f))
+                  '01:15-04:15)' if '拝島' not in W.NIGHT_EXTRA else
+                  'what-if 拝島 05:08 plans (拝島 is an overnight-wait extra station of this tree: no N1 expected)', f))
     runs, xcheck_bad = [], []
     for desc, f in files:
         jo = f[:-5] + '_result.json'
@@ -988,7 +1112,8 @@ def step_validate():
                      'failures': [{'label': x['label'], 'errors': x['errors']} for x in fails][:20],
                      'tail': r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-300:]})
         log(f"replay {desc}: {len(res)} itineraries, {len(fails)} with violations {dict(codes)}")
-    # std turn-back itineraries also with the turn-back replay (std table only; it cannot take another table)
+    # std turn-back itineraries also with the turn-back replay (run here for std only; sweep_tb_replay reads the table
+    # from flags.transfers of the file and also accepts --transfers)
     for plan, by in out['plans'].items():
         blk = by['std']
         cmd = [PY, '-I', 'tests/verify/sweep_tb_replay.py', blk['itinerary_file'], '--route', PLANS[plan]['route'],
@@ -1020,6 +1145,11 @@ def main():
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--no-expect', action='store_true')
     ARGS = ap.parse_args()
+    if EXPECTED_SET is None and not ARGS.no_expect:
+        raise SystemExit(f'plans_profiles: no expected numbers for the overnight-wait policy {W.NIGHT_EXTRA} '
+                         f'(EXPECTED_SETS has {[list(k) for k in EXPECTED_SETS]}); add a set or run with --no-expect')
+    log(f"expected numbers: set {EXPECTED_SET['name'] if EXPECTED_SET else None} for the overnight-wait policy "
+        f"{W.NIGHT_EXTRA}" + (' (not asserted: --no-expect)' if ARGS.no_expect else ''))
     ST.ARGS = W.ARGS = argparse.Namespace(jobs=ARGS.jobs, limit=0)
     os.makedirs(WORK, exist_ok=True)
     steps = ['champion', 'plans', 'whatif', 'tbdeps', 'export', 'validate'] if ARGS.step == 'all' else [ARGS.step]

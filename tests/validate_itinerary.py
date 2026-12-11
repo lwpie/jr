@@ -8,13 +8,16 @@ Everything is re-derived from
   data/allnight_official.json if it exists, else data/allnight_trains.json)   New-Year night trains:
       trains (extra trains, optional next/prev links), replacements (時変 trains: record + cancel), cancellations
   data/transfer_times.json                                                minimum transfer times
+  data/service_suspensions.json                                          sections without trains on the target dates
+      (since 2026-12-10: 久留里-上総亀山): a raw record's hop to or from a suspended station is not ridable (night-file
+      records are not affected; the raw files still list those trains)
   data/parquet/tokyo_stations.parquet, tokyo_segments.parquet             network (no timetable content)
 
 Usage (run with -I):
-  validate_itinerary.py FILE [FILE ...] [--route data/routes/champion_proto.json] [-v]
+  validate_itinerary.py FILE [FILE ...] [--route out/routes/mf001.json] [-v]
         [--no-allnight | --with-allnight] [--allow-ltdexp] [--w-start 25:15] [--w-end 28:15] [--days 2]
         [--calendar SaturdayHoliday] [--transfers PATH] [--allnight PATH] [--min-transfer-scale X]
-        [--default-transfer N] [--ref]
+        [--default-transfer N] [--ref] [--night-extra-stations LIST|none]
   FILE is an itinerary JSON ("plan --out"), an options JSON ("options --out") or a plans JSON ("departures --out";
   with --ref every plan's arrival, every 'if booked train missed' arrival and the latest-departure claims are
   recomputed with the reference search started from that station state).  Settings default to the
@@ -27,24 +30,37 @@ Checks per itinerary (all times in absolute minutes since 2026-12-31 00:00):
   T  every leg's train exists in the raw data with the requested calendar (4th id component; a trailing
      ".1"/".2" is a split part) or is a night-file train (extra or 時変 replacement; only when night trains are
      enabled); "@+1440" = the same timetable on day 1.  A raw instance whose (number, railway, service day) is
-     cancelled by the night file (replaced 時変 train, or slot taken by an extra train) must not be ridden.
+     cancelled by the night file (replaced 時変 train, or slot taken by an extra train) must not be ridden, and
+     no hop of a raw record to or from a station of data/service_suspensions.json may be ridden.
   B  it calls at the boarding station at exactly the stated departure time, and (staying on the same
      physical train, following nt/pt links whose junction station matches) reaches the alighting station at
      exactly the stated arrival time
   G  every stop-to-stop hop ridden lies on the route, goes forward, and its distance along the route equals
      the shortest-path distance in the station graph (a warning if that shortest path is not unique);
      for the few non-stop hops in REAL_PATH (trains that do not take the shortest path, e.g. 湘南新宿ライン
-     赤羽-池袋 via 田端) the route must instead follow the real path station by station
+     赤羽-池袋 via 田端) the route must instead follow the real path station by station; REAL_PATH_BY_RAILWAY does the
+     same for one railway only (しもうさ号 大宮-武蔵浦和, むさしの号 大宮-北朝霞 via 浦和・南浦和; 埼京線 trains
+     between the same stations ride via 与野本町)
   C  legs are contiguous, the first/last stations are the route ends, leg distances add up to the route
   X  every change of train respects the minimum transfer time (data/transfer_times.json x scale) unless the
      two legs are the same physical train
   L  no limited express unless allowed
-  W  no wait at a station outside the all-night set intersects the window W (arr < w_end and dep > w_start)
+  W  no wait at a station outside the all-night set intersects the window W (arr < w_end and dep > w_start).
+     All-night set = the night file's allnight_stations + the overnight-wait extra stations of the checked file's
+     own flags.night_wait_extra (absent = none; each must be listed in data/night_wait_extra.json, read here by
+     tests/night_policy.py, not by the engine's code); --night-extra-stations LIST|none overrides that list
+     (negative controls).  Transfer rows: allnight_station = in that set, night_extra_station (if present, and
+     required when extra stations apply) = an extra station.
+     Tie-break fields (if present; older files without them pass): night_extra_use is recomputed from the legs
+     (every wait at an extra station that intersects W) and must match; night_extra_mode none / strict-equal ->
+     no such wait (none: no extra station on the route), from -> none starts before night_extra_from.
   S  the summary fields (start/end/duration/transfers/buffers/km/index fields, time strings) agree with the legs
 """
 import argparse, datetime, glob, heapq, json, math, os, re, sys, unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # needed with python -I
+import night_policy as NP  # noqa: E402
 RAW = os.path.join(ROOT, 'data/raw/mini-tokyo-3d')
 PARQUET = os.path.join(ROOT, 'data/parquet')
 DAY0 = datetime.date(2026, 12, 31)
@@ -133,6 +149,22 @@ REAL_PATH = [
     ['東京', '八丁堀', '越中島', '潮見', '新木場', '葛西臨海公園', '舞浜', '新浦安', '市川塩浜', '二俣新町', '南船橋',
      '新習志野', '幕張豊砂', '海浜幕張', '検見川浜', '稲毛海岸', '千葉みなと', '蘇我'],
 ]
+# The same for hops whose real path depends on the RAILWAY of the train (connecting-track services that share both
+# end stations with ordinary trains running non-stop between them on another alignment): (railway, short name as in
+# short(); path station by station).  Valid in both directions; checked before REAL_PATH.  Written independently
+# of schedule.HOP_VIA_RAILWAY (since 2026-12-10; sources: research/rules.md R11-R13, R15).
+REAL_PATH_BY_RAILWAY = [
+    # しもうさ号 大宮-武蔵浦和: counts as 東北本線 via 浦和 + 武蔵野線 南浦和-武蔵浦和 (9.7 km), NOT the 埼京線 via 与野本町
+    ('MusashinoNishiUrawaBranch', ['大宮', 'さいたま新都心', '与野', '北浦和', '浦和', '南浦和', '武蔵浦和']),
+    # むさしの号 大宮-北朝霞: the same, on to 西浦和・北朝霞 (16.7 km)
+    ('MusashinoOmiyaBranch', ['大宮', 'さいたま新都心', '与野', '北浦和', '浦和', '南浦和', '武蔵浦和', '西浦和', '北朝霞']),
+    # 湘南新宿ライン tracks 大宮-池袋 (ltd exp not calling at 浦和/赤羽): 東北線, then 王子・田端 as above
+    ('ShonanShinjuku', ['大宮', 'さいたま新都心', '与野', '北浦和', '浦和', '南浦和', '蕨', '西川口', '川口', '赤羽', '東十条',
+                        '王子', '上中里', '田端', '駒込', '巣鴨', '大塚', '池袋']),
+    # 大崎支線 大崎-藤沢 (特急湘南): 大崎-品川-西大井 (fares), 品鶴線 to 鶴見, 東海道線 横浜-藤沢
+    ('OsakiBranch', ['大崎', '品川', '西大井', '武蔵小杉', '新川崎', '鶴見', '新子安', '東神奈川', '横浜', '保土ケ谷', '東戸塚',
+                     '戸塚', '大船', '藤沢']),
+]
 
 
 class Geo:
@@ -154,22 +186,35 @@ class Geo:
             if all(a in net.adj and b in net.adj[a] for a, b in zip(p, p[1:])):
                 self.real[(p[0], p[-1])] = p
                 self.real[(p[-1], p[0])] = p[::-1]
+        self.real_rw = {}                          # (railway short name, x, y) -> path
+        for rw, p in REAL_PATH_BY_RAILWAY:
+            if all(a in net.adj and b in net.adj[a] for a, b in zip(p, p[1:])):
+                self.real_rw[(rw, p[0], p[-1])] = p
+                self.real_rw[(rw, p[-1], p[0])] = p[::-1]
 
-    def hop(self, x, y):
-        """Why a train hop x -> y does NOT follow the route ('' = it does; 'tie' flag returned separately)."""
-        k = (x, y)
+    def _real(self, x, y, railway):
+        """-> (real path or None, memo key) for a non-stop hop x -> y of a train of `railway` (full id or short)"""
+        rw = short(railway) if railway else None
+        p = self.real_rw.get((rw, x, y)) if rw else None
+        if p is not None:
+            return p, (x, y, rw)
+        return self.real.get((x, y)), (x, y)
+
+    def hop(self, x, y, railway=None):
+        """Why a train hop x -> y (of a train of `railway`) does NOT follow the route ('' = it does; 'tie' flag
+        returned separately)."""
+        real, k = self._real(x, y, railway)
         r = self._memo.get(k)
         if r is None:
-            r = self._memo[k] = self._hop(x, y)
+            r = self._memo[k] = self._hop(x, y, real)
         return r
 
-    def _hop(self, x, y):
+    def _hop(self, x, y, real):
         px, py = self.pos.get(x), self.pos.get(y)
         if px is None or py is None:
             return f'{x if px is None else y} is not on the route'
         if py <= px:
             return f'{x}->{y} goes backwards along the route (index {px}->{py})'
-        real = self.real.get((x, y))
         if real is not None:
             if self.R[px:py + 1] != real:
                 return (f'{x}->{y}: a train running non-stop between these stations really goes '
@@ -182,9 +227,9 @@ class Geo:
                     f'{dist.get(y, BIG) / 10:.1f} km (train does not follow the route)')
         return ''
 
-    def tie(self, x, y):
+    def tie(self, x, y, railway=None):
         """True if the shortest path x..y is not unique (the route segment is then only one of several)."""
-        return (x, y) not in self.real and self.net.from_(x)[1].get(y, 0) != 1
+        return self._real(x, y, railway)[0] is None and self.net.from_(x)[1].get(y, 0) != 1
 
 
 # ------------------------------------------------------------------------------------------- raw timetable
@@ -294,6 +339,23 @@ class RawTT:
         return n
 
 
+def load_suspended(raw, path=None):
+    """-> set of network station names with no train service on the target dates (data/service_suspensions.json);
+    only suspensions whose period covers 2026-12-31 .. 2027-01-01 count."""
+    path = path or os.path.join(ROOT, 'data/service_suspensions.json')
+    if not os.path.exists(path):
+        return set()
+    out = set()
+    for s in json.load(open(path, encoding='utf-8')).get('suspensions', []):
+        per = s.get('period') or {}
+        if per.get('from', '0000') <= '2026-12-31' and per.get('to', '9999') >= '2027-01-01':
+            for i in s.get('suspended_station_ids', []):
+                if raw.sid_of.get(i) is None:
+                    raise ValueError(f'suspended station {i} is not in the network')
+                out.add(raw.sid_of[i])
+    return out
+
+
 def default_night_file():
     off = os.path.join(ROOT, 'data/allnight_official.json')
     return off if os.path.exists(off) else os.path.join(ROOT, 'data/allnight_trains.json')
@@ -356,12 +418,13 @@ class MinTransfer:
 class Ctx:
     def __init__(self, route_path, reverse, calendar='SaturdayHoliday', days=2, allnight=True,
                  allow_ltdexp=False, w_start=1515, w_end=1695, transfers_path=None, allnight_path=None,
-                 scale=1.0, default_transfer=None, net=None, raw=None, stations=None):
+                 scale=1.0, default_transfer=None, net=None, raw=None, stations=None, night_extra=()):
         self.net = net or Net()
         if stations is None:
             stations = json.load(open(route_path, encoding='utf-8'))['stations']
         self.geo = Geo(list(reversed(stations)) if reverse else stations, self.net)
         self.raw = raw or RawTT(sorted(self.net.adj))
+        self.suspended = load_suspended(self.raw)
         self.calendar, self.days, self.allow_ltdexp = calendar, days, allow_ltdexp
         self.Ws, self.We = w_start, w_end
         self.synth, self.A, self.cancels = {}, set(), {}
@@ -369,6 +432,12 @@ class Ctx:
         if allnight:
             self.night_file = allnight_path or default_night_file()
             self.synth, self.A, self.cancels = load_allnight(self.night_file)
+        # overnight-wait extra stations (only with the night file, as in the engine)
+        self.extra = set(night_extra) if allnight else set()
+        bad = sorted(s for s in self.extra if s not in self.net.adj)
+        if bad:
+            raise ValueError(f'overnight-wait extra station(s) not in the network: {bad}')
+        self.A = self.A | self.extra
         cfg = json.load(open(transfers_path or os.path.join(ROOT, 'data/transfer_times.json'), encoding='utf-8'))
         self.cfg, self.default_transfer = cfg, default_transfer
         self.mt = MinTransfer(cfg, scale, default_transfer)
@@ -457,11 +526,13 @@ def replay_leg(ctx, leg, err, warn, tag):
                     stack.append((b, 0, chain + [b], nh))
                 break
             x, y = r.stops[k][0], r.stops[k + 1][0]
-            bad = 'stop outside the network' if x is None or y is None else geo.hop(x, y)
+            bad = 'stop outside the network' if x is None or y is None else geo.hop(x, y, r.railway)
+            if not bad and not r.synthetic and (x in ctx.suspended or y in ctx.suspended):
+                bad = f'hop {x}->{y} of {r.id}: section without trains on the target dates (service_suspensions)'
             if bad:
                 why.append(bad)
                 break
-            if geo.tie(x, y):
+            if geo.tie(x, y, r.railway):
                 warn(f'{tag}: hop {x}->{y} of {r.id}: shortest path is not unique')
             nh += 1
             k += 1
@@ -608,6 +679,9 @@ def check_itinerary(ctx, it, name='itinerary'):
                 err(f'transfer row {n}: buffer_min inconsistent')
             if t.get('allnight_station') != (s in ctx.A):
                 err(f'transfer row {n}: allnight_station flag wrong')
+            if 'night_extra_station' in t or ctx.extra:
+                if t.get('night_extra_station') != (s in ctx.extra):
+                    err(f'transfer row {n}: night_extra_station flag wrong or missing')
             bufs.append(t.get('buffer_min'))
         if bufs and it.get('min_buffer_min') != min(bufs):
             err('min_buffer_min is wrong')
@@ -615,7 +689,48 @@ def check_itinerary(ctx, it, name='itinerary'):
     on = it.get('overnight')
     if crosses and not on:
         err('itinerary spans the overnight window but has no overnight block')
+    for e in check_night_extra(ctx, it, [w for w in waits if w is not None], R):
+        err(e)
     return errors, warnings
+
+
+NIGHT_MODES = ('none', 'strict-equal', 'from', 'full')
+
+
+def check_night_extra(ctx, it, waits, stations):
+    """the tie-break fields of the overnight-wait policy (rule 5 of src/schedule.py), recomputed from the plan's own
+    waits [(station, arr, dep, ...)]: night_extra_use = every wait at an extra station that intersects W;
+    mode none / strict-equal -> no such wait, none -> no extra station on the route at all, from -> every such wait
+    starts at night_extra_from or later.  A file without the fields (older outputs) passes; with extra stations in
+    force the fields are required."""
+    out = []
+    if 'night_extra_use' not in it and 'night_extra_mode' not in it:
+        return out
+    Ws, We = ctx.Ws, ctx.We
+    want = [{'station': s, 'arr': stamp(a), 'dep': stamp(d), 'arr_abs': a, 'dep_abs': d,
+             'minutes_inside_W': min(d, We) - max(a, Ws)}
+            for s, a, d, *_ in waits if s in ctx.extra and a < We and d > Ws]
+    got = it.get('night_extra_use')
+    if got != want:
+        out.append(f'night_extra_use {got!r} does not match the waits of the plan at an extra station in W: {want!r}')
+    m = it.get('night_extra_mode')
+    if m not in NIGHT_MODES:
+        out.append(f'night_extra_mode {m!r} is not one of {", ".join(NIGHT_MODES)}')
+    if m in ('none', 'strict-equal') and want:
+        out.append(f'night_extra_mode {m} but the plan waits at an extra station inside W')
+    if m == 'none' and any(s in ctx.extra for s in stations):
+        out.append('night_extra_mode none but the route has an extra station')
+    if m == 'from':
+        tau = it.get('night_extra_from_abs')
+        if not isinstance(tau, int) or not Ws < tau < We or it.get('night_extra_from') != stamp(tau):
+            out.append(f'night_extra_from {it.get("night_extra_from")!r} / {tau!r} is not a minute inside W')
+        elif any(w['arr_abs'] < tau for w in want):
+            out.append(f'mode from {stamp(tau)} but a wait at an extra station starts earlier')
+        if not want:
+            out.append('mode from but no wait at an extra station inside W')
+    elif 'night_extra_from' in it or 'night_extra_from_abs' in it:
+        out.append(f'night_extra_from given with mode {m}')
+    return out
 
 
 def check_options(ctx, opt, name='options'):
@@ -766,7 +881,9 @@ class RefSearch:
         for n, (r, off) in enumerate(inst):
             for k in range(len(r.stops) - 1):
                 x, y = r.stops[k][0], r.stops[k + 1][0]
-                if x is None or y is None or geo.hop(x, y):
+                if x is None or y is None or geo.hop(x, y, r.railway):
+                    continue
+                if not r.synthetic and (x in ctx.suspended or y in ctx.suspended):
                     continue
                 self.board[geo.pos[x]].append((r.stops[k][2] + off, n, k, geo.pos[y], r.stops[k + 1][1] + off))
         self.n_hops = sum(len(b) for b in self.board)
@@ -854,22 +971,23 @@ def ctx_for(doc, args, cache):
     else:
         allnight = fl.get('allnight', True)
     pick = lambda cli, key, dflt: cli if cli is not None else fl.get(key, dflt)
+    extra = NP.extra_stations(fl, NP.parse_override(getattr(args, 'night_extra_stations', None)))
     return Ctx(args.route, reverse, calendar=pick(args.calendar, 'calendar', 'SaturdayHoliday'),
                days=pick(args.days, 'days', 2), allnight=allnight,
                allow_ltdexp=args.allow_ltdexp or fl.get('allow_ltdexp', False),
                w_start=clock(pick(args.w_start, 'w_start', '25:15')), w_end=clock(pick(args.w_end, 'w_end', '28:15')),
-               transfers_path=args.transfers,
+               transfers_path=args.transfers or (os.path.join(ROOT, fl['transfers']) if fl.get('transfers') else None),
                allnight_path=args.allnight or (os.path.join(ROOT, fl['allnight_file']) if fl.get('allnight_file')
                                                else None),
                scale=pick(args.min_transfer_scale, 'min_transfer_scale', 1.0),
                default_transfer=pick(args.default_transfer, 'default_transfer', None),
-               net=cache.get('net'), raw=cache.get('raw'))
+               net=cache.get('net'), raw=cache.get('raw'), night_extra=extra)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('files', nargs='+')
-    ap.add_argument('--route', default=os.path.join(ROOT, 'data/routes/champion_proto.json'))
+    ap.add_argument('--route', default=os.path.join(ROOT, 'out/routes/mf001.json'))
     ap.add_argument('--no-allnight', action='store_true')
     ap.add_argument('--with-allnight', action='store_true')
     ap.add_argument('--allow-ltdexp', action='store_true')
@@ -883,11 +1001,17 @@ def main(argv=None):
     ap.add_argument('--default-transfer', type=int)
     ap.add_argument('--ref', action='store_true', help='also recompute earliest arrivals with the reference search')
     ap.add_argument('-v', '--verbose', action='store_true', help='print warnings too')
+    ap.add_argument('--night-extra-stations', help=NP.HELP)
     args = ap.parse_args(argv)
     cache, bad = {}, 0
     for path in args.files:
         doc = json.load(open(path, encoding='utf-8'))
-        ctx = ctx_for(doc, args, cache)
+        try:
+            ctx = ctx_for(doc, args, cache)
+        except ValueError as e:       # e.g. flags.night_wait_extra names a station this tree's policy does not list
+            bad += 1
+            print(f'FAIL {os.path.basename(path)}: cannot set up the check: {e}')
+            continue
         cache['net'], cache['raw'] = ctx.net, ctx.raw
         if ctx.raw.anomalies:
             print(f'NOTE raw records with odd times: {ctx.raw.anomalies[:5]}')
@@ -927,7 +1051,8 @@ def main(argv=None):
                                     f'with a --latest-board limit)')
             what += ' + reference search'
         bad += bool(errors)
-        fl = f'night={os.path.relpath(ctx.night_file, ROOT) if ctx.night_file else None} ltdexp={ctx.allow_ltdexp} W={stamp(ctx.Ws)}–{stamp(ctx.We)} scale={ctx.mt.scale}'
+        fl = f'night={os.path.relpath(ctx.night_file, ROOT) if ctx.night_file else None}' + \
+            (f' night_extra={",".join(sorted(ctx.extra))}' if ctx.extra else '') + f' ltdexp={ctx.allow_ltdexp} W={stamp(ctx.Ws)}–{stamp(ctx.We)} scale={ctx.mt.scale}'
         print(f'{"FAIL" if errors else "OK  "} {label}: {doc.get("direction")} {ctx.geo.R[0]}→{ctx.geo.R[-1]}, '
               f'{what}, {len(errors)} error(s), {len(warnings)} warning(s)  [{fl}]')
         for e in errors:

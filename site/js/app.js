@@ -3,7 +3,9 @@ import { RailMap } from './map.js';
 import { DPDemo, runFrontierDP } from './dpdemo.js';
 import { initPlans } from './plans.js';
 import { initTurnback, failTurnback } from './turnback.js';
+import { NIGHT, getJSON, loadStrict, enableNight, renderNightNotes } from './night.js';
 
+document.documentElement.classList.remove('no-js');   // F2: the CSS hides the bound placeholders without scripts
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -47,8 +49,7 @@ async function main() {
   setupNav();
   let core;
   try {
-    const res = await fetch('data/core.json');
-    core = await res.json();
+    core = await getJSON('data/core.json', 30000);   // aborted only after 30 s without any byte arriving
   } catch (e) {
     console.error('core.json failed to load', e);
     failTurnback('core.json failed to load');
@@ -152,7 +153,7 @@ async function main() {
     nStations: st.n_stations, nSegs: st.n_segments, totalKm: km(st.total_km10),
     nJ: st.n_junctions, nEnd: st.n_deadends, nNodes: st.n_jnodes, nChains: st.n_chains, nCycles: st.n_cycles,
     runnerKm: km(core.top[1].t), runnerGap: km(champ.t - core.top[1].t),
-    within1: mf.within?.['10']?.n_routes ?? 2, within5: mf.within?.['50']?.n_routes ?? 11, within20: mf.within?.['200']?.n_routes ?? 812,
+    within1: mf.within?.['10']?.n_routes ?? 2, within5: mf.within?.['50']?.n_routes ?? 11, within20: mf.within?.['200']?.n_routes ?? 813,
     pow2: `${(pow / Math.pow(10, e)).toFixed(1)}×10${sup(e)}`,
     p2min: (st.timings.p2_solver / 60).toFixed(1), p3q: nf(st.timings.p3_queries), p3s: Math.max(1, Math.round(st.timings.p3_total)),
     mismatch: st.timings.p2_p3_mismatches,
@@ -165,6 +166,15 @@ async function main() {
     lmaxFare: lmax.ticket, lmaxKm: km(lmax.best10), lmaxEp: ep(lmax.route),
     generated: core.meta.generated_at,
   };
+  // N11: station 5 cross-check figures from tests/xval/RUN_LOG.txt (core.stats.xval); hidden when absent
+  const xv = st.xval;
+  if (xv) {
+    Object.assign(V, {
+      xvFrontier: xv.maxFrontier, xvThreads: xv.perfThreads, xvPerfQ: nf(xv.perfQueries), xvMs: xv.msPerQuery.toFixed(2),
+      xvSgQ: nf(xv.stationGraphQueries), xvGraphs: nf(xv.randGraphs), xvChecks: nf(xv.randChecks), xvIlp: nf(xv.ilpQueries),
+      xvHighsN: xv.highsModels, xvHighsBad: xv.highsWrong, xvRelabel: xv.relabel,
+    });
+  } else document.querySelectorAll('.xv-need').forEach((n) => { n.hidden = true; });
   $$('[data-bind]').forEach((n) => {
     const k = n.dataset.bind;
     if (!(k in V)) return;
@@ -172,6 +182,7 @@ async function main() {
     else n.textContent = V[k];
   });
   $$('[data-bind="miniRoute"]').forEach((n) => { n.innerHTML = miniPath; });
+  renderModel(core);
 
   // ---------- hero map ----------
   const legendOf = (what) => `<span><i></i>${what}</span><span><i class="b"></i>幹線</span><span><i class="c"></i>地方交通線</span>`;
@@ -260,7 +271,7 @@ async function main() {
     const prev = L[i - 1];
     const dk = prev ? r.best10 - prev.best10 : null;
     const per = prev ? Math.round(dk * 100 / (r.ticket - prev.ticket)) : null;
-    return `<tr class="clickable" data-i="${i}"><td class="n">${nf(r.ticket)} 円</td><td class="n">${km(r.best10)}</td><td class="nowrap">${ep(r.route)}${r.n_pairs > 1 ? ` 等 ${r.n_pairs} 对` : ''}</td><td class="n">${km(r.route.d)} km</td><td class="n">${prev ? '+' + km(dk) + ' km' : '—'}</td><td class="n">${prev ? per + ' 米' : '—'}</td></tr>`;
+    return `<tr class="clickable" data-i="${i}" tabindex="0" aria-label="${nf(r.ticket)} 円：${km(r.best10)} km"><td class="n">${nf(r.ticket)} 円</td><td class="n">${km(r.best10)}</td><td class="nowrap">${ep(r.route)}${r.n_pairs > 1 ? ` 等 ${r.n_pairs} 对` : ''}</td><td class="n">${km(r.route.d)} km</td><td class="n">${prev ? '+' + km(dk) + ' km' : '—'}</td><td class="n">${prev ? per + ' 米' : '—'}</td></tr>`;
   }).join('');
   const chart = drawLadder($('#ladder-chart'), L, (i) => selectLadder(i, true));
   function selectLadder(i, animate) {
@@ -273,14 +284,24 @@ async function main() {
     $('#ladder-detail').innerHTML = `<b>${nf(r.ticket)} 円</b>（IC ${nf(r.ic)} 円）：${ep(r.route)} <span class="km">${dn(km(r.best10))}</span> km，两站最短距离 ${km(r.route.d)} km${prev ? `，比 ${nf(prev.ticket)} 円 多 ${km(r.best10 - prev.best10)} km` : ''}。`;
   }
   tbody.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr) selectLadder(+tr.dataset.i, true); });
+  // F10: the rows are reachable with the keyboard; Enter or Space selects
+  tbody.addEventListener('keydown', (e) => {
+    const tr = e.target.closest('tr[data-i]');
+    if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectLadder(+tr.dataset.i, true); }
+  });
   selectLadder(0, false);
 
-  // ---------- timetable section (loads data/plans.json itself)
+  // ---------- timetable section (loads data/plans.json itself) and turn-back station (loads data/turnback.json
+  // itself; runs after the timetable section, whose #verify cell it annotates).  Both draw the default overnight
+  // variant; the strict pair of the switch「拝島 夜间候车」is fetched only afterwards (night.js), so it can neither
+  // delay nor break them: if it does not arrive, the switch stays hidden.
+  NIGHT.N = N;
+  NIGHT.nightSt = new Set(core.night.st);
   await initPlans({ core, lineColor });
-
-  // ---------- turn-back station (loads data/turnback.json itself; runs after the timetable section,
-  // whose #verify cell it annotates)
   await initTurnback({ core, lineColor });
+  renderNightNotes();
+  loadStrict().then((ok) => { if (ok) enableNight(); }).catch((e) => console.warn('night: switch not enabled', e))
+    .finally(() => { window.__nightSettled = true; });   // for QA: the switch is shown now, or will not be
 
   // expose for QA
   window.__core = core;
@@ -373,4 +394,44 @@ function drawLadder(root, rows, onSelect) {
   return { select(i) { sel = i; paint(); } };
 }
 
-main();
+// Station 12, the item on model assumptions: unsold pair, corrected distances, suspended stretch, served network.
+// Every number and name comes from core.json `model`; the static text in index.html is only the no-JS fallback.
+function renderModel(core) {
+  const M = core.model;
+  const li = $('#model-li');
+  if (!M || !li) return;
+  const jp = (s) => `<span class="jp">${esc(s)}</span>`;
+  const kmx = (x) => Number(x).toFixed(1);
+  const parts = ['模型假设：路线是简单路径（不重复经过车站）；不计特定区間运价。'];
+  for (const [a, b, art] of M.unsold || []) parts.push(`${jp(a)}–${jp(b)} 这一对站，JR 不发售车票（${esc(art)}），所以不算进站对。`);
+  const ov = M.overrides || [];
+  if (ov.length) {
+    const names = ov.map(([a, b]) => `${jp(a)}–${jp(b)}`).join(' 和 ');
+    const nu = ov.map((o) => `${kmx(o[3])} km`).join(' 和 ');
+    const old = ov.map((o) => `${kmx(o[2])} km`).join(' 和 ');
+    const fc = M.fareCheck;
+    parts.push(`${names} ${ov.length === 2 ? '两段' : ''}按 ${nu} 计算，来源数据库里是 ${old}。` +
+      (!fc ? '' : fc.via && fc.group && ov.length === 2
+        // the fare's route runs over one corrected section (via); the other follows from the unchanged total
+        ? `${jp(fc.from)} → ${jp(fc.to)} 的车票是 ${nf(fc.yen)} 円：经过的 ${jp(fc.via[0] === fc.to ? fc.via[1] : fc.via[0])}–${jp(fc.to)} 按 ${kmx(fc.via[3])} km 算正好是这个票价，按 ${kmx(fc.via[2])} km 算会是 ${nf(fc.yenOld)} 円；` +
+          `${jp(fc.group[0])}–${jp(fc.group[1])} 合计 ${kmx(fc.group[2])} km 不变，所以另一段 ${(() => { const o = ov.find((x) => !(x[0] === fc.via[0] && x[1] === fc.via[1])); return o ? `${jp(o[0])}–${jp(o[1])} 是 ${kmx(o[3])} km` : ''; })()}。`
+        : `${jp(fc.from)} → ${jp(fc.to)} 的车票是 ${nf(fc.yen)} 円：按 ${nu} 算正好是这个票价，按 ${old} 算会是 ${nf(fc.yenOld)} 円。`));
+  }
+  for (const s of M.suspended || []) {
+    const line = String(s.note || '').split(' ')[0];
+    parts.push(`${line ? `${jp(line)} ` : ''}${jp(s.from)}–${jp(s.to)} 从 ${esc(s.since)} 起因台风停运，JR 用巴士和出租车代行到 ${esc(s.until)}；规则仍把这一段列在区间内，所以路线和里程的计算保留它，但时刻表里这一段没有列车，以这里的车站为起点或终点的路线不做时刻判定。`);
+  }
+  if ((M.suspended || []).length) parts.push('同一次台风影响过的 内房線、外房線、総武本線、成田線，在 JR 东日本 2026-12-09 的运行信息里都是正常运行，出发前请再确认。');
+  const n = M.net;
+  if (n) {
+    parts.push(`如果只算时刻表里有列车停靠的车站和有列车经过的区间，是 ${n.stationsServed} 个车站、${n.segmentsServed} 段区间` +
+      `${n.segmentsServedNoLtd != null ? `（不坐特急时是 ${n.segmentsServedNoLtd} 段）` : ''}，而不是 ${n.stations} 个车站、${n.segments} 段；` +
+      '少掉的主要是开放时刻表数据没有收录的线路（大糸線、篠ノ井線 等）、只有列车通过而没有列车停靠的车站，以及停运的这一段。');
+  }
+  li.innerHTML = parts.join('');
+}
+
+main().catch((e) => {
+  console.error('page script failed', e);
+  failTurnback(e);
+});

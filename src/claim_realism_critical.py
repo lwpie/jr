@@ -62,17 +62,20 @@ def fit_of(u):
 
 
 def main():
-    claims = json.load(open(os.path.join(ROOT, 'data/work/claim/claims.json'), encoding='utf-8'))
+    import claims_input                       # local, hand-supplied table; clear message when missing
+    claims = claims_input.load_claims(os.path.join(ROOT, 'data/work/claim/claims.json'))
     ours = S.Transfers(json.load(open(os.path.join(ROOT, 'data/transfer_times.json'), encoding='utf-8')))
-    out = {'fit': {'station': FIT_ST, 'pairs': [list(p) for p in LONGP]}, 'pairs': []}
+    out = {'fit': {'station': FIT_ST, 'pairs': [list(p) for p in LONGP]}, 'pairs': [],
+           'night_wait_extra': S.night_extra_of(F.args_for(False))}     # overnight-wait policy applied
     for dr, rev in (('rev', True), ('fwd', False)):
         args = F.args_for(rev)
         H, P0 = S.setup(args)
 
         def run(vals, d, full=False):
             P = S.Params(S.Transfers(table(vals)), P0.w_start, P0.w_end, P0.A)
-            res = S.search(H, P, S.pmin(d), latest_board=S.pmin(d))
-            return (res, P) if full else res['best']
+            if not full:
+                return S.search(H, P, S.pmin(d), latest_board=S.pmin(d))['best']
+            return S.plan_search(H, P, S.pmin(d), latest_board=S.pmin(d)), P     # a plan: tie-break (rule 5)
 
         def itin(vals, d):
             res, P = run(vals, d, full=True)

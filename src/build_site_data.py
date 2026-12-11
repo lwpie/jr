@@ -3,8 +3,18 @@
 
 Usage:  .venv/bin/python -I src/build_site_data.py
 
-Inputs : out/results.json, data/junction_graph.json, research/shuya_sections.json
+Inputs : out/results.json (src/pipeline.py), data/junction_graph.json (src/build_graph.py),
+         research/shuya_sections.json, data/unsold_pairs.json, data/segment_overrides.json,
+         data/service_suspensions.json, data/parquet/tokyo_segments.parquet (src/build_data.py),
+         data/parquet/tt_station_map.parquet, tt_trains.parquet, tt_stops.parquet (src/build_timetable.py, so run
+         after it), data/allnight_official.json (src/build_allnight_official.py; read through src/schedule.py);
+         optional: data/raw/farert/jrdbNewest.txt (checks old_km of the overrides), tests/xval/RUN_LOG.txt
+         (stats.xval; tests/xval_run_all.sh)
 Output : site/data/core.json (compact; consumed by site/js/app.js)
+
+Unsold pairs (data/unsold_pairs.json, 北千住–綾瀬 by 第16条の5) are already outside every fare class in
+results.json (src/pipeline.py); this script copies fare.unsold and stats.n_unsold_pairs through and checks
+that no unsold pair appears in the minimum-fare pair list, the routes or the ladder.
 """
 import heapq
 import json
@@ -96,7 +106,164 @@ def croute(r, rank=None):
     return o
 
 
+def build_model(names, segs, net):
+    """core.json 'model': the hand-made corrections of the model and the size of the network.
+
+    unsold     [a, b, rule reference]            data/unsold_pairs.json
+    overrides  [a, b, old km, new km]            data/segment_overrides.json (old km = its old_km, checked against
+                                                 the source database data/raw/farert/jrdbNewest.txt when that is
+                                                 present, as src/build_data.py does before it applies the override)
+    fareCheck  {from, to, yen, yenOld, via, group}   the observed fare that confirms the override (parsed from the
+                                                 entries' sources) and the fare the source database's distances
+                                                 would give; via = [a, b, old km, new km] of the override the fare's
+                                                 route runs over (the entry whose source says it "pins this section
+                                                 directly"), group = [from, to, km] of the unchanged total
+                                                 (the entries' common "group": "<from>–<to> <km> km")
+    suspended  [{from, to, since, until, note}]  data/service_suspensions.json (from / to = end stations of the stretch)
+    net        {stations, segments, stationsServed, segmentsServed, segmentsServedNoLtd}: served = at least one train
+               of our timetable (both service days 12/31 and 1/1 with their cancellations, plus the night file; after
+               the suspension, which src/build_timetable.py has already applied to tt_stops) calls at the station /
+               runs over the segment (a non-stop hop covers the segments of its real path, src/sweep.py
+               covered_edges).  NoLtd: the same without limited expresses (what the scheduler may ride)."""
+    import duckdb
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    import schedule as S
+    import sweep as W
+    D = os.path.join(ROOT, "data")
+    U = json.load(open(os.path.join(D, "unsold_pairs.json"), encoding="utf-8"))
+    unsold = [[p["pair"][0], p["pair"][1], p["article"]] for p in U["pairs"]]
+    O = json.load(open(os.path.join(D, "segment_overrides.json"), encoding="utf-8"))
+    con = duckdb.connect()
+    overrides = [[o["a"], o["b"], o["old_km"], o["km"]] for o in O["overrides"]]
+    # the old km against the source database (parsed only, as src/build_data.py does; skipped without the download)
+    import build_data as BD
+    if os.path.exists(BD.SRC):
+        rows = BD.parse_lines(BD.SRC)
+        by = {(r["line"], r["station"] + r["samename"]): r for r in rows}
+        for o in O["overrides"]:
+            ra, rb = by.get((o["line"], o["a"])), by.get((o["line"], o["b"]))
+            if ra is None or rb is None or abs(ra["seq"] - rb["seq"]) != 1 \
+                    or abs(round(abs(rb["km"] - ra["km"]), 1) - o["old_km"]) > 1e-9:
+                raise SystemExit(f"segment override {o['a']}-{o['b']}: source database length != old_km {o['old_km']}")
+    else:
+        print(f"[model] {os.path.relpath(BD.SRC, ROOT)} not present: old_km of the overrides taken unchecked",
+              file=sys.stderr)
+    # the observed fare that confirms the corrected distances (one statement shared by the entries' sources)
+    import re
+    fc = set()
+    for o in O["overrides"]:
+        for src in o.get("sources", []):
+            m = re.search(r"(\S+) → (\S+), ticket fare (\d+) yen", src)
+            m3 = re.search(r"band 16–20 km → IC \d+ / ticket (\d+) yen", src)
+            if m:
+                fc.add((m.group(1), m.group(2), int(m.group(3)), int(m3.group(1)) if m3 else None))
+    if len(fc) != 1 or None in next(iter(fc)):
+        raise SystemExit(f"segment overrides: the fare that confirms them is not stated once and completely: {fc}")
+    f_from, f_to, f_yen, f_old = next(iter(fc))
+    fare_check = {"from": f_from, "to": f_to, "yen": f_yen, "yenOld": f_old}
+    pinned = [o for o in O["overrides"] if any("pins this section directly" in x for x in o.get("sources", []))]
+    groups = {o.get("group") for o in O["overrides"]}
+    gm = re.fullmatch(r"(\S+)–(\S+) ([\d.]+) km", next(iter(groups)) or "") if len(groups) == 1 else None
+    if len(pinned) != 1 or gm is None:
+        raise SystemExit(f"segment overrides: expected one entry pinned by the fare ({len(pinned)}) and one group "
+                         f"'<from>–<to> <km> km' ({groups})")
+    if abs(sum(o["km"] for o in O["overrides"]) - float(gm.group(3))) > 1e-9 \
+            or abs(sum(o["old_km"] for o in O["overrides"]) - float(gm.group(3))) > 1e-9:
+        raise SystemExit(f"segment overrides: the sections do not add up to the group total {gm.group(0)}")
+    q = pinned[0]
+    fare_check["via"] = [q["a"], q["b"], q["old_km"], q["km"]]
+    fare_check["group"] = [gm.group(1), gm.group(2), float(gm.group(3))]
+    # the network of this page carries the new value
+    idx = {n: i for i, n in enumerate(names)}
+    for a, b, _old, new in overrides:
+        k = [s for s in segs if {s[0], s[1]} == {idx[a], idx[b]}]
+        if len(k) != 1 or k[0][2] != round(new * 10):
+            raise SystemExit(f"segment {a}-{b} in out/results.json is {k}, not {new} km")
+    SU = json.load(open(os.path.join(D, "service_suspensions.json"), encoding="utf-8"))
+    smap = dict(con.execute(f"select station_id, any_value(sid) from '{os.path.join(D, 'parquet', 'tt_station_map.parquet')}' "
+                            "group by 1").fetchall())
+    suspended = []
+    for s in SU["suspensions"]:
+        ends = [smap[s["boundary_station_id"]], smap[s["suspended_station_ids"][-1]]]
+        suspended.append({"from": ends[0], "to": ends[1], "since": s["period"]["from"], "until": s["period"]["to"],
+                          "note": s["section"]})
+    # served stations and segments
+    snet = S.load_network()
+    recs = S.load_records(W.FLAGS["calendar"])
+    an, _A, cancels = S.load_night(W.NIGHT)
+    ds = S.day_sets_for(recs, W.FLAGS["days"], an, cancels)
+    ds_no = [([r for r in rs if "LimitedExpress" not in (r["type"] or "")], off, tag) for rs, off, tag in ds]
+    seg_pairs = {frozenset((names[a], names[b])) for a, b, *_ in segs}
+    cov = W.covered_edges(snet, ds) & seg_pairs
+    cov_no = W.covered_edges(snet, ds_no) & seg_pairs
+    calls = {sid for rs, _, _ in ds for r in rs for sid, _a, _d in r["stops"]} & set(names)
+    if set(snet.adj) != set(names):
+        raise SystemExit("tokyo_segments.parquet and out/results.json have different stations")
+    sus_names = {smap[i] for s in SU["suspensions"] for i in s["suspended_station_ids"]}
+    if calls & sus_names:
+        raise SystemExit(f"a train still calls at a suspended station: {sorted(calls & sus_names)}")
+    netm = {"stations": len(names), "segments": len(segs), "stationsServed": len(calls), "segmentsServed": len(cov),
+            "segmentsServedNoLtd": len(cov_no)}
+    print(f"[model] net {netm}", file=sys.stderr)
+    return {"unsold": unsold, "overrides": overrides, "fareCheck": fare_check, "suspended": suspended, "net": netm}
+
+
+XVAL_LOG = os.path.join(ROOT, "tests", "xval", "RUN_LOG.txt")
+
+
+def read_xval():
+    """The station 5 cross-check figures, read from the log of tests/xval_run_all.sh
+    (tests/xval/RUN_LOG.txt, a local work file).  None when the log is absent: the page then hides those items.
+    Every figure the page shows must be read here; a log without 'OVERALL: ALL STEPS PASSED' is not used."""
+    import re
+    if not os.path.exists(XVAL_LOG):
+        return None
+    t = open(XVAL_LOG, encoding="utf-8").read()
+    if "OVERALL: ALL STEPS PASSED" not in t:
+        sys.exit("tests/xval/RUN_LOG.txt does not end with 'OVERALL: ALL STEPS PASSED'")
+    sec = {}
+    for line in t.splitlines():
+        if line.startswith('{"section"'):
+            d = json.loads(line.split("} [")[0] + "}" if "} [" in line else line)
+            sec.setdefault(d["section"], d)
+    jl = [json.loads(l) for l in t.splitlines() if l.startswith('{"queries": 5000')]
+    m_w = re.search(r"^max_frontier_width (\d+)$", t, re.M)
+    sts = re.search(r"random graphs: (\d+), total checks=(\d+), failures=0", t)
+    selft = [(int(a), int(b)) for a, b in re.findall(r"selftest: (\d+) graphs, (\d+) queries, 0 failures", t)]
+    ilp = [int(x) for x in re.findall(r"^ilp: (\d+) queries, .* no answer: 0", t, re.M)]
+    hw = re.search(r'wrong final answers per option set: \{"HiGHS defaults \(as originally shipped\)": (\d+).*\(of (\d+) models\)', t)
+    if not (m_w and sts and len(selft) == 2 and len(ilp) == 3 and hw and len(jl) == 1):
+        sys.exit("tests/xval/RUN_LOG.txt: a figure of station 5 could not be read")
+    rnd = [(int(sts.group(1)), int(sts.group(2)))] + selft + [(sec[k]["graphs"], sec[k]["queries"])
+                                                             for k in ("small_python_dfs", "small_cpp_brute", "dense_cpp_brute")]
+    for k in ("small_python_dfs", "small_cpp_brute", "dense_cpp_brute"):
+        if sec[k]["count_mismatch"] or sec[k]["bulk_mismatch"] or sec[k]["structural_errors"]:
+            sys.exit(f"xval section {k} has mismatches")
+    sg, rl, pf = sec["station_graph"], sec["relabel"], jl[0]
+    if sg["bulk_vs_contracted_brute_mismatch"] or rl["bulk_mismatch"] or not pf["output_identical_1_vs_8_threads"]:
+        sys.exit("xval: mismatch in station_graph / relabel / threads")
+    threads = [int(m.group(1)) for m in (re.match(r"bulk_(\d+)_threads_wall_s$", k) for k in pf) if m]
+    if len(threads) != 1:
+        sys.exit("tests/xval/RUN_LOG.txt: thread count of the performance run not read")
+    return {"source": "tests/xval/RUN_LOG.txt",
+            "maxFrontier": int(m_w.group(1)),
+            "msPerQuery": pf["ms_per_query_median"], "perfQueries": pf["queries"],
+            "perfThreads": threads[0],
+            "randGraphs": sum(g for g, _ in rnd), "randChecks": sum(c for _, c in rnd),
+            "ilpQueries": sum(ilp), "highsWrong": int(hw.group(1)), "highsModels": int(hw.group(2)),
+            "stationGraphQueries": sg["queries"], "relabel": rl["relabellings"]}
+
+
 def main():
+    PQD = os.path.join(ROOT, "data", "parquet")
+    need = [(RES, "run src/pipeline.py all first"), (JG, "run src/build_graph.py first"),
+            (os.path.join(PQD, "tt_station_map.parquet"), "run src/build_timetable.py first"),
+            (os.path.join(PQD, "tt_stops.parquet"), "run src/build_timetable.py first"),
+            (os.path.join(ROOT, "data", "allnight_official.json"), "run src/build_allnight_official.py first")]
+    miss = [(f, why) for f, why in need if not os.path.exists(f)]
+    if miss:
+        raise SystemExit("build_site_data: missing input(s):\n" +
+                         "\n".join(f"  {os.path.relpath(f, ROOT)}: {why}" for f, why in miss))
     res = json.load(open(RES, encoding="utf-8"))
     net = res["network"]
     st = net["stations"]
@@ -220,6 +387,13 @@ def main():
         o["pairRank"] = k + 1
         pair_routes.append(o)
 
+    unsold = {frozenset((u["a"], u["b"])) for u in res["fare"].get("unsold", [])}
+    assert len(unsold) == res["stats"].get("n_unsold_pairs", 0)
+    used = [frozenset((names[p["a"]], names[p["b"]])) for p in mf["pair_best"]]
+    used += [frozenset((names[r["a"]], names[r["b"]])) for r in routes]
+    used += [frozenset((names[r["a"]], names[r["b"]])) for row in res["ladder"] for r in row.get("routes", [])]
+    assert not unsold & set(used), "an unsold pair is in a fare class"
+
     ladder = []
     for row in res["ladder"]:
         o = {k: row[k] for k in ("ticket", "ic", "best10", "best_exact10", "n_pairs", "frontier")}
@@ -229,7 +403,10 @@ def main():
             o["alt"] = [[r["a"], r["b"]] for r in row["routes"] if (r["a"], r["b"]) != (row["routes"][0]["a"], row["routes"][0]["b"])]
         ladder.append(o)
 
+    model = build_model(names, segs, net)
+
     core = {
+        "model": model,
         "meta": {"generated_at": res["meta"]["generated_at"], "source": "out/results.json",
                  "units": "km10 = 0.1 km"},
         "st": {
@@ -245,7 +422,7 @@ def main():
         "priorityLabels": [idx[n] for n in PRIORITY_LABELS if n in idx],
         "fare": res["fare"],
         "stats": {**res["stats"], "n_jnodes": len(jnodes), "n_chains": len(chains),
-                  "n_junctions": n_jct, "n_deadends": n_end, "n_cycles": cycles},
+                  "n_junctions": n_jct, "n_deadends": n_end, "n_cycles": cycles, "xval": read_xval()},
         "minfare": {
             "ticket": mf["ticket"], "ic": mf["ic"], "n_pairs": mf["n_pairs"],
             "champion_pair_count": int(mf["champion_pair_count"]),

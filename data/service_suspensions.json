@@ -1,0 +1,45 @@
+{
+ "note": "Hand-made table of rail sections with NO train service on the target dates (2026-12-31 / 2027-01-01) although the open timetable (mini-tokyo-3d, 2026-03-14 revision) and even JR's own December-2026 line table still list trains there.  Read by src/build_timetable.py, which removes the calls at the suspended stations from tt_trains / tt_stops (both calendars): a train left with fewer than 2 calls is dropped, a train that loses calls at one end is truncated there (new terminal: dep = arr, new origin: arr = dep).  A suspension may only cut a train at one end (a gap in the middle is an error).  Replacement buses / taxis are NOT modelled as trains.  The 'expected' block pins the effect; the build fails if it differs.",
+ "target_dates": ["2026-12-31", "2027-01-01"],
+ "suspensions": [
+  {
+   "id": "kururi_kururi_kazusakameyama",
+   "railway": "JR-East.Kururi",
+   "section": "久留里線 久留里–上総亀山 (平山, 上総松丘, 上総亀山; 3.1 + 2.6 + 3.9 = 9.6 km)",
+   "suspended_station_ids": ["JR-East.Kururi.Hirayama", "JR-East.Kururi.KazusaMatsuoka", "JR-East.Kururi.KazusaKameyama"],
+   "boundary_station_id": "JR-East.Kururi.Kururi",
+   "period": {"from": "2026-09-22", "to": "2027-03-31",
+              "comment": "no train since the first train of 2026-09-22 (typhoon No. 25); JR gave up the restoration on 2026-10-23; JR's own bus / taxi replacement service runs until 2027-03-31; the railway is to be abolished on 2027-04-01, so no train runs there again"},
+   "replacement": "bus or taxi run by JR East, timed to the former trains (not modelled)",
+   "legal_area": "the section stays inside 東京近郊区間 on the target dates (旅客営業規則 第156条(2)イ names the whole 久留里線; abolition 2027-04-01); only the timetable layer changes, the network (tokyo_stations / tokyo_segments) is unchanged",
+   "tickets": "no official statement found on selling tickets to 平山 / 上総松丘 / 上総亀山 or on rail tickets on the replacement service",
+   "sources": [
+    {"grade": "A", "what": "JR東日本 千葉事業本部 2026-09-22 10:00 「台風 25 号の影響による 9 月 22 日（火）の列車の運行について」: 終日運転を見合わせる線区 ■久留里線 木更津駅～上総亀山駅間",
+     "url": "https://www.jreast.co.jp/aas/20260922_c01.pdf", "raw_file": "data/raw/jreast_day/aas_20260922_c01_wb.pdf"},
+    {"grade": "A", "what": "同 2026-09-26 17:20: ■久留里線 久留里駅～上総亀山駅間 運転再開の見込みは立っていません",
+     "url": "https://www.jreast.co.jp/aas/20260926_c02.pdf", "raw_file": "data/raw/jreast_day/aas_20260926_c02_wb.pdf"},
+    {"grade": "A", "what": "同 2026-10-03 16:00: 久留里駅～上総亀山駅間 代行輸送は、列車ダイヤに合わせて運行します（バスとタクシー）",
+     "url": "https://www.jreast.co.jp/aas/20261003_c01.pdf", "raw_file": "data/raw/jreast_day/aas_20261003_c01_wb.pdf"},
+    {"grade": "A", "what": "press release 2026-10-23 「台風 25 号の影響による久留里線（久留里・上総亀山間）の復旧に向けた検討結果について」: 鉄道の復旧を断念 / 廃止予定日は 2027 年 4 月 1 日 / 2027 年 3 月 31 日までは引き続き当社がバス等による代行輸送を行います",
+     "url": "https://www.jreast.co.jp/press/2026/chiba_j/20261023_c01.pdf", "raw_file": "data/raw/jreast_day/press_20261023_c01_wb20261114.pdf"},
+    {"grade": "A", "what": "千葉事業本部 notice 20261014_c01 (dated 2026-10-23 14:00): same statement",
+     "url": "https://www.jreast.co.jp/aas/20261014_c01.pdf", "raw_file": "data/raw/jreast_day/aas_20261014_c01_wb.pdf"},
+    {"grade": "A", "what": "運行情報 久留里線 (2026-11-12 01:17): 久留里～上総亀山駅間は、２０２７年３月３１日までバス・タクシーによる代行輸送を行います / 上下線で終日運転を見合わせます",
+     "url": "https://traininfo.jreast.co.jp/train_info/line.aspx?gid=1&lineid=kururiline", "raw_file": "data/raw/jreast_day/status_kururi_wb20261111.html"},
+    {"grade": "A", "what": "運行情報 関東エリア (2026-12-09 16:52): the same two statements; no other irregularity on 久留里線",
+     "url": "https://traininfo.jreast.co.jp/train_info/kanto.aspx", "raw_file": "data/raw/jreast_day/v_traininfo_kanto_wb20261209.html"},
+    {"grade": "A", "what": "JR東日本 2026年12月 line table 217 (久留里線): 木更津–久留里 times equal to our data (80 records, 884 printed times); still lists 久留里–上総亀山 trains as 全日 (book timetable not updated), i.e. the timetable is NOT evidence of service",
+     "url": "https://timetables.jreast.co.jp/2612/timetable-v/217d2.html", "raw_file": "data/raw/jreast_day/tt2612_v_217d2.html"}
+   ],
+   "research": "the evidence is the source list above (official notices and pages, each cached under data/raw/jreast_day/); the working notes that derived the build rule are not part of the repository",
+   "expected": {
+    "comment": "per calendar (Weekday and SaturdayHoliday alike): the 6 trains that run only 久留里–上総亀山 are dropped (4 calls each), the 11 trains through to 上総亀山 are cut at 久留里 (5 down trains keep 11 calls, 6 up trains start at 久留里); 48 + 66 = 114 stop rows in the two calendars",
+    "dropped_numbers": ["2941D", "2943D", "2949D", "2944D", "2946D", "2952D"],
+    "truncated_end_numbers": {"921D": 432, "923D": 491, "933D": 826, "939D": 998, "947D": 1236},
+    "truncated_start_numbers": {"922D": 378, "924D": 438, "926D": 494, "928D": 549, "938D": 894, "948D": 1184},
+    "truncated_n_stops": 11,
+    "stop_rows_removed_total": 114
+   }
+  }
+ ]
+}

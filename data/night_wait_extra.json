@@ -1,0 +1,8 @@
+{
+ "_doc": "Overnight-wait policy: stations OUTSIDE JR East's announced all-night sections of 12/31-1/1 where this project nevertheless lets a rider wait during the overnight window W (25:15-28:15; rule 5 of src/schedule.py).  Applied by src/schedule.py (night_wait_extra / load_night(path, extra='policy')): every station with \"enabled\": true is added to the night file's allnight_stations set A; every script that calls load_night uses this file of its own tree by default, and every output records the applied list as flags.night_wait_extra (an empty list = announced sections only).  \"enabled\": false keeps the entry documented but does not apply it (the strict reading; the mirrored tree variants/strict/ has every entry disabled).  CLI: --night-extra PATH (another policy file), --no-night-extra (apply none).  The independent checkers under tests/ read this file themselves: a station named in a checked file's flags.night_wait_extra must be listed here (enabled or not).",
+ "stations": [
+  {"station": "拝島", "enabled": true,
+   "status": "outside JR's announced all-night sections; served by the 青梅線 night trains of 12/31-1/1",
+   "basis": "project owner's judgement from practice (2026-12-11): waiting there overnight is very likely possible; not confirmed by JR"}
+ ]
+}

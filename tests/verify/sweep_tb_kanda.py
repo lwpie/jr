@@ -23,7 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import sweep_tb_replay as RP   # noqa: E402  (the verifier's own raw loader)
 
-W = os.path.join(HERE, 'work', 'tbs')
+# 2026-12-10 (c_numbers): work dir selectable (tbs = 12-08 evidence, tbs3 = corrected data)
+W = os.path.join(HERE, 'work', os.environ.get('TBS_WORKDIR', 'tbs3'))
 OKS, BAD = [], []
 
 
@@ -142,7 +143,7 @@ def main():
                       all(possible[k] for k in x['feasible_dirs']))
     json.dump({'through': res, 'candidates': out, 'n_ok': len(OKS), 'failed': BAD},
               open(os.path.join(W, 'kanda.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'\n{len(OKS)} checks ok, {len(BAD)} failed -> tests/verify/work/tbs/kanda.json')
+    print(f'\n{len(OKS)} checks ok, {len(BAD)} failed -> ' + os.path.relpath(os.path.join(W, 'kanda.json'), ROOT))
     return 1 if BAD else 0
 
 

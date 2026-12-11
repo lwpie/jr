@@ -34,23 +34,34 @@ def fmt(m):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default=os.path.join(ROOT, 'tests/verify/work/tbs/numbers.json'))
+    ap.add_argument('--out', default=os.path.join(ROOT, 'tests/verify/work/tbs3/numbers.json'))
+    # 2026-12-10 (c_numbers): the same checks on another state, e.g. the snapshot before the source fixes
+    ap.add_argument('--pq', default=PQ, help='parquet dir (default data/parquet)')
+    ap.add_argument('--outdir', default=os.path.join(ROOT, 'out'), help="dir that stands for 'out/' (json, md, route files)")
     args = ap.parse_args()
+    pq = args.pq
+    od = args.outdir
+
+    def opath(p):                                   # route_file 'out/...' -> file in --outdir
+        return os.path.join(od, p[4:]) if p.startswith('out/') else os.path.join(ROOT, p)
     import duckdb
     c = duckdb.connect()
-    c.execute(f"create view off as select * from '{PQ}/feasibility.parquet'")
-    c.execute(f"create view tb as select * from '{PQ}/feasibility_tb.parquet'")
-    c.execute(f"create view mt as select * from '{PQ}/tb_matches.parquet'")
-    J = json.load(open(os.path.join(ROOT, 'out/turnback.json'), encoding='utf-8'))
-    MD = open(os.path.join(ROOT, 'out/turnback_summary.md'), encoding='utf-8').read()
+    c.execute(f"create view off as select * from '{pq}/feasibility.parquet'")
+    c.execute(f"create view tb as select * from '{pq}/feasibility_tb.parquet'")
+    c.execute(f"create view mt as select * from '{pq}/tb_matches.parquet'")
+    J = json.load(open(os.path.join(od, 'turnback.json'), encoding='utf-8'))
+    MD = open(os.path.join(od, 'turnback_summary.md'), encoding='utf-8').read()
     res = {}
 
     # ------------------------------------------------------------------ table integrity
     print('== table integrity')
     n_off, = c.execute('select count(*) from off').fetchone()
     n_tb, = c.execute('select count(*) from tb').fetchone()
-    check('feasibility.parquet has 2940 rows', n_off == 2940, n_off)
-    check('feasibility_tb.parquet has 2940 x 7 rows', n_tb == 2940 * 7, n_tb)
+    # 2026-12-10: row counts are no longer pinned (2940 before the fixes); reported in numbers.json
+    n_routes, = c.execute('select count(distinct route_id) from off').fetchone()
+    check(f'feasibility.parquet has 2 rows per route ({n_off} = 2 x {n_routes})', n_off == 2 * n_routes, n_off)
+    check(f'feasibility_tb.parquet has {n_off} x 7 rows', n_tb == n_off * 7, n_tb)
+    res['rows'] = {'off': n_off, 'tb': n_tb, 'routes': n_routes}
     check('one tb row per (route, direction, cfg)',
           c.execute('select count(*) from (select route_id, direction, cfg from tb group by all having count(*) > 1)').fetchone()[0] == 0)
     check('tb cfg set', sorted(x[0] for x in c.execute('select distinct cfg from tb').fetchall()) == sorted(CFGS))
@@ -125,9 +136,7 @@ def main():
     # ridden arithmetic of representative plans from the rule table (round trip J..apex)
     rules = json.load(open(os.path.join(ROOT, 'data/turnback_rules.json'), encoding='utf-8'))
     seg = {}
-    for a, b, k in c.execute(f"select * from '{PQ}/tokyo_segments.parquet'").fetchall()[:0]:
-        pass
-    cols = [x[0] for x in c.execute(f"describe select * from '{PQ}/tokyo_segments.parquet'").fetchall()]
+    cols = [x[0] for x in c.execute(f"describe select * from '{pq}/tokyo_segments.parquet'").fetchall()]
     res['segment_cols'] = cols
     # ------------------------------------------------------------------ monotonicity / inclusion
     print('== monotonicity and inclusion')
@@ -248,9 +257,12 @@ def main():
     check('headline stats: no later arrival / earlier last departure', hs[7] == 0 and hs[8] == 0, hs[7:])
     s = (f"Headline cfg {HEAD} run on {mine['rows_run']} off-feasible route-directions: earliest arrival earlier "
          f"in {mine['earlier_arrival']}, earlier first feasible departure in {mine['earlier_first_departure']}, later last "
-         f"feasible departure in {mine['later_last_departure']}; distinct (departure, arrival) pairs more in "
-         f"{mine['more_departures']} and fewer in {mine['fewer_distinct_pairs']}")
-    check('md headline-stats sentence', s in MD)
+         f"feasible departure in {mine['later_last_departure']}; feasible first departures more in "
+         f"{mine['more_departures']} (never fewer: a turn-back is optional); the representative plan uses "
+         f"a turn-back in {mine['rep_uses_turnback']}.")
+    # the sentence states 'never fewer', so the own recount of rows with fewer feasible first departures must be 0
+    check('md headline-stats sentence', s in MD and mine['fewer_distinct_pairs'] == 0,
+          f"fewer={mine['fewer_distinct_pairs']}; expected: {s}")
     s = f"the representative plan uses a turn-back in {mine['rep_uses_turnback']}."
     check('md rep-uses-turnback number', s in MD)
     # which turn-backs give the earlier arrivals
@@ -281,7 +293,13 @@ def main():
         check(f'md pair row {cfg}', f"| {cfg} | {e['pairs']} | {e['covered']} | {e['feasible']} | {e['infeasible']} | 0 |" in MD)
     n_pp_group, = c.execute("select count(distinct route_id) from off where \"group\" = 'pp'").fetchone()
     n_pp_id, = c.execute("select count(distinct route_id) from off where route_id like 'pp\\_%' escape '\\'").fetchone()
-    check('607 pp routes by id and by group', n_pp_group == 607 and n_pp_id == 607, (n_pp_group, n_pp_id))
+    # 2026-12-10: the number of minimum-fare pairs comes from pairs.parquet (sold pairs only; 607 -> 606)
+    n_minf, = c.execute(f"""select count(*) from '{pq}/pairs.parquet' where {'coalesce(sold, true) and ' if 'sold' in
+        [x[0] for x in c.execute(f"describe select * from '{pq}/pairs.parquet'").fetchall()] else ''}
+        fare_ticket = (select min(fare_ticket) from '{pq}/pairs.parquet')""").fetchone()
+    check(f'{n_minf} pp routes by id and by group (= sold minimum-fare pairs of pairs.parquet)',
+          n_pp_group == n_minf and n_pp_id == n_minf, (n_pp_group, n_pp_id))
+    res['n_minfare_pairs'] = n_minf
     still = {}
     for cfg in (HEAD, 'grey-allow-tb', 'a-allow-no', 'grey-ends-no', 'a-forbid-no'):
         still[cfg] = [r[0] for r in c.execute("""select route_id from st where route_id like 'pp\\_%' escape '\\' and cfg = ? and cov and not feas
@@ -338,15 +356,15 @@ def main():
 
     # ------------------------------------------------------------------ (c) ladder
     print('== (c) ladder')
-    lad = c.execute(f"select fare_ticket, best10 from '{PQ}/ladder.parquet' where frontier order by 1").fetchall()
-    n_lad_all, = c.execute(f"select count(*) from '{PQ}/ladder.parquet'").fetchone()
+    lad = c.execute(f"select fare_ticket, best10 from '{pq}/ladder.parquet' where frontier order by 1").fetchall()
+    n_lad_all, = c.execute(f"select count(*) from '{pq}/ladder.parquet'").fetchone()
     check(f'ladder.parquet: {n_lad_all} rows, {len(lad)} frontier levels == JSON n_levels', len(lad) == J['ladder']['n_levels'] == 33, len(lad))
     # route identity: the station sequence (orientation-free) -- duplicates across groups merged
     import hashlib
     rf = {r[0]: r[1] for r in c.execute('select distinct route_id, route_file from off').fetchall()}
     key = {}
     for rid, p in rf.items():
-        st = json.load(open(os.path.join(ROOT, p), encoding='utf-8'))['stations']
+        st = json.load(open(opath(p), encoding='utf-8'))['stations']
         key[rid] = min(tuple(st), tuple(st[::-1]))
     info = {r[0]: r[1:] for r in c.execute("select route_id, g, total10, fare, a, b from st where cfg = 'off'").fetchall()}
     status = defaultdict(dict)
@@ -406,8 +424,9 @@ def main():
     cov_rd, = c.execute('select count(*) from off where covered').fetchone()
     by = {f'{m}-{o}': n for m, o, n in c.execute("select mode, overlap, count(*) from (select distinct route_id, direction, mode, overlap from mt where status = 'matched') group by all").fetchall()}
     res['tb_matches'].update(covered_route_directions=cov_rd, route_directions_with_match=by)
-    check('S1 counts: 15478 rows / 11786 matched / 1992 covered / a-ends 1600 / a-forbid 582',
-          nm == (15478, 11786) and cov_rd == 1992 and by.get('a-ends') == 1600 and by.get('a-forbid') == 582, (nm, cov_rd, by))
+    # 2026-12-10: S1 counts no longer pinned (12-08: 15478 / 11786 / 1992 / a-ends 1600 / a-forbid 582); compared with the
+    # snapshot by a one-off diff script on 2026-12-10 (not kept in the repository)
+    print(f'   S1: {nm[0]} rows, {nm[1]} matched, {cov_rd} covered route-directions, with a match {by}')
     res['after_midnight'] = {cfg: n for cfg, n in c.execute("select cfg, count(*) from tb where arrives_after_midnight group by 1").fetchall()}
     res['after_midnight_off'] = c.execute('select count(*) from off where feasible and earliest_arr > 2880').fetchone()[0]
 

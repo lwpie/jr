@@ -4,11 +4,25 @@
 Reads  data/raw/mini-tokyo-3d/{stations.json, railways.json, train-timetables/jreast-*.json}
 Writes data/parquet/tt_station_map.parquet, tt_trains.parquet, tt_stops.parquet
        data/timetable_report.md (validation / coverage / feasibility report, also printed)
-Run:   .venv/bin/python -I src/build_timetable.py [route.json]   (default: data/routes/champion_proto.json)
+Run:   .venv/bin/python -I src/build_timetable.py [route.json]   (default: out/routes/mf001.json, written by
+       src/pipeline.py; the route is used only for the per-leg table of the report, the parquets do not depend on it)
 
 Times are minutes since service-day 00:00, non-decreasing along each train record
 (a first-stop time < 03:30 means the train belongs to the previous service day: +1440;
 afterwards every backwards clock jump of > 12 h adds another 1440).
+
+Service suspensions (data/service_suspensions.json, hand-made, with sources): sections without any train on the
+target dates although the open data still lists trains there.  Applied to BOTH calendars before writing: every
+call at a suspended station is removed; a record left with < 2 calls is dropped (with its stops), a record that
+loses calls at one end is truncated there (new last stop: dep := arr, dest_ids := that station; new first stop:
+arr := dep, origin_ids := that station; seq renumbered from 0; n_stops / first_dep_min / last_arr_min updated;
+next / prev links to a dropped record or across a cut end are removed).  A cut in the middle of a record is an
+error.  The table's 'expected' block (dropped / truncated numbers, boundary times, removed stop rows) is checked
+and the build fails on any difference.  Since 2026-12-10 (found in the cross-validation against another enthusiast's
+independent project; sources in data/service_suspensions.json): 久留里線 久留里–上総亀山
+(no train 2026-09-22 .. 2027-03-31, bus / taxi replacement not modelled): 6 numbers dropped and 11 truncated at
+久留里, in each calendar (12 records dropped, 22 truncated), 114 stop rows removed; tt_trains 19884 -> 19872,
+tt_stops 306558 -> 306444.  The removal is reported at the top of data/timetable_report.md.
 """
 import glob, heapq, json, os, re, sys, unicodedata
 from collections import Counter, defaultdict
@@ -19,8 +33,9 @@ import pyarrow as pa
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PQ = os.path.join(ROOT, 'data/parquet')
 RAW = os.path.join(ROOT, 'data/raw/mini-tokyo-3d')
-ROUTE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data/routes/champion_proto.json')
+ROUTE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out/routes/mf001.json')
 REPORT = os.path.join(ROOT, 'data/timetable_report.md')
+SUSPENSIONS = os.path.join(ROOT, 'data/service_suspensions.json')
 SH = 'SaturdayHoliday'
 DAY_START = 210  # 03:30
 LTD = 'JR-East.LimitedExpress'
@@ -49,7 +64,106 @@ def hm(m):
     return f'{m // 60:02d}:{m % 60:02d}'
 
 
+def apply_suspensions(trains, stops, path=SUSPENSIONS):
+    """remove the calls at suspended stations (see the module docstring); -> (trains, stops, report lines)"""
+    if not os.path.exists(path):
+        return trains, stops, ['service suspensions: none (no data/service_suspensions.json)']
+    cfg = json.load(open(path, encoding='utf-8'))
+    lines = []
+    by_train = defaultdict(list)
+    for r in stops:
+        by_train[r[0]].append(r)
+    tinfo = {t['train_id']: t for t in trains}
+    dropped, new_stops = set(), {}
+    for sus in cfg['suspensions']:
+        bad = set(sus['suspended_station_ids'])
+        exp = sus['expected']
+        got = {'dropped': defaultdict(set), 'end': defaultdict(set), 'start': defaultdict(set)}
+        removed_rows = 0
+        for t in trains:
+            if t['railway'] != sus['railway']:
+                continue
+            rs = by_train[t['train_id']]
+            keep = [i for i, r in enumerate(rs) if r[2] not in bad]
+            if len(keep) == len(rs):
+                continue
+            removed_rows += len(rs) - len(keep)
+            if len(keep) < 2:
+                dropped.add(t['train_id'])
+                removed_rows += len(keep)
+                got['dropped'][t['number']].add(t['calendar'])
+                continue
+            if keep != list(range(keep[0], keep[-1] + 1)):
+                raise SystemExit(f'suspension {sus["id"]}: {t["train_id"]} would be cut in the middle')
+            rs2 = [list(r) for r in rs[keep[0]:keep[-1] + 1]]
+            if keep[-1] < len(rs) - 1:                  # truncated at the end
+                rs2[-1][5] = rs2[-1][4]
+                t['dest_ids'] = [rs2[-1][2]]
+                t['next_ids'] = None
+                got['end'][(t['number'], rs2[-1][4])].add(t['calendar'])
+            if keep[0] > 0:                             # truncated at the start
+                rs2[0][4] = rs2[0][5]
+                t['origin_ids'] = [rs2[0][2]]
+                t['prev_ids'] = None
+                got['start'][(t['number'], rs2[0][5])].add(t['calendar'])
+            for k, r in enumerate(rs2):
+                r[1] = k
+            new_stops[t['train_id']] = [tuple(r) for r in rs2]
+            t['n_stops'] = len(rs2)
+            t['first_dep_min'], t['last_arr_min'] = rs2[0][5], rs2[-1][4]
+        cals = {t['calendar'] for t in trains if t['railway'] == sus['railway']}
+        want_drop = {n: cals for n in exp['dropped_numbers']}
+        want_end = {(n, v): cals for n, v in exp['truncated_end_numbers'].items()}
+        want_start = {(n, v): cals for n, v in exp['truncated_start_numbers'].items()}
+        nst = {len(new_stops[t]) for t in new_stops if tinfo[t]['railway'] == sus['railway']}
+        errs = []
+        if dict(got['dropped']) != want_drop:
+            errs.append(f'dropped {dict(got["dropped"])} != expected {want_drop}')
+        if dict(got['end']) != want_end:
+            errs.append(f'truncated at the end {dict(got["end"])} != expected {want_end}')
+        if dict(got['start']) != want_start:
+            errs.append(f'truncated at the start {dict(got["start"])} != expected {want_start}')
+        if nst != {exp['truncated_n_stops']}:
+            errs.append(f'n_stops of truncated records {nst} != {exp["truncated_n_stops"]}')
+        if removed_rows != exp['stop_rows_removed_total']:
+            errs.append(f'stop rows removed {removed_rows} != {exp["stop_rows_removed_total"]}')
+        if errs:
+            raise SystemExit(f'suspension {sus["id"]}: ' + '; '.join(errs))
+        lines.append(f'service suspension {sus["id"]} ({sus["section"]}, {sus["period"]["from"]}..{sus["period"]["to"]}): '
+                     f'{len(got["dropped"])} numbers dropped ({sum(len(v) for v in got["dropped"].values())} records), '
+                     f'{len(got["end"]) + len(got["start"])} truncated at {sus["boundary_station_id"].split(".")[-1]} '
+                     f'({sum(len(v) for v in got["end"].values()) + sum(len(v) for v in got["start"].values())} records), '
+                     f'{removed_rows} stop rows removed; calendars {sorted(cals)} (expected block: OK)')
+    # links to dropped records
+    for t in trains:
+        for k in ('next_ids', 'prev_ids'):
+            if t[k] and any(x in dropped for x in t[k]):
+                t[k] = [x for x in t[k] if x not in dropped] or None
+                lines.append(f'  link to a dropped record removed from {t["train_id"]}.{k}')
+    trains = [t for t in trains if t['train_id'] not in dropped]
+    out = [r for r in stops if r[0] not in dropped and r[0] not in new_stops]
+    for rs in new_stops.values():
+        out.extend(rs)
+    left = sum(1 for r in out for sus in cfg['suspensions'] if r[2] in sus['suspended_station_ids'])
+    if left:
+        raise SystemExit(f'service suspensions: {left} calls at suspended stations remain')
+    return trains, out, lines
+
+
 def main():
+    # inputs: stop with a message that says what is missing and where it comes from
+    need = [(os.path.join(RAW, 'stations.json'), 'mini-tokyo-3d download (data/raw/mini-tokyo-3d/, see README)'),
+            (os.path.join(RAW, 'railways.json'), 'mini-tokyo-3d download (data/raw/mini-tokyo-3d/, see README)'),
+            (os.path.join(PQ, 'tokyo_stations.parquet'), 'run src/build_data.py first'),
+            (os.path.join(PQ, 'tokyo_segments.parquet'), 'run src/build_data.py first'),
+            (os.path.join(PQ, 'station_coords.parquet'), 'run src/build_coords.py first'),
+            (ROUTE, 'route file: run src/pipeline.py all first (writes out/routes/mf001.json), or give one')]
+    miss = [(f, why) for f, why in need if not os.path.exists(f)]
+    if not glob.glob(os.path.join(RAW, 'train-timetables', 'jreast-*.json')):
+        miss.append((os.path.join(RAW, 'train-timetables', 'jreast-*.json'), 'mini-tokyo-3d download'))
+    if miss:
+        raise SystemExit('build_timetable: missing input(s):\n' +
+                         '\n'.join(f'  {os.path.relpath(f, ROOT)}: {why}' for f, why in miss))
     con = duckdb.connect()
     out = []
 
@@ -136,6 +250,9 @@ def main():
                 prev_ids=t.get('pt'), next_ids=t.get('nt'), name_ja=name_ja, n_stops=len(tt),
                 first_dep_min=recs[0][5], last_arr_min=recs[-1][4]))
 
+    n_raw_trains, n_raw_stops = len(trains), len(stops)
+    trains, stops, sus_lines = apply_suspensions(trains, stops)
+
     # ---------------- write parquet ----------------
     st_tab = pa.table({
         'station_id': list(smap), 'railway': [v[0] for v in smap.values()],
@@ -166,6 +283,9 @@ def main():
     P('# Timetable database report (mini-tokyo-3d, JR East, 2026-03-14 revision)')
     P()
     P(f'files: {len(files)}, train records: {len(trains)}, stop rows: {len(stops)}, JR-East station ids: {len(smap)}')
+    P(f'(open data before data/service_suspensions.json: {n_raw_trains} train records, {n_raw_stops} stop rows)')
+    for s in sus_lines:
+        P(s)
     mapped = [k for k, v in smap.items() if v[2]]
     P(f'station ids mapped to our sid: {len(mapped)} ({len({smap[k][2] for k in mapped})} distinct sids of {len(our)}); '
       f'unmapped (outside area): {len(smap) - len(mapped)}')

@@ -767,6 +767,93 @@ class TestOffUnchanged(unittest.TestCase):
 
 
 # -------------------------------------------------------------------------------------------------- real data
+# A 1062.3 km result that another enthusiast's independent project once accepted and later rejected: on top of this
+# 1035.1 km route (the station sequence of our own mf002, reversed) it rode 新川崎 -> 鶴見 -> 横浜 -> 鶴見 and on to
+# 新子安 -> 横浜 again (第160条の2第7号 used although the route does NOT turn at 鶴見 towards 川崎 / 国道 / 大口: a second
+# reversal at 鶴見).  The rule text is quoted in research/turnback_text.md; 鶴見問題 in research/turnback_crosscheck.md.
+TSURUMI_REJECTED_ROUTE = """
+馬橋 北松戸 松戸 金町 亀有 綾瀬 北千住 南千住 三河島 日暮里 西日暮里 田端 駒込 巣鴨 大塚 池袋 目白 高田馬場 新大久保 新宿
+大久保(中) 東中野 中野 高円寺 阿佐ケ谷 荻窪 西荻窪 吉祥寺 三鷹 武蔵境 東小金井 武蔵小金井 国分寺 西国分寺 新小平 新秋津 東所沢
+新座 北朝霞 西浦和 武蔵浦和 北戸田 戸田(北) 戸田公園 浮間舟渡 北赤羽 赤羽 川口 西川口 蕨 南浦和 東浦和 東川口 南越谷
+越谷レイクタウン 吉川 吉川美南 新三郷 三郷(武蔵) 南流山 新松戸 新八柱 東松戸 市川大野 船橋法典 西船橋 船橋 東船橋 津田沼 幕張本郷
+幕張 新検見川 稲毛 西千葉 千葉 東千葉 都賀 四街道 物井 佐倉 酒々井 成田 久住 滑河 下総神崎 大戸 佐原 香取 水郷 小見川 笹川
+下総橘 下総豊里 椎柴 松岸 猿田 倉橋 飯岡 旭(総) 干潟 八日市場 飯倉 横芝 松尾 成東 求名 東金 福俵 大網 永田 本納 新茂原 茂原
+八積 上総一ノ宮 東浪見 太東 長者町 三門 大原 浪花 御宿 勝浦 鵜原 上総興津 行川アイランド 安房小湊 安房天津 安房鴨川 太海 江見
+和田浦 南三原 千歳(房) 千倉 九重 館山 那古船形 富浦(房) 岩井 安房勝山 保田 浜金谷 竹岡 上総湊 佐貫町 大貫 青堀 君津 木更津 巌根
+袖ケ浦 長浦 姉ケ崎 五井 八幡宿 浜野 蘇我 千葉みなと 稲毛海岸 検見川浜 海浜幕張 幕張豊砂 新習志野 南船橋 二俣新町 市川塩浜 新浦安
+舞浜 葛西臨海公園 新木場 潮見 越中島 八丁堀 東京 新日本橋 馬喰町 錦糸町 両国 浅草橋 秋葉原 神田 御茶ノ水 水道橋 飯田橋 市ケ谷
+四ツ谷 信濃町 千駄ケ谷 代々木 原宿 渋谷 恵比寿 目黒 五反田 大崎 品川 大井町 大森 蒲田 川崎 尻手 矢向 鹿島田 平間 向河原 武蔵小杉
+新川崎 鶴見 新子安 東神奈川 横浜 桜木町 関内 石川町 山手 根岸(岸) 磯子 新杉田 洋光台 港南台 本郷台 大船 藤沢 辻堂 茅ケ崎 北茅ケ崎
+香川 寒川 宮山 倉見 門沢橋 社家 厚木 海老名 入谷 相武台下 下溝 原当麻 番田 上溝 南橋本 橋本(横) 相原 八王子みなみ野 片倉 八王子
+豊田 日野 立川 西立川 東中神 中神 昭島 拝島 東福生 箱根ケ崎 金子 東飯能 高麗川 武蔵高萩 笠幡 的場 西川越 川越 南古谷 指扇 西大宮
+日進(川) 大宮 宮原 上尾 北上尾 桶川 北本 鴻巣 北鴻巣 吹上 行田 熊谷 籠原 深谷 岡部 本庄 神保原 新町 倉賀野 高崎 高崎問屋町 井野
+新前橋 前橋 前橋大島 駒形 伊勢崎 国定 岩宿 桐生 小俣 山前 足利 あしかがフラワーパーク 富田(両) 佐野 岩舟 大平下 栃木 思川 小山
+小田林 結城 東結城 川島 玉戸 下館 新治 大和 岩瀬 羽黒 福原 稲田 笠間 宍戸 友部 岩間 羽鳥 石岡 高浜 神立 土浦 荒川沖
+ひたち野うしく 牛久 龍ケ崎市 藤代 取手 天王台 我孫子 北柏 柏 南柏 北小金""".split()
+# instances whose junction or section lies around 鶴見 (第160条の2第4-7号)
+TSURUMI_AREA = {'羽沢横浜国大', '武蔵小杉', '新川崎', '鶴見', '新子安', '東神奈川', '横浜'}
+
+
+@unittest.skipIf(os.environ.get('TB_SYNTH_ONLY') or
+                 not os.path.exists(os.path.join(ROOT, 'data/parquet/tokyo_segments.parquet')),
+                 'real-data tests disabled')
+class TestTsurumiDoubleReversal(unittest.TestCase):
+    """regression: a route that passes 鶴見 from 新川崎 towards 新子安・横浜 may not ride 鶴見 -> 横浜 -> 鶴見"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.net = S.load_network()
+        with open(S.DEF_TB_RULES, encoding='utf-8') as f:
+            cls.rules = json.load(f)
+        cls.inst = {i['iid']: i for r in cls.rules['rules'] for i in r['instances']}
+
+    def matches(self, R, mode, overlap, reverse=False):
+        """every instance of the rules file the route touches: matched (incl. merged iids), unsupported, dropped"""
+        rt = S.Route(R, self.net, 'tsurumi', reverse, tb=S.TBConfig(mode, overlap, self.rules))
+        info = rt.tb_info
+        return ([i for m in info['matched'] for i in m['iids']] + list(info['unsupported']) +
+                [d['iid'] for d in info['dropped']])
+
+    def near_tsurumi(self, iid):
+        i = self.inst[iid]
+        return i['junction'] in TSURUMI_AREA or bool(TSURUMI_AREA & set(i['section'][1:]))
+
+    def test_whole_route(self):
+        R = TSURUMI_REJECTED_ROUTE
+        self.assertEqual(len(R), 342)
+        self.assertEqual(S.Route(R, self.net).cum[-1], 10351)                # 1035.1 km, a simple path of our graph
+        self.assertIn(['武蔵小杉', '新川崎', '鶴見', '新子安', '東神奈川', '横浜', '桜木町'],
+                      [R[k:k + 7] for k in range(len(R) - 6)])
+        for mode in ('a', 'grey'):
+            for overlap in S.TB_OVERLAP:
+                for reverse in (False, True):
+                    got = self.matches(R, mode, overlap, reverse)
+                    self.assertTrue(got, 'the route matches other instances (日暮里, 代々木, ...): matcher works')
+                    self.assertEqual([i for i in got if self.near_tsurumi(i)], [], (mode, overlap, reverse))
+
+    def test_local_shapes(self):
+        tail = ['新川崎', '鶴見', '新子安', '東神奈川', '横浜', '桜木町']
+        for head in ([], ['武蔵小杉'], ['西大井', '武蔵小杉'], ['向河原', '武蔵小杉'], ['武蔵中原', '武蔵小杉']):
+            for R in (head + tail, head + tail[:-1]):              # on past 横浜, or ending at 横浜
+                for mode in ('a', 'grey'):
+                    for overlap in S.TB_OVERLAP:
+                        for reverse in (False, True):
+                            self.assertEqual(self.matches(R, mode, overlap, reverse), [], (R, mode, overlap, reverse))
+        # control: the same approach turning at 鶴見 towards 川崎 is the case 第160条の2第7号 allows
+        got = self.matches(['新川崎', '鶴見', '川崎', '尻手'], 'a', 'forbid')
+        self.assertIn('160-2-7a-n', got)
+        # 鶴見問題 (rules v3, research/turnback_crosscheck.md P1): coming from 品川 via 西大井 (西大井 is not "以遠"), no
+        # 160-2-7 instance may match, whatever the 鶴見 side does; the pre-v3 table (pattern from an unanchored 新川崎)
+        # matched these.  Added by the verifier of the railway-specific hop paths (2026-12-10): the shapes above never matched the pre-v3 table either.
+        for far in (['川崎', '蒲田'], ['国道'], ['新子安', '東神奈川', '大口'], [], ['新子安'], ['新子安', '東神奈川']):
+            R = ['大崎', '品川', '西大井', '武蔵小杉', '新川崎', '鶴見'] + far
+            for mode in ('a', 'grey'):
+                for overlap in S.TB_OVERLAP:
+                    for reverse in (False, True):
+                        got = self.matches(R, mode, overlap, reverse)
+                        self.assertEqual([i for i in got if i.startswith('160-2-7')], [], (R, mode, overlap, reverse))
+
+
 @unittest.skipIf(os.environ.get('TB_SYNTH_ONLY') or not os.path.exists(os.path.join(ROOT, 'data/parquet')),
                  'real-data tests disabled')
 class TestRealData(unittest.TestCase):
@@ -812,14 +899,18 @@ class TestRealData(unittest.TestCase):
                 ('plan_mf003_rev.json', ['plan', 'out/routes/mf003.json', '--reverse']),
                 ('opt_mf001_fwd.json', ['options', 'out/routes/mf001.json']),
                 ('explain_mf014_fwd.json', ['explain', 'out/routes/mf014.json'])]
+        # the baseline predates the overnight-wait policy (2026-12-11): run without it (--no-night-extra) and compare
+        # byte for byte after dropping the one new flag field flags.night_wait_extra (= [])
         for name, cmd in cmds:
             for extra in ([], ['--turnback', 'off']):
                 out = os.path.join(tmp, name)
                 subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'src/schedule.py')] + cmd + extra +
-                               ['--out', out], cwd=ROOT, check=True, capture_output=True)
+                               ['--no-night-extra', '--out', out], cwd=ROOT, check=True, capture_output=True)
                 with self.subTest(cmd=name, extra=extra):
-                    with open(out, 'rb') as f, open(os.path.join(base, name), 'rb') as g:
-                        self.assertEqual(f.read(), g.read())
+                    with open(out, encoding='utf-8') as f, open(os.path.join(base, name), 'rb') as g:
+                        d = json.load(f)
+                        self.assertEqual(d['flags'].pop('night_wait_extra'), [])
+                        self.assertEqual(json.dumps(d, ensure_ascii=False, indent=1).encode('utf-8'), g.read())
 
     def test_ld210_1(self):
         """国道-横浜: 新川崎 -> 鶴見 -> 新子安 -> 東神奈川 -> 大口 needs 160-2-7c-c (横須賀線 does not stop at 鶴見); its

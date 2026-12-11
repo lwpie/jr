@@ -20,6 +20,7 @@ error.  (A single MILP of the loop may legitimately report MORE than the true
 value: it is a relaxation until all subtours are cut off.)
 """
 import json
+import os
 import sys
 import warnings
 
@@ -95,7 +96,12 @@ def path_satisfies(n, edges, P, cuts):
 def main():
     warnings.simplefilter("ignore")
     n, edges = RC.read_graph(f"{ROOT}/data/jgraph.txt")
-    models = json.load(open(f"{ROOT}/tests/xval/highs_bug_models.json"))
+    mf = f"{ROOT}/tests/xval/highs_bug_models.json"
+    if not os.path.exists(mf):
+        raise SystemExit("xval_highs_repro: tests/xval/highs_bug_models.json not found: local review input (the MILP "
+                         "models of an earlier review), not in the repository and not produced by any script here; "
+                         "this check is optional")
+    models = json.load(open(mf))
     option_sets = [
         ("HiGHS defaults (as originally shipped)", {}),
         ("mip_rel_gap=0", {"mip_rel_gap": 0.0}),

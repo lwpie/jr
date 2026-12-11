@@ -1,0 +1,18 @@
+{
+ "paths_minfare": 2318101324,
+ "paths_all": 101570397948,
+ "ref_rows": 6699,
+ "engine_plans": 1571238,
+ "mutants": [53, 53],
+ "as_of": "2026-12-10",
+ "engine_as_of": "2026-12-08",
+ "mutants_as_of": "2026-12-10",
+ "sources": {
+  "paths_minfare": "own exhaustive enumeration of all simple paths of the 606 sold minimum-fare pairs on the current graph, run twice in this verification: tests/verify/sweep_tb_bnb.py (TBS_WORKDIR=tbs4, brute_tb pairs, log tests/verify/work/tbs4/bnb.log) and tests/verify/check_variant_turnback.py --skip-all (TB_WORKDIR=tb4, local log check_skipall.log (not in the repository)); equals out/results.json minfare.all_pairs_count",
+  "paths_all": "all-pairs simple K-path table enumerated on 2026-12-10 (101,570,397,948 paths, the same count as on 12-08; tests/verify/check_variant_turnback.py with the table, log tests/verify/work/tb3/check_full.log, all_table.progress); graph files byte-identical to the local snapshot of 2026-12-10 (not in the repository), so not re-run",
+  "ref_rows": "distinct feasibility_tb rows recomputed by tests/verify/sweep_tb_ref.py rows --method sets (full set of feasible first departures) in four selections, 0 rows with a difference: tests/verify/work/tbs4/refsets_*.json, local log ref.log (not in the repository)",
+  "engine_plans": "engine comparison of tests/verify/turnback_engine_verify.md (2026-12-08), not re-run on the current engine",
+  "mutants": "tests/verify/attack_turnback.py mutants --jobs 3 on the current engine (2026-12-10): 0 undetected of 53, local log attack_mutants.log (not in the repository); hand cases 0 problems in 74 (local log attack_hand.log, not in the repository)",
+  "report": "verification notes of 2026-12-10 (local, not part of the repository); the logs named above are the evidence"
+ }
+}

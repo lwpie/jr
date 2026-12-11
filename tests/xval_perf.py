@@ -19,6 +19,11 @@ def run(args):
     return time.perf_counter() - t
 
 
+for _f, _why in ((G, 'run src/export_jgraph.py first'), (S, 'compile build/solver first (g++, see README)'),
+                 (Q, 'local review input (5,000 query lines of the real graph), not in the repository and not '
+                     'produced by any script here; this check is optional')):
+    if not os.path.exists(_f):
+        raise SystemExit(f'xval_perf: {os.path.relpath(_f, ROOT)} not found: {_why}')
 nq = int(open(Q).readline())
 res = {"queries": nq, "loadavg_before": os.getloadavg()[0]}
 walls = [run([S, "bulk", G, Q, f"{W}/perf5000_bulk.txt", "8"]) for _ in range(5)]

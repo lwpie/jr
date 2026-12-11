@@ -120,6 +120,8 @@ def main():
 
     # ---------------------------------------------------------- aggregate
     simple = {}
+    # fare_ticket is NULL for pairs with sold = false (data/unsold_pairs.json): they keep their tadpole row but get
+    # no fare level (excluded from the minimum-fare top and the ladder below)
     for a, b, L, d, ft in c.execute(f"select a_idx,b_idx,longest10,dist10,fare_ticket from '{pq('pairs')}'").fetchall():
         simple[(a, b)] = simple[(b, a)] = (L, d, ft)
     best = {}   # (a, b) -> (val, nb, eid)
@@ -155,7 +157,7 @@ def main():
           f"{sum(r[-1] for r in rows)} pairs gain from a loop; single-edge cases below simple: {n_below}")
 
     # ---------------------------------------------------------- min-fare top + ladder
-    minf = c.execute(f"select min(fare_ticket) from '{pq('pairs')}'").fetchone()[0]
+    minf = c.execute(f"select min(fare_ticket) from '{pq('pairs')}' where sold").fetchone()[0]
     top = c.execute(f"""select a,b,a_idx,b_idx,tadpole10,longest10,dist10,via_neighbour,via_edge,loop from tp
                         where fare_ticket={minf} order by tadpole10 desc, dist10, a, b limit 15""").fetchall()
     print(f"\nBest minimum-fare ({minf} yen) tadpole routes (simple-path optimum {SIMPLE_OPT10 / 10:.1f} km):")
@@ -169,8 +171,8 @@ def main():
 
     # ladder: tadpole variant = best of simple routes (all pairs) and tadpole routes (junction ends)
     lad = c.execute(f"""
-      with s as (select fare_ticket f, max(longest10) m from '{pq('pairs')}' group by 1),
-           t as (select fare_ticket f, max(tadpole10) m from tp group by 1),
+      with s as (select fare_ticket f, max(longest10) m from '{pq('pairs')}' where sold group by 1),
+           t as (select fare_ticket f, max(tadpole10) m from tp where fare_ticket is not null group by 1),
            lv as (select s.f, greatest(s.m, coalesce(t.m, 0)) tm, s.m sm from s left join t using (f)),
            cum as (select f, max(sm) over (order by f) simple10, max(tm) over (order by f) tadpole10 from lv)
       select f, simple10, tadpole10,

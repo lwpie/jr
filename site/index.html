@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="no-js">
 <head>
 <meta charset="utf-8">
 <title>东京最长大回り</title>
-<meta name="claude:search" content="一篇中文讲解页：一张 160 日元的 JR 车票，怎样在东京近郊区间合法坐完 1035.4 公里，以及这条最长路线是怎么算出来的。读者可以在可缩放的铁路地图上看路线、播放列车沿线行驶、逐步操作一个小型前沿动态规划演示，比较不同票价下的最长路线，并在 2026 年跨年夜的真实时刻表里挑一个出发时刻，查看逐班乘车表和错过换乘的后果，还可以切换三档换乘余量（逐站调查的稳妥表，和两张更快的假设表）；另有一站讲「折返特例」：在分岔站坐过头再折回来，车票不变而实际乘车里程变长。页面风格像一张纸质车票和用红笔描线的白地图，深色模式像车站的 LED 发车标。">
+<meta name="claude:search" content="一篇中文讲解页：一张 160 日元的 JR 车票，怎样在东京近郊区间合法坐完 1035.4 公里，以及这条最长路线是怎么算出来的。读者可以在可缩放的铁路地图上看路线、播放列车沿线行驶、逐步操作一个小型前沿动态规划演示，比较不同票价下的最长路线，并在 2026 年跨年夜的真实时刻表里挑一个出发时刻，查看逐班乘车表和错过换乘的后果，还可以切换三档换乘余量（按调研资料估计、偏保守的稳妥表，和两张更快的假设表），以及元旦凌晨能不能在 拝島 站内候车（本页默认可以，JR 没有确认）；另有一站讲「折返特例」：在分岔站坐过头再折回来，车票不变而实际乘车里程变长。页面风格像一张纸质车票和用红笔描线的白地图，深色模式像车站的 LED 发车标。">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +14,7 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<noscript><p class="nojs-note">本页的地图、时刻方案和大部分数字需要启用 JavaScript。现在只显示文字说明。时刻方案默认允许元旦凌晨在 拝島 站内候车（见第 11 站「灰色地带」），只按 JR 公布的 6 个夜间运行线区计算的结果也要启用 JavaScript 才能查看。</p></noscript>
 
 <header class="topnav">
   <div class="wrap">
@@ -70,7 +71,7 @@
       <div class="stat"><span class="k">路线全长</span><span class="v red" id="stat-km"><span data-bind="champKm">1035.4</span><span class="u">km</span></span></div>
       <div class="stat"><span class="k">票价</span><span class="v" id="stat-fare"><span data-bind="fare">160</span><span class="u">円</span></span><span class="sub">IC 卡 <span data-bind="ic">155</span> 円</span></div>
       <div class="stat"><span class="k">经过车站</span><span class="v" id="stat-stations"><span data-bind="champStations">344</span><span class="u">站</span></span></div>
-      <div class="stat"><span class="k">每 1 日元可坐</span><span class="v"><span data-bind="mPerYen">6471</span><span class="u">米</span></span></div>
+      <div class="stat"><span class="k">每 1 日元可坐</span><span class="v"><span data-bind="mPerYen">6,471</span><span class="u">米</span></span></div>
       <div class="stat"><span class="k">这对站之间的合法走法</span><span class="v"><span data-bind="pairCount">823 万</span></span><span class="sub"><span data-bind="pairCountExact">8,231,115</span> 条</span></div>
     </div>
     <p class="hero-tb tb-need">另有一项可选的「折返特例」：还是同一对车站、同一张 <span data-bind="fare">160</span> 円车票，在几个分岔站坐过头再折回来，实际坐车的里程可以到 <span data-tb="endsKm">—</span> km，再加一张特急券是 <span data-tb="ltdKm">—</span> km；它依赖规则的一种读法，不改变上面的主结果（<a href="#turnback">第 9 站</a>）。</p>
@@ -161,7 +162,7 @@
 
     <figure class="diagram">
       <div class="scroll-x">
-        <svg viewBox="0 0 760 150" width="760" role="img" aria-label="时间轴：12 月 31 日首班车约 4:30 出发，末班车约 0:30 后只有 6 个线区有夜车，1 月 1 日首班车后继续乘车直到到达">
+        <svg viewBox="0 0 760 150" width="760" role="img" aria-label="时间轴：12 月 31 日首班车约 4:30 出发，末班车约 0:30 后，整夜有车的只有 6 个线区，1 月 1 日首班车后继续乘车直到到达">
           <defs><marker id="ar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="currentColor"/></marker></defs>
           <rect x="28" y="56" width="320" height="28" fill="currentColor" opacity=".13"/>
           <rect x="348" y="56" width="64" height="28" fill="var(--night)" opacity=".9"/>
@@ -175,7 +176,7 @@
           <text x="336" y="34" text-anchor="end">0:00 车票到期</text>
           <text x="336" y="18" text-anchor="end" fill="var(--route)">第 155 条：不出站就继续有效</text>
           <text x="380" y="106" text-anchor="middle" fill="var(--night)" style="font-weight:700">0:30–4:30</text>
-          <text x="380" y="122" text-anchor="middle" fill="var(--night)">夜里只有 6 个线区有车</text>
+          <text x="380" y="122" text-anchor="middle" fill="var(--night)">夜里整夜有车的只有 6 个线区</text>
           <line x1="412" y1="40" x2="412" y2="92" stroke="currentColor"/>
           <text x="416" y="34" text-anchor="start">1/1 首班车</text>
           <line x1="732" y1="40" x2="732" y2="92" stroke="currentColor"/>
@@ -205,7 +206,7 @@
       <figure style="margin:0">
         <div class="toggle-row"><label><input type="checkbox" id="night-toggle" checked> 显示夜间运行线区</label><label><input type="checkbox" id="night-route-toggle" checked> 显示最长路线</label></div>
         <div id="map-night"></div>
-        <figcaption>宽的蓝色带子是 2026–27 跨年夜整夜有车的 6 个线区，彩色粗线是最长路线。两者只在一部分区间重合，所以末班车开走的时候，你必须正好坐到蓝色带子上。</figcaption>
+        <figcaption>宽的蓝色带子是 2026–27 跨年夜整夜有车的 6 个线区，彩色粗线是最长路线。两者只在一部分区间重合，所以末班车开走的时候，你必须正好坐到蓝色带子上<span class="night-def">（本页默认另外允许在 拝島 候车，见第 11 站）</span>。</figcaption>
       </figure>
     </div>
   </div>
@@ -247,9 +248,9 @@
         <span class="exact">精确值 <span data-bind="pairCountExact">8,231,115</span></span>
       </div>
       <div>
-        <span class="k">全部 <span data-bind="nPairsMin">607</span> 个最低票价站对合计</span>
+        <span class="k">全部 <span data-bind="nPairsMin">606</span> 个最低票价站对合计</span>
         <div class="bigcount"><span data-bind="allCountBig">23.2</span><span class="u" data-bind="allCountUnit">亿 条</span></div>
-        <span class="exact">精确值 <span data-bind="allCountExact">2,322,965,083</span></span>
+        <span class="exact">精确值 <span data-bind="allCountExact">2,318,101,324</span></span>
       </div>
     </div>
     <p>对一个站对，把八百多万条路线一条条数出来还做得到。但我们想回答的问题更大：全部 <span data-bind="nPairs">281,625</span> 个站对、每一个票价档的最长路线，以及排在前面的几百条路线。逐条列举就不现实了，需要更聪明的办法。</p>
@@ -267,7 +268,7 @@
   </div>
   <div class="wrap">
     <div id="dpdemo"></div>
-    <p class="measure dp-answer">答案是 <span data-bind="miniRoute">—</span>，共 <b class="red" data-bind="miniBest">47.1</b> km。東京 到 神田 一共有 <span data-bind="miniCount">17</span> 条不重复的路线。</p>
+    <p class="measure dp-answer js-only">答案是 <span data-bind="miniRoute">—</span>，共 <b class="red" data-bind="miniBest">47.1</b> km。東京 到 神田 一共有 <span data-bind="miniCount">17</span> 条不重复的路线。</p>
     <p class="measure dp-answer muted">合并<span data-bind="miniMerge">在 17 步里的 6 步发生；从第 4 步到第 15 步，合并后要记的状态一直比不合并时少。最多的时候，不合并要记 39 种选法，合并后只要记 13 个状态</span>。图越大，合并省得越多，下一张表是整张网的数字。</p>
   </div>
   <div class="wrap prose">
@@ -278,10 +279,9 @@
         <tbody>
           <tr><td>分岔图的边数</td><td class="n"><span data-bind="nChains">116</span> 条</td></tr>
           <tr><td>每条边用或不用，理论上的取舍组合</td><td class="n">2<sup data-bind="nChains">116</sup> ≈ <span data-bind="pow2">8.3×10³⁴</span></td></tr>
-          <tr><td>合并后每一步最多需要记住的状态</td><td class="n">427 个</td></tr>
-          <tr><td>前沿最宽时的车站数</td><td class="n">7 个</td></tr>
-          <tr><td>单次查询（一对起终点）</td><td class="n">约 0.04 毫秒</td></tr>
-          <tr><td>在完整的 <span data-bind="nStations">751</span> 站图上算完全部 <span data-bind="nPairs">281,625</span> 个站对</td><td class="n">约 <span data-bind="p2min">2.4</span> 分钟（8 线程）</td></tr>
+          <tr class="xv-need"><td>前沿最宽时的车站数</td><td class="n"><span data-bind="xvFrontier">7</span> 个</td></tr>
+          <tr class="xv-need"><td>单次查询（一对起终点；<span data-bind="xvThreads">8</span> 线程批量运行 <span data-bind="xvPerfQ">5,000</span> 次的平均）</td><td class="n">约 <span data-bind="xvMs">0.05</span> 毫秒</td></tr>
+          <tr><td>在完整的 <span data-bind="nStations">751</span> 站图上算完全部 <span data-bind="nPairs">281,625</span> 个站对</td><td class="n">约 <span data-bind="p2min">2.0</span> 分钟</td></tr>
           <tr><td>另一套「分岔图 + 端点分类」算法</td><td class="n"><span data-bind="p3q">39,867</span> 次查询，约 <span data-bind="p3s">2</span> 秒</td></tr>
           <tr><td>两套方法对全部站对的结果差异</td><td class="n"><b class="ok" data-bind="mismatch">0</b></td></tr>
         </tbody>
@@ -289,10 +289,10 @@
     </div>
     <p>结果另外用几种独立的方法核对过：</p>
     <ul class="xcheck">
-      <li>另写的穷举程序把分岔图上全部约 615 亿条简单路径逐条数过一遍，据此重算全部 281,625 个站对，与求解器 0 差异。</li>
-      <li>在 1,800 个随机生成的小图上，和暴力搜索比对约 290 万次，结果全部一致。</li>
-      <li>与整数规划求解器 HiGHS 对照 1,840 次查询，结果一致。对照过程中发现 HiGHS 偶尔（约 2,400 次里有 1–2 次）会把偏小的解报告为「最优」，由穷举搜索判定是它错了。</li>
-      <li>把图的节点和边随机重新编号 20 次，结果不变。</li>
+      <li class="xv-need">在真实的车站图上抽 <span data-bind="xvSgQ">240</span> 个站对，另写的穷举程序把每一对之间的全部简单路径逐条列出来，求出的最长路线与求解器 0 差异。</li>
+      <li class="xv-need">在 <span data-bind="xvGraphs">1,660</span> 个随机生成的小图上，和暴力搜索比对 <span data-bind="xvChecks">562,505</span> 次，结果全部一致。</li>
+      <li class="xv-need">与整数规划求解器 HiGHS 对照 <span data-bind="xvIlp">1,840</span> 次查询，结果一致。对照过程中发现，HiGHS 按默认设置会把偏小的解报告为「最优」：重放的 <span data-bind="xvHighsN">3</span> 个可疑模型里有 <span data-bind="xvHighsBad">2</span> 个是这样，由穷举搜索判定是它错了；对照用的是更严格的设置。</li>
+      <li class="xv-need">把图的节点和边随机重新编号 <span data-bind="xvRelabel">20</span> 次，结果不变。</li>
     </ul>
     <p class="note">这种方法来自 Donald Knuth 的 Simpath 算法和 ZDD（零压缩决策图）上的前沿法。日本研究者堀山贵史、羽室行信等人在 2015 年就用它枚举过近郊区間的大回り路线。</p>
   </div>
@@ -302,8 +302,8 @@
 <section class="sec" id="result">
   <div class="wrap prose">
     <header class="sec-head"><span class="sign" aria-hidden="true"><span class="code">JM</span><span class="no">06</span></span><h2><span class="kicker">第 6 站</span><span class="ph">结果一：</span><span class="ph"><span data-bind="fare">160</span> 日元能坐多远</span></h2></header>
-    <p>在全部 <span data-bind="nPairsMin">607</span> 个票价为 <span data-bind="fare">160</span> 日元的站对里，最长的是 <span data-bind="champA">北小金</span> → <span data-bind="champB">馬橋</span>，<b class="red"><span data-bind="champKm">1035.4</span> km</b>，经过 <span data-bind="champStations">344</span> 个车站。第 2 名同样是这对站，<span data-bind="runnerKm">1035.1</span> km，只差 <span data-bind="runnerGap">0.3</span> km。它绕开了列车很少的鶴見線和南武支線。</p>
-    <p>和第 1 名相差 1 km 以内的路线有 <span data-bind="within1">2</span> 条，5 km 以内 <span data-bind="within5">11</span> 条，20 km 以内 <span data-bind="within20">812</span> 条。在下面的列表里点任意一条，地图会重画，并说明它和第 1 名哪里不同。</p>
+    <p>在全部 <span data-bind="nPairsMin">606</span> 个票价为 <span data-bind="fare">160</span> 日元的站对里，最长的是 <span data-bind="champA">北小金</span> → <span data-bind="champB">馬橋</span>，<b class="red"><span data-bind="champKm">1035.4</span> km</b>，经过 <span data-bind="champStations">344</span> 个车站。第 2 名同样是这对站，<span data-bind="runnerKm">1035.1</span> km，只差 <span data-bind="runnerGap">0.3</span> km。它绕开了列车很少的鶴見線和南武支線。</p>
+    <p>和第 1 名相差 1 km 以内的路线有 <span data-bind="within1">2</span> 条，5 km 以内 <span data-bind="within5">11</span> 条，20 km 以内 <span data-bind="within20">813</span> 条。在下面的列表里点任意一条，地图会重画，并说明它和第 1 名哪里不同。</p>
   </div>
   <div class="wrap">
     <div class="explorer">
@@ -403,20 +403,21 @@
 <section class="sec" id="timetable">
   <div class="wrap prose">
     <header class="sec-head"><span class="sign" aria-hidden="true"><span class="code">JM</span><span class="no">08</span></span><h2><span class="kicker">第 8 站</span><span class="ph">真的坐得完吗：</span><span class="ph">时刻表与可选方案</span></h2></header>
-    <p>地图上画得出来，不等于时间上接得上。三十多个小时里要换乘三十多次，每一次都得有车可接；末班车开走以后，人还必须待在通宵开放的车站里，或者正坐在夜间加开的列车上。这一节把最长路线放进 2026 年 12 月 31 日和 2027 年 1 月 1 日的真实时刻表，逐班车计算。</p>
-    <p class="tt-lead" id="tt-lead">结论：<b>坐得完，而且有很多个出发时刻可选。</b>正向 <span class="nb">北小金→馬橋</span> 有 <b data-pb="fN">29</b> 个可行的首班出发时刻（12/31 <span data-pb="fWin">04:52–09:43</span>），最早一批 <span data-pb="fFirstN">11</span> 个在元旦 <b data-pb="fArr">16:35</b> 到达，全程 <span data-pb="fDur">33 小时 21 分 到 37 小时 04 分</span>；反向 <span class="nb">馬橋→北小金</span> 有 <b data-pb="rN">47</b> 个（12/31 <span data-pb="rWin">04:45–11:43</span>），最早一批 <span data-pb="rFirstN">3</span> 个在元旦 <b data-pb="rArr">17:21</b> 到达，全程 <span data-pb="rDur">33 小时 38 分 到 37 小时 31 分</span>。<span class="pb-prof" hidden>以上都按本页逐站调查的「<span data-pb="zh">—</span>」换乘表。假如每次换乘都更快：按「<span data-pb="x075_zh">—</span>」表，正向最早 <span data-pb="x075_fArr">—</span>、反向最早 <span data-pb="x075_rArr">—</span> 到达，可行的首班出发 <span data-pb="x075_fN">—</span> 个和 <span data-pb="x075_rN">—</span> 个；按「<span data-pb="x050_zh">—</span>」表是 <span data-pb="x050_fArr">—</span> 和 <span data-pb="x050_rArr">—</span>，<span data-pb="x050_fN">—</span> 个和 <span data-pb="x050_rN">—</span> 个。下面的「换乘余量」开关可以切换。</span></p>
+    <p>地图上画得出来，不等于时间上接得上。三十多个小时里要换乘三十多次，每一次都得有车可接；末班车开走以后，人还必须待在通宵开放的车站里<span class="night-def">（本页默认另外允许在 拝島 候车）</span>，或者正坐在夜间加开的列车上。这一节把最长路线放进 2026 年 12 月 31 日和 2027 年 1 月 1 日的真实时刻表，逐班车计算。</p>
+    <p class="tt-lead" id="tt-lead">结论：<b>坐得完，而且有很多个出发时刻可选。</b>正向 <span class="nb">北小金→馬橋</span> 有 <b data-pb="fN">29</b> 个可行的首班出发时刻（12/31 <span data-pb="fWin">04:52–09:43</span>），最早一批 <span data-pb="fFirstN">11</span> 个在元旦 <b data-pb="fArr">16:35</b> 到达；全部 <span data-pb="fN">29</span> 个方案的全程在 <span data-pb="fDur">33 小时 21 分 到 37 小时 04 分</span> 之间；反向 <span class="nb">馬橋→北小金</span> 有 <b data-pb="rN">47</b> 个（12/31 <span data-pb="rWin">04:45–11:43</span>），最早一批 <span data-pb="rFirstN">3</span> 个在元旦 <b data-pb="rArr">17:21</b> 到达；全部 <span data-pb="rN">47</span> 个方案的全程在 <span data-pb="rDur">33 小时 38 分 到 37 小时 31 分</span> 之间。<span class="pb-prof js-only">以上都按本页按调研资料估计的、偏保守的「<span data-pb="zh">—</span>」换乘表。假如每次换乘都更快：按「<span data-pb="x075_zh">—</span>」表，正向最早 <span data-pb="x075_fArr">—</span>、反向最早 <span data-pb="x075_rArr">—</span> 到达，可行的首班出发 <span data-pb="x075_fN">—</span> 个和 <span data-pb="x075_rN">—</span> 个；按「<span data-pb="x050_zh">—</span>」表是 <span data-pb="x050_fArr">—</span> 和 <span data-pb="x050_rArr">—</span>，<span data-pb="x050_fN">—</span> 个和 <span data-pb="x050_rN">—</span> 个。下面的「换乘余量」开关可以切换。</span></p>
     <details class="assume" id="tt-assume">
       <summary>计算时的假设</summary>
       <dl id="tt-assume-list"></dl>
     </details>
   </div>
   <div class="wrap">
+    <noscript><p class="nojs-note">这里的出发时刻、逐班乘车表和换乘检查需要启用 JavaScript。夜里候车按本页默认的设定：除了 JR 公布的 6 个夜间运行线区上的车站，也允许在 拝島 候车；切换成只按公布的 6 个线区计算的开关同样需要 JavaScript。</p></noscript>
     <div id="plans-root" class="pending" data-pending></div>
   </div>
 
   <div class="wrap prose tt-prof-need" hidden>
     <h3 id="tt-profiles">三张换乘表</h3>
-    <p>每次换车，本页都要求在站台上至少留出一段时间，叫作「最少换乘时间」。上面的「换乘余量」开关在三张这样的表之间切换。第一张是逐站调查过的，本页的结论和推荐都按它；另外两张只是把每个时间按比例缩短，回答「如果每次换乘都更快会怎样」，没有逐站调查过。<span class="narrow-only">表格比屏幕宽时可以左右滑动。</span></p>
+    <p>每次换车，本页都要求在站台上至少留出一段时间，叫作「最少换乘时间」。上面的「换乘余量」开关在三张这样的表之间切换。第一张是按实乘记录、站内图和换乘查询逐项估计的，偏保守，本页的结论和推荐都按它；另外两张只是把每个时间按比例缩短，回答「如果每次换乘都更快会怎样」，没有单独调查过。<span class="narrow-only">表格比屏幕宽时可以左右滑动。</span></p>
   </div>
   <div class="wrap tt-prof-need" hidden>
     <div id="tt-profiles-root"></div>
@@ -424,7 +425,7 @@
 
   <div class="wrap prose">
     <h3 id="alternatives">其他可行的路线</h3>
-    <p id="alt-intro">全部 607 个最低票价站对，每对取它最长的那条路线，逐一放进同样的时刻表。</p>
+    <p id="alt-intro">全部 606 个最低票价站对，每对取它最长的那条路线，逐一放进同样的时刻表。</p>
     <p id="alt-runner"></p>
   </div>
   <div class="wrap">
@@ -453,7 +454,7 @@
       <h4>出发前要知道的</h4>
       <ul>
         <li>列车晚点会打乱衔接。表里标着「之后无法完成」的换乘需要特别留意，「到达推迟」的换乘错过了还能补救。</li>
-        <li>内房線 姉ケ崎–長浦 在 2026 年 9 月的台风中受损，官方预告 11 月 9 日恢复运行。最长路线和表里的大多数路线都要经过这一段，出发前务必确认。</li>
+        <li>内房線 姉ケ崎–長浦 在 2026 年 9 月的台风中受损，11 月 8 日恢复运行；按 JR 东日本 2026-12-09 的运行信息，千叶县内这几条线都在正常运行。最长路线和表里的大多数路线都要经过这一段，出发前务必再确认。</li>
         <li>12 月 8 日以后，JR 仍可能调整夜间加开的列车。</li>
         <li>这里的时刻数据只供个人参考，一切以车站的公告为准。</li>
       </ul>
@@ -627,14 +628,14 @@
   </div>
   <div class="wrap prose tb-need">
     <p>不坐特急时，<span class="nb">神田⇄東京</span> 这一段在这些路线上用不起来：不停 神田 的普通列车只有 上野 和 東京 之间的上野東京ライン，接不上路线。只看线路图、不看时刻表算出来的上限 <span data-tb="boundNo">—</span> km 因此坐不出来，比 <span data-tb="endsKm">—</span> km 长的每一个候选都被时刻表逐一排除了。</p>
-    <p>爱好者公开的「折り返し有」数字是 <b><span data-tb="cmKm">—</span> km</b>，<span data-tb="cmYear">—</span> 实际坐过，用的是 東京 <span data-tb="cmLtdDep">—</span> 的 <span data-tb="cmTrain">—</span> 到 新宿 <span data-tb="cmLtdArr">—</span>。我们把同一个走法放进 2026–27 的时刻表：实乘记录最后的 <span data-tb="cmLegs">—</span> 班车里，有 <span data-tb="cmSame">—</span> 班分钟不差；到达 馬橋 是 <span data-tb="cmOurArr">—</span>，实乘是 <span data-tb="cmPubArr">—</span>。差别来自换乘时间：实乘者在 東京 和 松戸 只用了 <span data-tb="cmChg0">—</span> 分和 <span data-tb="cmChg1">—</span> 分，本页的换乘表要求 <span data-tb="cmReq">—</span> 分；换成更快的「<span data-tb="zh_x075">—</span>」换乘表重排，到达正是 <span data-tb="cmArr_x075">—</span>。他们的 Wiki 也写明，加上折返后是不是最长并没有研究过。本页的 <span data-tb="ltdKm">—</span> km 比它长 <span data-tb="ltdMinusCm">—</span> km，在本页的模型下已证明是最长，但换成了第 2 名路线，并且同样依赖「折返段可以和路线重叠」这一读法。</p>
+    <p>爱好者公开的「折り返し有」数字是 <b><span data-tb="cmKm">—</span> km</b>。<span data-tb="cmYear">—</span> 有人按 <span data-tb="cmRideDir">—</span> 方向实际坐过，在 <span data-tb="cmRideLtdFrom">—</span> <span data-tb="cmRideLtdDep">—</span> 坐 <span data-tb="cmRideTrain">—</span> 到 <span data-tb="cmRideLtdTo">—</span>；爱好者 Wiki 上还有一份 <span data-tb="cmPlanDir">—</span> 方向的计划（<span data-tb="cmPlanVer">—</span> 年版），用 東京 <span data-tb="cmLtdDep">—</span> 的 <span data-tb="cmTrain">—</span> 到 新宿 <span data-tb="cmLtdArr">—</span>。我们把这份计划放进 2026–27 的时刻表：计划最后的 <span data-tb="cmLegs">—</span> 班车里，有 <span data-tb="cmSame">—</span> 班分钟不差；到达 馬橋 是 <span data-tb="cmOurArr">—</span>，计划是 <span data-tb="cmPubArr">—</span>。差别来自换乘时间：计划在 東京 和 松戸 只留了 <span data-tb="cmChg0">—</span> 分和 <span data-tb="cmChg1">—</span> 分，本页的换乘表要求 <span data-tb="cmReq">—</span> 分；换成更快的「<span data-tb="zh_x075">—</span>」换乘表重排，到达正是 <span data-tb="cmArr_x075">—</span>。他们的 Wiki 也写明，加上折返后是不是最长并没有研究过。本页的 <span data-tb="ltdKm">—</span> km 比它长 <span data-tb="ltdMinusCm">—</span> km，在本页的模型下已证明是最长，但换成了第 2 名路线，并且同样依赖「折返段可以和路线重叠」这一读法。</p>
 
     <h3>三，一个能照着坐的方案</h3>
     <p>选一种做法和行进方向，再点一个出发时刻：下面的数字、时间轴、地图和乘车表都会换成那一班的方案，用法和第 8 站的时刻表一样。每种做法打开时，先显示它推荐的方向和这个方向推荐的出发时刻。时间轴上方的深色短线、表格里左边带蓝色虚线的几行，就是走在路线之外的折返段。</p>
   </div>
   <div class="wrap tb-need">
     <div id="tb-plans"></div>
-    <p class="note tb-whatif" id="tb-whatif"></p>
+    <p class="note tb-whatif" id="tb-nightcmp" aria-live="polite" hidden></p>
   </div>
   <div class="wrap prose tb-need">
     <h4 class="tb-h4">被救回来的一条：鶴見 ⇄ 横浜 怎么坐</h4>
@@ -660,11 +661,11 @@
     </table></div>
   </div>
   <div class="wrap prose">
-    <p class="tb-need">本页默认用中间那一种：爱好者公开的路线就是这样坐的（折返段 日暮里⇄東京 和路线共用 秋葉原–神田 一段），据他们转述，JR 东日本对这条路线答复过可以；这不是书面答复。最宽的读法里，折返段会经过路线自己的起点或终点，我们没有找到任何资料说可以这样坐。保守读法下加特急的情形没有另算，表里写作「—」。</p>
+    <p class="tb-need">本页默认用中间那一种：爱好者公开的路线就是这样坐的（折返段 日暮里⇄東京 和路线共用 秋葉原–神田 一段）。爱好者公开过一张 JR 东日本 2023 年 12 月书面答复的截图：答复写的是提问里的第一、第二点「按本公司内部规定可以使用」，发帖人说明这两点就是 日暮里⇄東京 和 神田⇄東京 两处折返（提问原文没有公开）；它答复的是 <span data-tb="cmKm">—</span> km 那条走法，不是本页的 <span data-tb="endsKm">—</span> / <span data-tb="ltdKm">—</span> km 方案。最宽的读法里，折返段会经过路线自己的起点或终点，我们没有找到任何资料说可以这样坐。保守读法下加特急的情形没有另算，表里写作「—」。</p>
     <ul>
       <li><b>每一段折返只坐一次。</b>一次越过分岔站，只做一个往返，在区间里不来回折。条文没有规定次数，这是本页取的保守做法。</li>
       <li><b>特急只用在碰到折返段的那一程</b>，要另买特急券<span class="tb-need">；爱好者的页面上写 東京–新宿 的特急费用是 <span data-tb="fee">—</span> 円左右（这是乘客的说法，不是 JR 的报价）</span>。其余各程都坐普通列车。</li>
-      <li><b>「尾久問題」。</b>第160条の2 第2号写的是从 尾久 出发或到达的乘客。路线穿过 尾久 继续去 赤羽 的情形不在文字里；爱好者的 Wiki 说 JR 口头答复过可以，但没有书面依据。本页的默认读法不用它。<span class="tb-need">用了它，最低票价前 <span data-tb="top60">—</span> 名里另外 <span data-tb="okuN">—</span> 条也坐得完；但需要它的路线最长只有 <span data-tb="okuMax">—</span> km，上面的乘车里程一个也不变。</span></li>
+      <li><b>「尾久問題」。</b>第160条の2 第2号写的是从 尾久 出发或到达的乘客。路线穿过 尾久 继续去 赤羽 的情形不在文字里；爱好者的 Wiki 写道，向 JR 东日本询问后得到的答复是可以，但 JR 没有给出规则上的理由。本页的默认读法不用它。<span class="tb-need">用了它，最低票价前 <span data-tb="top60">—</span> 名里另外 <span data-tb="okuN">—</span> 条也坐得完；但需要它的路线最长只有 <span data-tb="okuMax">—</span> km，上面的乘车里程一个也不变。</span></li>
       <li><b>「鶴見問題」。</b>品川→西大井→武蔵小杉→新川崎→鶴見→… 这种走法不在第160条の2 第7号的范围里（条文里 西大井 后面没有写「以遠」，也就是不包括从 西大井 再往前的车站），本页不允许。</li>
     </ul>
     <div class="advice">
@@ -678,7 +679,7 @@
     </div>
 
     <h3 class="tb-need">怎么核对的</h3>
-    <p class="tb-need">规则表（共 <span data-tb="ver57">—</span> 种用法，其中 <span data-tb="nInstGrey">—</span> 种是条文之外的「尾久」读法，单独标出）由条文原文和官方附图整理，并经过独立的交叉核对。时刻表搜索里新加的折返部分，和另外独立写的一个参考程序（把每一种折返走法逐条列出来再查时刻表）逐一比对了 <span data-tb="verPlans">—</span> 个方案；故意埋进去的错误，发现了 <span data-tb="verMut">—</span> 个。最长实际乘车的上限来自穷举：最低票价站对之间 <span data-tb="verPaths">—</span> 条不重复经过车站的走法（全部站对是 <span data-tb="verPathsAll">—</span> 条）逐条打分，比结果更长的每一个候选都放进时刻表并被排除；<span data-tb="verRows">—</span> 行可行性结果里 <span data-tb="verRef">—</span> 行由参考程序独立重算，没有差异。方法细节见<a href="#method">第 12 站</a>。</p>
+    <p class="tb-need">规则表（共 <span data-tb="ver57">—</span> 种用法，其中 <span data-tb="nInstGrey">—</span> 种是条文之外的「尾久」读法，单独标出）由条文原文和官方附图整理，并经过独立的交叉核对。下面的核对数字，除了注明 <span data-tb="verEngAsOf">—</span> 的一项，都是 <span data-tb="verAsOf">—</span> 核对的结果。时刻表搜索里新加的折返部分，<span data-tb="verEngAsOf">—</span> 和另外独立写的一个参考程序（把每一种折返走法逐条列出来再查时刻表）逐一比对了 <span data-tb="verPlans">—</span> 个方案，这项比对之后没有重跑；故意埋进去的错误发现了 <span data-tb="verMut">—</span> 个。最长实际乘车的上限来自穷举：最低票价站对之间 <span data-tb="verPaths">—</span> 条不重复经过车站的走法逐条打分，比结果更长的每一个候选都放进时刻表并被排除。可行性结果现在共 <span data-tb="verRows">—</span> 行；<span data-tb="verAsOf">—</span> 那一次，参考程序独立重算了 <span data-tb="verRef">—</span> 行，和当时的结果没有差异。方法细节见<a href="#method">第 12 站</a>。</p>
   </div>
 </section>
 
@@ -700,14 +701,17 @@
           <tr><td>两站相距 10 km 以内</td><td class="nowrap">1075.5 km</td><td>rosenmap</td><td class="n"><span data-bind="l2km">1075.7</span> km</td><td class="muted">我们长 0.2 km。我们的第 2 名是 <span data-bind="l2second">1075.5</span> km，和公开数字相同</td></tr>
           <tr><td>两站相距 15 km 以内</td><td class="nowrap">1078.5 km</td><td>rosenmap</td><td class="n"><span data-bind="l3km">1078.7</span> km</td><td class="muted">我们长 0.2 km。我们的第 2 名是 <span data-bind="l3second">1078.5</span> km，和公开数字相同</td></tr>
           <tr><td>时刻表：元旦上午的接续</td><td>历年实乘者的固定接续：成田線 423M 到 松岸 6:39 → 成東 8:04 → 上総一ノ宮 9:23 → 安房鴨川 10:59 → 君津 12:50 → 蘇我 13:35 → 東京 14:16</td><td>实乘记录（2025–26 年到达 馬橋 16:25）</td><td class="tt-ours" id="verify-tt-ours">本页推荐的 12/31 07:14 方案：423M（千葉→松岸） 松岸 06:39 → 成東 08:04 → 上総一ノ宮 09:23 → 安房鴨川 10:59 → 君津 12:50 → 蘇我 13:35 → 東京 14:16，到达 馬橋 16:35</td><td id="verify-tt-ok"><span class="ok">✓</span> 由时刻表独立算出，7 个时刻全部相同。到达 馬橋 的时刻：本页的 2026–27 方案 16:35，2025–26 年的实乘记录 16:25</td></tr>
-          <tr class="tb-need"><td>加上折返特例的最长实际乘车</td><td>「折り返し有」<span class="nb"><span data-tb="cmKm">—</span> km</span>：北小金–馬橋 加 日暮里⇄東京、神田⇄東京，<span data-tb="cmYear">—</span> 实乘，東京 <span data-tb="cmLtdDep">—</span> <span data-tb="cmTrain">—</span> → 新宿 <span data-tb="cmLtdArr">—</span></td><td>大回りWiki「最長大回り経路」、78P 实乘记录</td><td class="n tt-ours">同一走法 <span data-tb="cmKm">—</span> km 排得出；本页最长 <span data-tb="ltdKm">—</span> km</td><td><span class="ok">✓</span> 实乘记录最后的 <span data-tb="cmLegs">—</span> 班车里 <span data-tb="cmSame">—</span> 班分钟不差，按「<span data-tb="zh_std">—</span>」换乘表到达 馬橋 <span data-tb="cmOurArr">—</span>（实乘 <span data-tb="cmPubArr">—</span>，差在换乘时间）；换成更快的「<span data-tb="zh_x075">—</span>」表，本页重排的到达是 <span data-tb="cmArr_x075">—</span>，正是公开的时刻。本页的 <span data-tb="ltdKm">—</span> km 多 <span data-tb="ltdMinusCm">—</span> km：换成第 2 名路线，多一段 代々木⇄新宿，同样要坐一程特急，在本页模型下已证明是最长，但同样依赖「折返段可以和路线重叠」这一读法。只坐普通列车最多 <span data-tb="endsKm">—</span> km。见<a href="#turnback">第 9 站</a></td></tr>
-          <tr><td>时刻数据</td><td class="nowrap">JR 东日本官方 12 月时刻表</td><td>官方时刻表与开放数据，夜间时段逐站核对</td><td class="n">46,415 个时刻</td><td>46,375 个相同；40 个差异全部在 JR 与东京地铁交界的 綾瀬 站</td></tr>
-          <tr><td>「6の字」变体</td><td class="nowrap">本千葉→蘇我 1051.9 km</td><td>大回りWiki</td><td class="n">1052.4 km</td><td class="muted">我们长 0.5 km，原因见下文「灰色地带」；本页主结果不采用这种走法</td></tr>
+          <tr class="tb-need"><td>加上折返特例的最长实际乘车</td><td>「折り返し有」<span class="nb"><span data-tb="cmKm">—</span> km</span>：北小金–馬橋 加 日暮里⇄東京、神田⇄東京，<span data-tb="cmYear">—</span> 实乘（<span data-tb="cmRideDir">—</span>，<span data-tb="cmRideLtdFrom">—</span> <span data-tb="cmRideLtdDep">—</span> <span data-tb="cmRideTrain">—</span> → <span data-tb="cmRideLtdTo">—</span>）；<span data-tb="cmPlanDir">—</span> 方向的计划用 東京 <span data-tb="cmLtdDep">—</span> <span data-tb="cmTrain">—</span> → 新宿 <span data-tb="cmLtdArr">—</span></td><td>大回りWiki「最長大回り経路」、78P 实乘记录、atwiki 计划</td><td class="n tt-ours">同一走法 <span data-tb="cmKm">—</span> km 排得出；本页最长 <span data-tb="ltdKm">—</span> km</td><td><span class="ok">✓</span> 计划最后的 <span data-tb="cmLegs">—</span> 班车里 <span data-tb="cmSame">—</span> 班分钟不差，按「<span data-tb="zh_std">—</span>」换乘表到达 馬橋 <span data-tb="cmOurArr">—</span>（计划 <span data-tb="cmPubArr">—</span>，差在换乘时间）；换成更快的「<span data-tb="zh_x075">—</span>」表，本页重排的到达是 <span data-tb="cmArr_x075">—</span>，正是计划的时刻。本页的 <span data-tb="ltdKm">—</span> km 多 <span data-tb="ltdMinusCm">—</span> km：换成第 2 名路线，多一段 代々木⇄新宿，同样要坐一程特急，在本页模型下已证明是最长，但同样依赖「折返段可以和路线重叠」这一读法。只坐普通列车最多 <span data-tb="endsKm">—</span> km。见<a href="#turnback">第 9 站</a></td></tr>
+          <tr><td>时刻数据</td><td class="nowrap">JR 东日本官方 12 月时刻表</td><td>官方时刻表与开放数据，12/31 傍晚到 1/1 上午逐站核对</td><td class="n"><span data-pv="ccCompared">46,387</span> 个时刻</td><td><span data-pv="ccEqual">46,347</span> 个相同；<span data-pv="ccDiff">40</span> 个差异全部在 JR 与东京地铁交界的 綾瀬 站（列车始发站和终点站的 <span data-pv="ccEdge">616</span> 个时刻没有比较）</td></tr>
+          <tr><td>「6の字」变体，不含折返</td><td class="nowrap">本千葉→蘇我 1051.9 km</td><td>大回りWiki</td><td class="n"><span data-pv="tadKm">1052.4</span> km</td><td class="muted">两个数字都不含折返特例。我们长 <span data-pv="tadMinusWiki">0.5</span> km，原因见下文「灰色地带」；本页主结果不采用这种走法</td></tr>
+          <tr><td>「6の字」加折返特例</td><td class="nowrap">本千葉→蘇我 1060.6 km</td><td>大回りWiki</td><td class="n tt-ours">只坐普通列车 <span data-pv="tbOrd">1058.0</span> km；加一程特急 <span data-pv="tbLtd">1060.6</span> km</td><td id="verify-tadtb"><span class="ok">✓</span> 加特急的 1060.6 km 和公开的数字相同，但在 2026–27 年的时刻表里排不出来；只坐普通列车的 1058.0 km 排得出。见<a href="#grey">灰色地带</a></td></tr>
+          <tr><td>另一个独立项目的交叉验证</td><td>另一位爱好者的开源项目：用约束求解器搜索路线，时刻主要取自 JR 东日本官方 12 月时刻表的网页，另用了和本页相同的开放数据和换乘查询网站</td><td>开源代码仓库，2026-12-10 核对</td><td class="n tt-ours"><span data-bind="champKm">1035.4</span>、<span data-bind="runnerKm">1035.1</span>、<span data-tb="endsKm">1048.1</span>、<span data-tb="ltdKm">1050.7</span> km；「6の字」<span data-pv="tadKm">1052.4</span> km，加折返 <span data-pv="tbOrd">1058.0</span> km</td><td><span class="ok">✓</span> 六个数字都相同，路线逐站相同（<span data-tb="ltdKm">1050.7</span> km 对方要假设一班不存在的列车才算得出，用真实列车是 1049.6 km，见下文）。对方的 10 个结果文件用本页的里程表重算，精确到 0.1 km 全部一致。把对方的换乘表和过夜规则放进本页的时刻表引擎，对方的 13 组出发、到达时刻一组不差地重现出来</td></tr>
         </tbody>
       </table>
     </div>
   </div>
   <div class="wrap prose">
+    <p>和那个独立项目只是口径不同的地方有这几处：夜里候车的规则（本页<span class="night-def">默认</span>在 01:15–04:15 之间只允许待在 JR 公布的 6 个夜间运行线区上的车站里<span class="night-def">、拝島 </span>或车上；对方只检查跨过 03:00 的那一次候车，要求它在公布的 6 个线区的车站上。<span class="night-def"><span id="verify-night">按本页的默认设定，清晨在 拝島 等首班车（03:00 以后才到）这一处，两边都允许；整夜在 拝島 候车、跨过 03:00 的走法（「6の字」加折返的 16 个出发时刻），对方不允许，本页默认允许<span class="night-sw-only">。开关「拝島 夜间候车」切到「不可以」，就是只按 JR 公布的 6 个线区计算，这时清晨在 拝島 等首班车，对方允许，本页不允许</span></span></span><span class="night-legacy" hidden>两边的结果只在一处不同：清晨在 拝島 等首班车，对方允许，本页不允许</span>）；折返段能不能经过路线自己的起点或终点（本页不允许，对方允许，<span data-bind="fare">160</span> 円下最长值相同）；一班特急能不能同时用于 神田 和 代々木 两处折返（本页允许，对方不允许，用真实列车时对方是 1049.6 km）；「6の字」是否当作头条（本页只作对照，对方列为第二个头条）。</p>
     <p>公开资料里没有一份给出完整证明。这里的结论来自对全部站对的穷尽计算，并由几套独立实现互相核对。时刻表部分，元旦上午那一串接续是历年实乘者反复用过的；我们的搜索并不知道这些记录，从时刻表里独立找出了同样的车次。</p>
     <p>数据本身也做了交叉检查：区间总长 <span data-bind="totalKm">2506.2</span> km、<span data-bind="nStations">751</span> 个车站，与调研时从 Wikipedia 和国土数値情報独立统计的结果一致；区间范围与 2026-12-08 当天 JR 东日本规则原文（第 156 条第 2 号イ）逐项对应。</p>
   </div>
@@ -717,8 +721,11 @@
 <section class="sec" id="grey">
   <div class="wrap prose">
     <header class="sec-head"><span class="sign" aria-hidden="true"><span class="code">JM</span><span class="no">11</span></span><h2><span class="kicker">第 11 站</span>灰色地带</h2></header>
-    <p>有些走法规则没有写清楚。比如「6の字」：路线最后回到途中已经经过的某个车站并在那里结束，形状像数字 6。JR 工作人员对此的口头答复前后不一致，所以本页的主结果不采用。主结果同样不计「折り返し特例」：它是一项可选的加法，放在<a href="#turnback">第 9 站「折返特例」</a>里单独讲。</p>
+    <p>有些走法规则没有写清楚。比如「6の字」：路线最后回到途中已经经过的某个车站并在那里结束，形状像数字 6。爱好者公开过 JR 东日本对「6の字」的两份书面答复（截图）：2023 年 11 月的一份认可了 御徒町→秋葉原 的车票，12 月的一份按第 26 条否定了 北小金→新松戸（下表第 2 行的起终点）。没有一份问的是 本千葉→蘇我。所以本页的主结果不采用「6の字」。主结果同样不计「折り返し特例」：它是一项可选的加法，放在<a href="#turnback">第 9 站「折返特例」</a>里单独讲。</p>
     <div id="variant-root"></div>
+    <h3 id="grey-night">拝島 夜间候车</h3>
+    <p>JR 公布的 2026–27 跨年夜 6 个夜间运行线区里没有 拝島（青梅線）。元旦凌晨有 4 班临时快速「武蔵御嶽神社初日の出号」停靠 拝島：02:26 和 04:10 开往 御嶽，03:36 开往 立川，05:23 从 御嶽 开来、在 拝島 终到；末班车 00:35 开出以后，到 02:26 之间没有车。本页作者根据实际经验判断，大概率可以在站内候车。这一点 JR 没有确认：末班车开走以后、各班临时快速之间，车站是不是一直开着、能不能在站内等，都没有公布。<span class="night-def">本页默认按「可以」计算，用到它的方案带 ☆<span class="night-sw-only">；第 8、9 站的开关「拝島 夜间候车」可以换成只按公布的 6 个线区计算</span>。</span><span class="night-legacy" hidden>本页现在显示的方案还是只按 JR 公布的 6 个线区计算的，没有用到 拝島。</span></p>
+    <p id="grey-night-n" hidden></p>
   </div>
 </section>
 
@@ -731,14 +738,16 @@
       <li>车站坐标来自 station_database（CC BY 4.0）。</li>
       <li>时刻表来自 mini-tokyo-3d（MIT 许可，数据源自公共交通オープンデータセンター）和 JR 东日本官方时刻表（禁止转载）。</li>
       <li>票价表是 2026-03-14 起的公布值。</li>
-      <li>模型假设：路线是简单路径（不重复经过车站）；不计特定区間运价；久留里線 久留里–上総亀山 目前停运，但规则上仍在区间内，计算里保留；内房線 姉ケ崎–長浦 在台风后的恢复情况，出发前需要再确认。</li>
-      <li>时刻表搜索：对每一个可乘的首班车，按发车时间顺序扫描全部列车（「Connection Scan」算法），沿着固定的车站顺序求最早到达；加上过夜规则（01:15–04:15 只能待在通宵开放的车站或车上）和各站的最少换乘时间。每个换乘再单独检查一遍：错过这一班时，后面还能不能坐完、到达推迟多少。</li>
-      <li>另写了一个独立的回放校验器，按方案里的车次逐班核对：列车确实在这两站停车、时刻一致、换乘时间够、经过的车站与路线完全对上、夜里待的车站确实通宵开放。时刻表一节里可以选择的全部 76 个方案（正向 29 个、反向 47 个）都通过了它。</li>
-      <li class="tb-need">折返特例的规则表（data/turnback_rules.json）：第160条の2、第160条の4第2項在东京近郊区间里的各号，逐号写成 <span data-tb="ver57">—</span> 种用法，附条文原文；其中 <span data-tb="nInstGrey">—</span> 种是条文之外的「尾久問題」，单独标成灰色；「鶴見問題」明确不收；重叠、次数、折返站等条文没写的事项，单独列成建模假设。</li>
-      <li class="tb-need">时刻表搜索的折返扩展：同一套最早到达搜索里允许越过分岔站进入折返区间、在区间里换车、再越过分岔站回来；第160条の4 要求进出的两班车至少一班不停分岔站。与一个独立写的参考程序（把每一种折返走法逐条列出来再查时刻表）比对 <span data-tb="verPlans">—</span> 个方案，故意埋入的错误发现了 <span data-tb="verMut">—</span> 个；不开折返时输出与原来逐字节相同。</li>
-      <li class="tb-need">折返扫描：全部候选路线 × 两个方向 × 七种设定（三种读法，加上是否用「尾久」、是否允许特急的组合），共 <span data-tb="verRows">—</span> 行可行性结果，其中 <span data-tb="verRef">—</span> 行由参考程序独立重算；最低票价的最长实际乘车，用穷举的 <span data-tb="verPaths">—</span> 条简单路径给出上限，比结果更长的候选全部放进时刻表，逐一排除。</li>
-      <li class="tb-need">核对：导出的 <span data-tb="verItins">—</span> 个折返方案都通过了独立的合法性检查和对原始时刻表的回放。</li>
-      <li>换乘余量：除了逐站调查的换乘表（data/transfer_times.json），另有两张推导出来的表，把每个时间乘 <span data-pb="x075_factor">—</span> 或 <span data-pb="x050_factor">—</span> 后取整（data/transfer_times_x075.json、data/transfer_times_x050.json），没有逐站调查。src/plans_profiles.py 用它们重算主路线的全部方案和第 9 站的三个方案，并逐班回放核对；候选路线的扫描、票价阶梯的可行性和第 9 站的计数只按调查过的表算过。</li>
+      <li id="model-li">模型假设：路线是简单路径（不重复经过车站）；不计特定区間运价。北千住–綾瀬 这一对站，JR 不发售车票（旅客営業規則 第16条の5），所以不算进站对。南越谷–越谷レイクタウン 和 越谷レイクタウン–吉川 两段按 2.8 km 和 1.9 km 计算，来源数据库里是 2.7 km 和 2.0 km。南柏 → 越谷レイクタウン 的车票是 260 円：经过的 吉川–越谷レイクタウン 按 1.9 km 算正好是这个票价，按 2.0 km 算会是 350 円；南越谷–吉川 合计 4.7 km 不变，所以另一段 南越谷–越谷レイクタウン 是 2.8 km。久留里線 久留里–上総亀山 从 2026-09-22 起因台风停运，JR 用巴士和出租车代行到 2027-03-31；规则仍把这一段列在区间内，所以路线和里程的计算保留它，但时刻表里这一段没有列车，以这里的车站为起点或终点的路线不做时刻判定。同一次台风影响过的 内房線、外房線、総武本線、成田線，在 JR 东日本 2026-12-09 的运行信息里都是正常运行，出发前请再确认。如果只算时刻表里有列车停靠的车站和有列车经过的区间，是 666 个车站、715 段区间（不坐特急时是 683 段），而不是 751 个车站、782 段；少掉的主要是开放时刻表数据没有收录的线路（大糸線、篠ノ井線 等）、只有列车通过而没有列车停靠的车站，以及停运的这一段。</li>
+      <li>时刻表搜索：对每一个可乘的首班车，按发车时间顺序把全部列车扫一遍（一种叫「连接扫描」的方法），沿着固定的车站顺序求最早到达，并满足各站的最少换乘时间。每个换乘再单独检查一遍：错过这一班时，后面还能不能坐完、到达推迟多少。</li>
+      <li id="settings-li">下面三条是本页计算的设定，不是 JR 的规定：过夜时，1/1 <span data-pv="wWin">01:15–04:15</span> 只能待在 JR 公布的 6 个夜间运行线区上的车站里或者一直在车上<span class="night-def">，本页默认另外允许在 拝島 候车<span class="night-sw-only">（第 8、9 站的开关「拝島 夜间候车」可以切到「不可以」）</span></span>；首班车在 12/31 <span data-pv="firstWin">04:00–16:00</span> 之间从起点出发；到达没有截止时间，1/1 24:00 以后坐 1/1 的末班车到达也算坐完，页面标成 1/2。JR 的规则里没有这样的时限：第 155 条规定，进站以后车票过了有效期，只要不中途出站、继续旅行，就可以用到票面上的终点。</li>
+      <li id="dated-li">JR 的日期注记：JR 东日本 2026 年 12 月时刻表的网页上，有些列车注明 12 月 31 日或 1 月 1 日改时刻、停运或加开。本页把这些注记用在这两天的全天：改时刻 <span data-pv="datedChanged">23</span> 趟，停运 <span data-pv="datedNotRunning">35</span> 趟，加开 <span data-pv="datedExtra">67</span> 趟（其中普通列车 <span data-pv="datedExtraOrd">3</span> 趟，其余是特急）；同一车次两天都有注记的按两趟算。另外 大崎 站有 <span data-pv="datedLinks">12</span> 处（日期注记）和 <span data-pv="datedPageLinks">23</span> 处（JR 的列车页面）前一趟 山手線 列车接着开成下一趟，也照此计算。<span id="dated-open">1 月 1 日 05:32–05:51 之间还有 3 处（403G→503G、400G→500G、402G→502G）没有接上，本页在 大崎 按换车计算，要留出换乘时间，所以结果只可能偏晚（或判为坐不完），不会偏早。</span>乘车表里，上车站或下车站的时刻因此和平时不同的车次标着「当日改时刻」，只在这一天开行的车次标着「当日加开」。</li>
+      <li>另写了一个独立的回放校验器，按方案里的车次逐班核对：列车确实在这两站停车、时刻一致、换乘时间够、经过的车站与路线完全对上、夜里待的车站确实通宵开放<span class="night-def">（两种设定分别核对：默认设定的方案按允许 拝島 的规则，另一种只认 JR 公布的 6 个线区）</span>。时刻表一节里可以选择的全部 <span data-pb="frN">76</span> 个方案（正向 <span data-pb="fN">29</span> 个、反向 <span data-pb="rN">47</span> 个）都通过了它。</li>
+      <li class="tb-need">折返特例的规则表：第160条の2、第160条の4第2項在东京近郊区间里的各号，逐号写成 <span data-tb="ver57">—</span> 种用法，附条文原文；其中 <span data-tb="nInstGrey">—</span> 种是条文之外的「尾久問題」，单独标成灰色；「鶴見問題」明确不收；重叠、次数、折返站等条文没写的事项，单独列成建模假设。</li>
+      <li class="tb-need">时刻表搜索的折返扩展：同一套最早到达搜索里允许越过分岔站进入折返区间、在区间里换车、再越过分岔站回来；第160条の4 要求进出的两班车至少一班不停分岔站。<span data-tb="verEngAsOf">—</span> 那一次与一个独立写的参考程序（把每一种折返走法逐条列出来再查时刻表）比对了 <span data-tb="verPlans">—</span> 个方案，这项比对之后没有重跑；<span data-tb="verMutAsOf">—</span> 那一次，故意埋入的错误发现了 <span data-tb="verMut">—</span> 个。加这个扩展的时候（2026-12-08），关掉折返时的输出和加扩展之前逐字节相同；之后这部分结果的每一处改动都记在项目的修订记录里。</li>
+      <li class="tb-need">折返扫描：全部候选路线 × 两个方向 × 七种设定（三种读法，加上是否用「尾久」、是否允许特急的组合），现在共 <span data-tb="verRows">—</span> 行可行性结果。<span data-tb="verAsOf">—</span> 那一次核对，参考程序独立重算了 <span data-tb="verRef">—</span> 行；最低票价的最长实际乘车，用穷举的 <span data-tb="verPaths">—</span> 条简单路径给出上限，比结果更长的候选全部放进时刻表，逐一排除。</li>
+      <li class="tb-need">核对：第 9 站可以点开的全部 <span data-tb="verSitePlans">—</span> 个折返方案（三种做法 × 三张换乘表 × 两个方向的每一个可行首班）都通过了独立的合法性检查和对原始时刻表的回放。</li>
+      <li>换乘余量：除了默认的「<span data-pb="zh">稳妥</span>」表（按实乘记录、站内图和换乘查询估计，偏保守），另有「<span data-pb="x075_zh">紧凑</span>」「<span data-pb="x050_zh">极限</span>」两张表，是把「<span data-pb="zh">稳妥</span>」表的每个时间乘 <span data-pb="x075_factor">0.75</span> 或 <span data-pb="x050_factor">0.5</span>，再取最接近的整数得到的（正好是 .5 时取偶数，例如 5 × 0.5 = 2.5 记作 2 分，7 × 0.5 = 3.5 记作 4 分），没有单独调查。主路线的全部方案和第 9 站的三种做法都按三张表各算了一遍，并逐班回放核对；候选路线的扫描、票价阶梯的可行性和第 9 站的计数只按「<span data-pb="zh">稳妥</span>」表算过。</li>
       <li>折返特例的局限：条文没有说折返段能否和路线重叠，本页默认允许（不经过路线自己的起点、终点），并同时给出保守和最宽的结果；推荐方案里有几次换乘没有余量；车站工作人员的理解可能不同，乘车前请先确认。</li>
       <li>本页是个人研究笔记，不构成乘车建议。实际乘车以 JR 工作人员的答复为准。</li>
     </ul>
@@ -747,20 +756,23 @@
     <pre class="cmd">.venv/bin/python src/build_data.py
 .venv/bin/python src/build_graph.py
 .venv/bin/python src/export_jgraph.py
+.venv/bin/python src/build_coords.py
 g++ -O2 -std=c++17 -pthread -o build/solver src/solver.cpp
 .venv/bin/python src/pipeline.py all
+.venv/bin/python -I src/build_timetable.py out/routes/mf001.json
+.venv/bin/python -I src/build_dated_input.py
+.venv/bin/python -I src/build_allnight_official.py
+.venv/bin/python -I src/variant_tadpole.py
 .venv/bin/python -I src/build_site_data.py
-.venv/bin/python src/build_timetable.py
-.venv/bin/python src/build_allnight_official.py
-.venv/bin/python -I src/schedule.py departures out/routes/mf001.json [--reverse]
-.venv/bin/python -I src/sweep.py all
-.venv/bin/python -I tests/validate_itinerary.py out/itineraries/champion_fwd_plans.json
-.venv/bin/python -I src/variant_turnback.py
-.venv/bin/python -I src/sweep_turnback.py all
-.venv/bin/python -I src/plans_profiles.py all
+.venv/bin/python -I src/run_chain.py
+.venv/bin/python -I src/strict_tree.py make
+variants/strict/.venv/bin/python -I variants/strict/src/run_chain.py
 .venv/bin/python -I src/build_site_plans.py
-.venv/bin/python -I src/build_site_turnback.py</pre>
-    <p class="cite">数据生成时间：<span data-bind="generated">—</span>。</p>
+.venv/bin/python -I src/build_site_turnback.py
+(cd variants/strict &amp;&amp; .venv/bin/python -I src/build_site_plans.py --core ../../site/data/core.json --out ../../site/data/plans_strict.json)
+(cd variants/strict &amp;&amp; .venv/bin/python -I src/build_site_turnback.py --core ../../site/data/core.json --out ../../site/data/turnback_strict.json)</pre>
+    <p><code>src/run_chain.py</code> 依次运行时刻表相关的各步（主路线两个方向的全部出发时刻和回放校验、全部路线的扫描、折返特例、「6の字」加折返、三张换乘表），默认设定（允许在 拝島 候车）在主目录里算；<code>src/strict_tree.py make</code> 建一个镜像目录 <code>variants/strict/</code>，那里的设定文件关掉 拝島，同样的各步再算一遍，得到开关「不可以」的数据。最后两行把它写成 <code>plans_strict.json</code> 和 <code>turnback_strict.json</code>。只想要默认设定时，可以跳过镜像目录，给两个页面数据脚本加 <code>--no-alt</code>，页面就不显示开关。</p>
+    <p class="cite js-only">路线结果生成时间：<span data-bind="generated">—</span><span class="pv-chain" hidden>；时刻方案计算完成时间：<span data-pv="chainEnd">—</span></span>。</p>
   </div>
 </section>
 

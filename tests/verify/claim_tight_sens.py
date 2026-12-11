@@ -17,6 +17,10 @@ import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import claim_ref as CR  # noqa: E402
+# overnight spec 'std' in these research scripts means the announced all-night sections only (their labels say
+# 'without 拝島'; 'std+拝島' adds it): no overnight-wait policy station unless --night-extra-stations asks for one
+# (2026-12-11; claim_ref.data() otherwise adds the stations data/night_wait_extra.json enables)
+CR._XS[0] = []
 
 ROUTE = 'out/routes/mf002.json'
 TB = 'req:160-2-1@東京+160-4-yoyogi@新宿'
@@ -34,8 +38,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=os.path.join(CR.ROOT, 'out/claim/replication/tight_sens.json'))
     ap.add_argument('--jobs', type=int, default=8)
+    ap.add_argument('--night-extra-stations', default='none',
+                    help="overnight-wait extra stations added to 'std' (comma list or 'none'; default none)")
     args = ap.parse_args()
-    claims = json.load(open(CR.CLAIMS, encoding='utf-8'))
+    CR._XS[0] = CR.NP.parse_override(args.night_extra_stations)
+    claims = CR.load_claims()
     ours4 = CR.parse_tr('ours4')
     res = []
     for dr in ('rev', 'fwd'):

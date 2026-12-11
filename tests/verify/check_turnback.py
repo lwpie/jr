@@ -2,14 +2,14 @@
 """Independent LEGALITY checker for itineraries produced by src/schedule.py with --turnback a|grey.
 
 Independence: from src/schedule.py only the DATA LOADERS (load_network, load_records, load_night, day_sets_for,
-load_transfers / Transfers), the HOP_VIA table, Network.dist_from (shortest distances) and the time helpers are
+load_transfers / Transfers), the HOP_VIA and HOP_VIA_RAILWAY tables, Network.dist_from (shortest distances) and the time helpers are
 used.  Rule matching (S1), hop expansion, walk parsing, 'pass' bookkeeping, transfer / overnight checks and all
 arithmetic are re-implemented here from the SEMANTICS text; nothing of match_turnbacks / Route / Hops / search /
 build_itinerary is imported.
 
 Usage (run from the project root with -I):
   check_turnback.py FILE [FILE ...] --route ROUTE.json [--rules PATH] [-v]
-        [--turnback a|grey] [--tb-overlap forbid|ends|allow] [--ltdexp no|tb|all]
+        [--turnback a|grey] [--tb-overlap forbid|ends|allow] [--ltdexp no|tb|all] [--night-extra-stations LIST|none]
   FILE = itinerary JSON ("plan --out"), plans JSON ("departures --out": every plan is checked) or options JSON
   (every option's itinerary and robust_x2 itinerary).  Settings default to the "flags" block stored in the JSON.
   Exit status 0 = every itinerary legal and arithmetically right, 1 = at least one violation.
@@ -18,16 +18,19 @@ Checks (letters as in the verification task):
   a  every leg is a real train: the record train_id ("@+1440" = day-1 instance; cancelled instances and trains of
      another day set are rejected; linked next/prev records with the same junction station are followed) calls at
      'from' exactly at dep and afterwards at 'to' exactly at arr
-  b  every hop between consecutive calls is expanded to the stations really ridden (HOP_VIA path, else the shortest
-     path; all shortest paths are tried if it is not unique); the concatenation over all legs must be the route R
-     (riding order) with zero or more excursions inserted: J, z1..zm, z(m-1)..z1, J for an excursion (j, z1..zk) that
+  b  every hop between consecutive calls is expanded to the stations really ridden (HOP_VIA_RAILWAY path for the
+     train's railway, else HOP_VIA path, else the shortest path; all shortest paths are tried if it is not
+     unique); the concatenation over all legs must be the route R (riding order) with zero or more excursions inserted: J, z1..zm, z(m-1)..z1, J for an excursion (j, z1..zk) that
      this file's own matcher derives from the rules file (both directions, '^'/'$', overlap policy, grade set, one
      excursion per (j, z1): any > pass, a > grey, longer), each excursion at most once, at most one per junction,
      and the turn (apex) must be a change of train (never on board across the direction change)
   c  kind 'pass': the train entering the section or the train leaving it runs through J without calling there
   d  legs connect (each leg starts where the previous one ended, in time order), every change of train respects
      the minimum transfer time of data/transfer_times.json (first boarding exempt), no wait at a station outside
-     the all-night set intersects the overnight window; limited expresses: ltdexp 'no' = none, 'all' = any,
+     the all-night set intersects the overnight window (all-night set = the night file's allnight_stations, loaded
+     WITHOUT the engine's overnight-wait policy, + the file's own flags.night_wait_extra (absent = none; each must
+     be listed in data/night_wait_extra.json, read by tests/night_policy.py; --night-extra-stations overrides);
+     transfer rows: allnight_station and, when present or extra stations apply, night_extra_station); limited expresses: ltdexp 'no' = none, 'all' = any,
      'tb' = every limited-express hop (between two consecutive calls) must touch a turn-back section, i.e. at
      least one of its two ends is a station INSIDE an excursion of the judged reading (not J itself)
   e  turnbacks[], ridden_km, total_km, per-leg km, overlap_stations, from_idx/to_idx, from_off/to_off, tb, tb_part,
@@ -37,6 +40,9 @@ Checks (letters as in the verification task):
   o  overlap policy (S1 tiers, own definition overlap_level()): forbid = every excursion ridden is O0, ends = O0-O2
      (no station of the part ridden is R[0] or R[n-1]), allow = anything
   r  every --tb-require item was ridden out to its apex (S5)
+  n  tie-break fields of the overnight-wait policy (if present; older files without them pass): night_extra_use
+     recomputed from the legs (waits at an extra station intersecting the window), night_extra_mode consistent with
+     it (none / strict-equal: no such wait; from: none starts before night_extra_from)
 """
 import argparse, json, os, sys
 from collections import defaultdict
@@ -44,7 +50,9 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
-import schedule as S  # noqa: E402   data loaders, HOP_VIA, Network.dist_from, time helpers ONLY
+import schedule as S  # noqa: E402   data loaders, HOP_VIA(_RAILWAY), Network.dist_from, time helpers ONLY
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+import night_policy as NP  # noqa: E402   overnight-wait extra stations from the checked file's flags
 
 GRADES = {'off': set(), 'a': {'a'}, 'grey': {'a', 'grey'}}
 DEF_RULES = os.path.join(ROOT, 'data/turnback_rules.json')
@@ -54,9 +62,11 @@ DEF_RULES = os.path.join(ROOT, 'data/turnback_rules.json')
 class Geo:
     """station graph helpers (own path enumeration; only Network.adj / dist_from are taken from the engine)"""
 
-    def __init__(self, net, hop_via=None):
+    def __init__(self, net, hop_via=None, hop_via_railway=None):
         self.net, self.adj = net, net.adj
         self.hop_via = S.HOP_VIA if hop_via is None else hop_via
+        # (railway, x, y) -> waypoints: hops whose real path depends on the train's railway (since 2026-12-10; both directions)
+        self.hop_via_railway = S.HOP_VIA_RAILWAY if hop_via_railway is None else hop_via_railway
         self._via, self._sp = {}, {}
 
     def dist(self, x, y):
@@ -85,13 +95,21 @@ class Geo:
         self._sp[k] = out
         return out
 
-    def via(self, x, y):
-        """real path of a non-stop hop listed in HOP_VIA (either direction), else None"""
-        k = (x, y)
+    def via(self, x, y, railway=None):
+        """real path of a non-stop hop listed for the train's railway in HOP_VIA_RAILWAY, else in HOP_VIA (either
+        direction), else None.  railway None (callers that do not know the train) = HOP_VIA only."""
+        hvr = self.hop_via_railway
+        rw = railway if railway is not None and ((railway, x, y) in hvr or (railway, y, x) in hvr) else None
+        k = (x, y, rw)
         if k not in self._via:
-            way, rev = self.hop_via.get(k), False
-            if way is None:
-                way, rev = self.hop_via.get((y, x)), True
+            if rw is not None:
+                way, rev = hvr.get((rw, x, y)), False
+                if way is None:
+                    way, rev = hvr.get((rw, y, x)), True
+            else:
+                way, rev = self.hop_via.get((x, y)), False
+                if way is None:
+                    way, rev = self.hop_via.get((y, x)), True
             path = None
             if way is not None and all(s in self.adj and self.adj[s] for s in way):
                 path = [way[0]]
@@ -105,17 +123,17 @@ class Geo:
             self._via[k] = path
         return self._via[k]
 
-    def real_paths(self, x, y):
-        """the station sequences a train hop x -> y may really have ridden"""
-        v = self.via(x, y)
+    def real_paths(self, x, y, railway=None):
+        """the station sequences a train hop x -> y (of a train of `railway`) may really have ridden"""
+        v = self.via(x, y, railway)
         return [v] if v is not None else self.all_sp(x, y)
 
     def km10(self, path):
         return sum(self.adj[a][b] for a, b in zip(path, path[1:]))
 
-    def slice_ok(self, W, cum, a, b):
-        """S3: the walk slice W[a..b] is what a train hop W[a] -> W[b] rides"""
-        v = self.via(W[a], W[b])
+    def slice_ok(self, W, cum, a, b, railway=None):
+        """S3: the walk slice W[a..b] is what a train hop W[a] -> W[b] (of a train of `railway`) rides"""
+        v = self.via(W[a], W[b], railway)
         if v is not None:
             return W[a:b + 1] == v
         d = self.dist(W[a], W[b])
@@ -375,12 +393,14 @@ class Ctx:
     """everything a check needs: net, day_sets, transfers, all-night set, window, rules, config"""
 
     def __init__(self, net, day_sets, transfers, A, w_start, w_end, rules, mode, overlap, allow_ltdexp=False,
-                 require=(), disable=(), hop_via=None, ltdexp=None):
-        """ltdexp: 'no' | 'tb' | 'all' (default: 'all' if allow_ltdexp else 'no')"""
+                 require=(), disable=(), hop_via=None, ltdexp=None, extra=None):
+        """ltdexp: 'no' | 'tb' | 'all' (default: 'all' if allow_ltdexp else 'no'); extra = the overnight-wait extra
+        stations included in A (only used for the night_extra_station field check; None = not checked)"""
         self.geo = Geo(net, hop_via)
         self.day_sets = day_sets
         self.tt = TT(day_sets)
         self.tr, self.A, self.ws, self.we = transfers, set(A), w_start, w_end
+        self.extra = None if extra is None else set(extra)
         self.rules, self.mode, self.overlap = rules, mode, overlap
         self.ltdexp = ltdexp if ltdexp else ('all' if allow_ltdexp else 'no')
         if self.ltdexp not in ('no', 'tb', 'all'):
@@ -471,9 +491,15 @@ def check_itinerary(it, R, ctx, label='', strict_fields=True):
             t = it['transfers'][k]
             exp = {'sid': b['from'], 'arrive_abs': a['arr_abs'], 'depart_abs': b['dep_abs'], 'wait_min': wait,
                    'min_required': need, 'buffer_min': wait - need, 'allnight_station': b['from'] in ctx.A}
+            if ctx.extra is not None and (ctx.extra or 'night_extra_station' in t):
+                exp['night_extra_station'] = b['from'] in ctx.extra
             for f, v in exp.items():
                 if t.get(f) != v:
                     err(f'[e] transfer {k}: {f} = {t.get(f)!r}, expected {v!r}')
+    # ---- n: the tie-break fields of the overnight-wait policy (absent in older files: not checked)
+    if strict_fields:
+        for e in night_extra_errors(it, legs, R, ctx):
+            err(f'[n] {e}')
     # ---- b: the stations really ridden
     # alternative (walk, call indices, leg spans) if a shortest path is not unique
     walks = [([R[0]] if legs[0]['from'] == R[0] else [legs[0]['from']], {0}, [])]
@@ -483,7 +509,7 @@ def check_itinerary(it, R, ctx, label='', strict_fields=True):
             cur = [(list(A_), set(calls))]
             start = len(A_) - 1
             for x, y, d, a, r in hops:
-                paths = geo.real_paths(x, y)
+                paths = geo.real_paths(x, y, r['railway'])
                 if not paths:
                     err(f'[b] leg {k}: no path {x}..{y} in the station graph')
                     cur = []
@@ -700,6 +726,46 @@ def check_itinerary(it, R, ctx, label='', strict_fields=True):
     return {'ok': not E, 'errors': E, 'warnings': Wn, 'info': info, 'feasible': True}
 
 
+NIGHT_MODES = ('none', 'strict-equal', 'from', 'full')
+
+
+def night_extra_errors(it, legs, R, ctx):
+    """night_extra_use / night_extra_mode / night_extra_from of an itinerary (rule 5 of src/schedule.py, tie-break)
+    recomputed from its legs: use = every wait at an extra station (ctx.extra) that intersects the window; mode none
+    and strict-equal -> no such wait (none: also no extra station among the route stations R), from -> every such
+    wait starts at night_extra_from or later.  Files without the fields pass."""
+    out = []
+    if 'night_extra_use' not in it and 'night_extra_mode' not in it:
+        return out
+    xs = ctx.extra or set()
+    want = []
+    for a, b in zip(legs, legs[1:]):
+        s, t0, t1 = b['from'], a['arr_abs'], b['dep_abs']
+        if s in xs and t0 < ctx.we and t1 > ctx.ws:
+            want.append({'station': s, 'arr': S.fmt(t0), 'dep': S.fmt(t1), 'arr_abs': t0, 'dep_abs': t1,
+                         'minutes_inside_W': min(t1, ctx.we) - max(t0, ctx.ws)})
+    if it.get('night_extra_use') != want:
+        out.append(f'night_extra_use {it.get("night_extra_use")!r} != recomputed from the legs {want!r}')
+    m = it.get('night_extra_mode')
+    if m not in NIGHT_MODES:
+        out.append(f'night_extra_mode {m!r} not one of {NIGHT_MODES}')
+    if m in ('none', 'strict-equal') and want:
+        out.append(f'night_extra_mode {m} but the plan waits at an extra station inside the window')
+    if m == 'none' and any(x in xs for x in R):
+        out.append('night_extra_mode none but the route has an extra station')
+    if m == 'from':
+        tau = it.get('night_extra_from_abs')
+        if not isinstance(tau, int) or not ctx.ws < tau < ctx.we or it.get('night_extra_from') != S.fmt(tau):
+            out.append(f'night_extra_from {it.get("night_extra_from")!r} / {tau!r} is not a minute inside the window')
+        elif any(w['arr_abs'] < tau for w in want):
+            out.append('mode from but a wait at an extra station starts before night_extra_from')
+        if not want:
+            out.append('mode from but no wait at an extra station inside the window')
+    elif 'night_extra_from' in it or 'night_extra_from_abs' in it:
+        out.append(f'night_extra_from given with mode {m}')
+    return out
+
+
 # ------------------------------------------------------------------------------------------- real-data context
 _DATA = {}
 
@@ -710,25 +776,35 @@ def real_data(calendar='SaturdayHoliday'):
     return _DATA[calendar]
 
 
-def real_ctx(flags, rules_path=None, mode=None, overlap=None, require=None, disable=None, ltdexp=None):
-    """Ctx from a schedule.py 'flags' block (+ overrides)"""
+def real_ctx(flags, rules_path=None, mode=None, overlap=None, require=None, disable=None, ltdexp=None,
+             transfers=None, night_extra=None):
+    """Ctx from a schedule.py 'flags' block (+ overrides); transfer table = `transfers`, else flags 'transfers'
+    (files written with --transfers), else the default table; overnight-wait extra stations = `night_extra` (list),
+    else flags 'night_wait_extra' (absent = none), each listed in data/night_wait_extra.json"""
     net, recs = real_data(flags.get('calendar', 'SaturdayHoliday'))
     days = flags.get('days', 2)
-    A = set()
+    A, extra = set(), []
     if flags.get('allnight', True):
         path = flags.get('allnight_file') or os.path.relpath(S.DEF_ALLNIGHT, ROOT)
-        an, A, cancels = S.load_night(os.path.join(ROOT, path))
+        an, A, cancels = S.load_night(os.path.join(ROOT, path), extra=None)    # announced set only (loader)
+        extra = NP.extra_stations(flags, night_extra)
+        bad = [x for x in extra if x not in net.adj]
+        if bad:
+            raise ValueError(f'overnight-wait extra station(s) not in the network: {bad}')
+        A = set(A) | set(extra)
         day_sets = S.day_sets_for(recs, days, an, cancels)
     else:
         day_sets = S.day_sets_for(recs, days)
-    tr = S.load_transfers(S.DEF_TRANSFERS, flags.get('min_transfer_scale', 1.0), flags.get('default_transfer'))
+    tp = transfers or flags.get('transfers')
+    tp = os.path.join(ROOT, tp) if tp else S.DEF_TRANSFERS
+    tr = S.load_transfers(tp, flags.get('min_transfer_scale', 1.0), flags.get('default_transfer'))
     rp = rules_path or os.path.join(ROOT, flags.get('tb_rules') or 'data/turnback_rules.json')
     rules = json.load(open(rp, encoding='utf-8'))
     return Ctx(net, day_sets, tr, A, S.pmin(flags.get('w_start', '25:15')), S.pmin(flags.get('w_end', '28:15')),
                rules, mode or flags.get('turnback', 'off'), overlap or flags.get('tb_overlap', 'forbid'),
                False, require if require is not None else flags.get('tb_require', ()),
                disable if disable is not None else flags.get('tb_disable', ()),
-               ltdexp=ltdexp or flags.get('ltdexp') or ('all' if flags.get('allow_ltdexp') else 'no'))
+               ltdexp=ltdexp or flags.get('ltdexp') or ('all' if flags.get('allow_ltdexp') else 'no'), extra=extra)
 
 
 def itineraries_of(doc):
@@ -752,17 +828,29 @@ def main(argv=None):
     ap.add_argument('--turnback', choices=['a', 'grey', 'off'])
     ap.add_argument('--tb-overlap', choices=list(OVERLAPS))
     ap.add_argument('--ltdexp', choices=['no', 'tb', 'all'], help='default: flags.ltdexp of the file')
+    ap.add_argument('--transfers', help='transfer table file (default: flags.transfers of the file, else '
+                                        'data/transfer_times.json); the exported plans files of the profiles '
+                                        'record it in flags.transfers')
+    ap.add_argument('--night-extra-stations', help=NP.HELP)
     ap.add_argument('-v', action='store_true')
     args = ap.parse_args(argv)
+    xo = NP.parse_override(args.night_extra_stations)
     route = json.load(open(args.route, encoding='utf-8'))
     bad = 0
     for f in args.files:
         doc = json.load(open(f, encoding='utf-8'))
         flags = doc.get('flags', {})
-        ctx = real_ctx(flags, args.rules, args.turnback, args.tb_overlap, ltdexp=args.ltdexp)
-        f2 = dict(flags)
-        f2['min_transfer_scale'] = 2 * flags.get('min_transfer_scale', 1.0)
-        ctx2 = real_ctx(f2, args.rules, args.turnback, args.tb_overlap, ltdexp=args.ltdexp)   # robust_x2: x 2
+        try:
+            ctx = real_ctx(flags, args.rules, args.turnback, args.tb_overlap, ltdexp=args.ltdexp,
+                           transfers=args.transfers, night_extra=xo)
+            f2 = dict(flags)
+            f2['min_transfer_scale'] = 2 * flags.get('min_transfer_scale', 1.0)
+            ctx2 = real_ctx(f2, args.rules, args.turnback, args.tb_overlap, ltdexp=args.ltdexp,
+                            transfers=args.transfers, night_extra=xo)   # robust_x2: x 2
+        except ValueError as e:       # e.g. flags.night_wait_extra names a station this tree's policy does not list
+            bad += 1
+            print(f'{f}: BAD, cannot set up the check: {e}')
+            continue
         R = list(route['stations'])
         if doc.get('direction') == 'reverse':
             R = R[::-1]
@@ -789,7 +877,7 @@ def main(argv=None):
                     print('   ERROR', e)
         bad += n_bad
         print(f'{f}: {n_ok} ok ({n_inf} infeasible), {n_bad} BAD; mode={ctx.mode} overlap={ctx.overlap} '
-              f'ltdexp={ctx.ltdexp}; '
+              f'ltdexp={ctx.ltdexp}; ' + (f'night_extra={sorted(ctx.extra)}; ' if ctx.extra else '') +
               f'excursions ridden: {dict(used_all)}')
     return 1 if bad else 0
 

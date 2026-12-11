@@ -8,8 +8,8 @@ Method (nothing of the engine's positions / hop interpretations / labels is used
      union is exactly the legal set: A = "the entering train runs through J" (no hop may depart from the walk index
      of J-before), B = "the leaving train runs through J" (no hop may arrive at the walk index of J-after).
   3. per walk a plain time-ordered scan over the raw records: position = index in the walk; a train hop x -> y is
-     usable between walk indices a < b iff the walk slice a..b is what the hop rides (HOP_VIA path, else length ==
-     shortest distance); staying on board = next hop of the same record (or of a next/prev-linked record with the
+     usable between walk indices a < b iff the walk slice a..b is what the hop rides (HOP_VIA_RAILWAY path for the
+     record's railway, else HOP_VIA path, else length == shortest distance); staying on board = next hop of the same record (or of a next/prev-linked record with the
      same junction station) from the SAME walk index, never at an apex index (out and back are different rides);
      changing = an earlier arrival t at the same walk index with t + min transfer <= dep and the overnight rule
      (wait [t, dep] may intersect the window only at an all-night station); ALL arrival times are kept per
@@ -26,6 +26,9 @@ Usage (project root, -I):
         [--ltdexp no,tb,all] [--require iid@apex,...] [--perwalk N] [--missed N] [--out result.json] [--jobs 8]
         configs = mode:overlap[:ltdexp]; overlap forbid | ends | allow; ltdexp no | tb | all
   ref_turnback.py pick            list the turn-back instances every route file can use (own matcher)
+  --night-extra-stations LIST|none: overnight-wait extra stations added to the all-night set of BOTH the engine and
+        the reference (default: the stations data/night_wait_extra.json enables, read by tests/night_policy.py;
+        each must be listed there)
 """
 import argparse, bisect, itertools, json, os, sys, time
 from collections import defaultdict
@@ -35,6 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 import check_turnback as C  # noqa: E402
+import night_policy as NP   # noqa: E402  (tests/night_policy.py; check_turnback put tests/ on sys.path)
 import schedule as S        # noqa: E402  data loaders for the reference; the ENGINE under test for the comparison
 
 INF = 1 << 30
@@ -180,11 +184,13 @@ class WalkTT:
                 self.rail[(si, r['id'])] = r['railway']
                 for k in range(len(st) - 1):
                     x, y = st[k][0], st[k + 1][0]
-                    pr = cache.get((x, y))
+                    rw = r['railway'] if ((r['railway'], x, y) in geo.hop_via_railway or
+                                          (r['railway'], y, x) in geo.hop_via_railway) else None   # railway-specific path
+                    pr = cache.get((x, y, rw))
                     if pr is None:
-                        pr = cache[(x, y)] = [(a, b) for a in idx.get(x, ()) for b in idx.get(y, ())
-                                              if a < b and a not in walk.no_dep and b not in walk.no_arr
-                                              and geo.slice_ok(W, cum, a, b) and enters_ok(a, b)]
+                        pr = cache[(x, y, rw)] = [(a, b) for a in idx.get(x, ()) for b in idx.get(y, ())
+                                                  if a < b and a not in walk.no_dep and b not in walk.no_arr
+                                                  and geo.slice_ok(W, cum, a, b, rw) and enters_ok(a, b)]
                     for a, b in pr:
                         if ltd and lx == 'tb' and a not in rng_of and b not in rng_of:
                             continue                   # a limited express on the plain route: not with 'tb'
@@ -630,10 +636,46 @@ def compare_missed(todo, R, geo, tt, P, excs, jobs, out, cfgname, mode='walk', l
 
 
 # ------------------------------------------------------------------------------------------- CLI
-def load_real(flags=None):
+_XS = [None]          # --night-extra-stations (None = the policy file's enabled stations)
+
+
+TURNBACK_JSON = os.path.join(ROOT, 'out/turnback.json')
+
+
+def recorded_extra(path=TURNBACK_JSON):
+    """the overnight-wait extra stations a sweep_turnback output was made with: meta.night_wait_extra of
+    out/turnback.json (absent = none, as D3 reads a missing flags.night_wait_extra)"""
+    if not os.path.exists(path):
+        raise SystemExit(f'{os.path.relpath(path, ROOT)} not found: cannot tell which overnight-wait policy the checked '
+                         'results were made with (give --night-extra-stations LIST|none)')
+    J = json.load(open(path, encoding='utf-8'))
+    return NP.extra_stations({'night_wait_extra': (J.get('meta') or {}).get('night_wait_extra') or []})
+
+
+def checked_extra(override=None, checked=TURNBACK_JSON):
+    """the overnight-wait extra stations a tool that CHECKS stored sweep_turnback results applies (D3): `override`
+    (a list from --night-extra-stations) if given; else the list the results record (out/turnback.json
+    meta.night_wait_extra, absent = none; the same sweep run wrote data/parquet/feasibility_tb.parquet and the
+    ridden_* caches).  If that differs from the stations data/night_wait_extra.json now enables, stop with a clear
+    message instead of reporting numeric mismatches.  Call it in the main process before any worker starts."""
+    if override is not None:
+        return NP.extra_stations({}, override)
+    rec = recorded_extra(checked)
+    if rec != NP.enabled():
+        raise SystemExit(f'{os.path.relpath(checked, ROOT)} was made under overnight-wait extra stations {rec}, '
+                         f'but data/night_wait_extra.json now enables {NP.enabled()}: the checked results belong to '
+                         f'another policy (rerun the sweep, or check them with --night-extra-stations '
+                         f'{",".join(rec) or "none"})')
+    return rec
+
+
+def load_real(flags=None, night_extra=None):
+    """night_extra: list of overnight-wait extra stations (default: those the policy file enables, for tools that
+    compute both sides themselves; tools that check stored results pass checked_extra())"""
     flags = flags or {}
     net, recs = C.real_data()
-    an, A, cancels = S.load_night(S.DEF_ALLNIGHT)
+    xs = NP.extra_stations({}, NP.enabled() if night_extra is None else night_extra)
+    an, A, cancels = S.load_night(S.DEF_ALLNIGHT, extra=xs)
     day_sets = S.day_sets_for(recs, 2, an, cancels)
     tr = S.load_transfers(S.DEF_TRANSFERS, 1.0, None)
     rules = json.load(open(C.DEF_RULES, encoding='utf-8'))
@@ -796,7 +838,7 @@ def _designed_task(job):
 def cmd_designed(args):
     import glob
     import multiprocessing as mp
-    data = load_real()
+    data = load_real(night_extra=_XS[0])
     _D.update({'data': data, 'geo': C.Geo(data[0]), 'tt': C.TT(data[1])})
     files = args.routes or sorted(glob.glob(os.path.join(ROOT, 'out/routes_turnback/*.json')))
     jobs = [(f, rev) for f in files for rev in (False, True)]
@@ -841,14 +883,18 @@ def main(argv=None):
     ap.add_argument('--dirs', default='fwd,rev')
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--out')
+    ap.add_argument('--night-extra-stations', help="overnight-wait extra stations (comma list or 'none'; default: "
+                                                   'those data/night_wait_extra.json enables)')
     args = ap.parse_args(argv)
+    _XS[0] = NP.parse_override(args.night_extra_stations)
     if args.cmd == 'pick':
         return cmd_pick(args)
     if args.cmd == 'gapscan':
         return cmd_gapscan(args)
     if args.cmd == 'designed':
         return cmd_designed(args)
-    data = load_real()
+    data = load_real(night_extra=_XS[0])
+    print(f'overnight-wait extra stations: {sorted(getattr(data[3], "extra", []))}', flush=True)
     configs = parse_configs(args.configs)
     if args.ltdexp:
         configs = [(m, o, lx) for lx in args.ltdexp.split(',') for m, o, _ in configs]

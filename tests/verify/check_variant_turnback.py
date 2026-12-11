@@ -42,7 +42,9 @@ ap.add_argument("--skip-enum", action="store_true", help="skip running the imple
 ap.add_argument("--rules", default=os.path.join(ROOT, "data", "turnback_rules.json"))
 args = ap.parse_args()
 
-TW = os.path.join(WORK, "tb2")
+# 2026-12-10 (c_numbers): work dir selectable; tb2 keeps the evidence of the 12-08 run (607 pairs, old data),
+# tb3 is the run on the corrected data (北千住-綾瀬 not sold, 越谷レイクタウン distances, dated timetable notes)
+TW = os.path.join(WORK, os.environ.get("TB_WORKDIR", "tb3"))
 os.makedirs(TW, exist_ok=True)
 SGRAPH = os.path.join(ROOT, "data", "sgraph.txt")
 NIGHT = os.path.join(ROOT, "data", "allnight_official.json")
@@ -57,6 +59,10 @@ ENUM_CASES = [("a-ends-noltd", 1047.0, None), ("a-ends-noltd", 1036.0, None), ("
               ("a-ends-ltd", 1049.6, None), ("a-ends-ltd", 1038.0, None), ("a-ends-ltd", 1024.0, None),
               ("a-allow-ltd", 1040.0, None), ("a-allow-ltd", 1025.0, None),
               ("a-forbid-noltd", 1030.0, None), ("a-forbid-noltd", 1018.0, None),
+              # 2026-12-10: the thresholds the turn-back sweep (S4) used
+              ("a-forbid-noltd", 1038.0, None), ("a-ends-noltd", 1047.7, None), ("a-ends-noltd", 1044.7, None),
+              ("a-allow-noltd", 1047.7, None), ("a-allow-noltd", 1044.7, None), ("a-ends-ltd", 1047.7, None),
+              ("a-allow-ltd", 1047.7, None),
               ("a-ends-noltd", 1036.0, 100), ("a-forbid-noltd", 1018.0, 300)]
 
 
@@ -324,8 +330,13 @@ check(all(selftests), f"own scorer self-test on {len(selftests)} hand-made route
       f"160-2-7 far sides, 鶴見問題, overlap levels, grades, ltd flag, one claim per excursion)",
       str([i for i, x in enumerate(selftests) if not x]) if not all(selftests) else "")
 
-pp_rows = sql(f"select a, b, a_idx, b_idx, longest10, dist10, fare_ticket from '{PQ}/pairs.parquet'")
-PAIR = {(r[2], r[3]): r for r in pp_rows}
+pp_all = sql(f"select a, b, a_idx, b_idx, longest10, dist10, fare_ticket, coalesce(sold, true) from '{PQ}/pairs.parquet'")
+PAIR = {(r[2], r[3]): r[:7] for r in pp_all}           # every pair (lookups of longest10 / dist10)
+# 2026-12-10: pairs that are not sold (sold = false, NULL fares: 北千住-綾瀬) have no fare class and no ladder level
+pp_rows = [r[:7] for r in pp_all if r[7] and r[6] is not None]
+UNSOLD = {(r[2], r[3]) for r in pp_all if not (r[7] and r[6] is not None)}
+check(len(UNSOLD) == 1 and all(PAIR[p][6] is None for p in UNSOLD), "exactly one unsold pair, with NULL fare",
+      ", ".join(f"{PAIR[p][0]}-{PAIR[p][1]}" for p in UNSOLD))
 minf = min(r[6] for r in pp_rows)
 mpairs = sorted((r[2], r[3]) for r in pp_rows if r[6] == minf)
 TB = {}
@@ -617,6 +628,7 @@ check(all(BRA[p][cfg][0] >= BR[p][cfg][0] for p in mpairs for cfg in CFGS), "wha
 
 # =============================================================================================== 3 global checks
 say("\n== 3. global checks on pairs_turnback.parquet")
+check(not any((k[0], k[1]) in UNSOLD for k in TB), "no pairs_turnback row for an unsold pair (2026-12-10)")
 check(all(set(mpairs) <= set(rows_by_cfg[c]) for c in CFGS), "all minimum-fare pairs present in every cfg",
       "rows per cfg " + ", ".join(f"{c} {len(rows_by_cfg[c])}" for c in CFGS))
 viol = {"ge_longest": 0, "extra": 0, "route_le": 0, "tb_extra": 0, "pairmeta": 0, "level": 0, "claims": 0,
@@ -850,6 +862,8 @@ if not args.skip_all:
         at = [0] * len(levels)
         who = [None] * len(levels)
         for p, v in EX.items():
+            if p in UNSOLD:                 # 2026-12-10: no fare, no ladder level
+                continue
             k = lv[PAIR[p][6]]
             if v[ci] > at[k]:
                 at[k], who[k] = v[ci], p

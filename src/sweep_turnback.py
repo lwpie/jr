@@ -20,6 +20,9 @@ Steps (run with -I from the project root):
            riding order + matched excursions (iid, junction index, cut section, kind) + ltdexp mode; eval_key).
            Monotonicity (off-feasible => cfg-feasible, earliest arrival not later, latest feasible first
            departure not earlier) is asserted wherever both were computed.
+           Column n_feasible_departures_by_midnight (first departures whose earliest arrival is <= 01/01 24:00)
+           is set only on rows computed here and feasible; it is NULL (= not computed, NOT zero) on copied and
+           skipped_monotone rows, on uncovered rows and on infeasible rows (documented 2026-12-10).
   ridden   S4: scheduled longest ridden distance at the minimum fare by branch and bound over the COMPLETE
            candidate list of 'variant_turnback.py enumerate' (lower-apex variants derived here), for
            a-forbid-no, a-ends-no, a-allow-no, a-ends-tb, a-allow-tb -> data/work/turnback_sweep/ridden_<cfg>.json
@@ -30,6 +33,11 @@ Steps (run with -I from the project root):
 Options: --jobs N (default 8), --limit N (debug: first N route ids per group)
 Work files (resumable caches): data/work/turnback_sweep/ (eval/ = one JSON per evaluation key, cand/ = S4
 candidate evaluations, enum/ = enumerator outputs, routes/ = candidate route files).
+Overnight-wait policy: the all-night set is that of src/sweep.py (night file + this tree's data/night_wait_extra.json,
+W.NIGHT_EXTRA); a non-empty policy is part of the eval / cand cache keys (with schedule.NIGHT_TIEBREAK, the version
+of the plan tie-break: every exported plan comes from schedule.plan_search), the applied list is recorded as
+flags.night_wait_extra in every itinerary and as meta.night_wait_extra in out/turnback.json.  The caches do NOT key
+the night file or the transfer table: src/run_chain.py retires them before a rerun.
 """
 import argparse, hashlib, json, os, subprocess, sys, time
 from collections import defaultdict
@@ -103,6 +111,11 @@ def jdump(obj, path, indent=None):
 def jload(path):
     with open(path, encoding='utf-8') as f:
         return json.load(f)
+
+
+# a non-empty overnight-wait policy enters the cache keys (an empty one leaves the keys exactly as before), with the
+# version of the plan tie-break (schedule.plan_search; the cached plan fields depend on it)
+POLICY_KEY = {'night_wait_extra': W.NIGHT_EXTRA, 'night_tiebreak': S.NIGHT_TIEBREAK} if W.NIGHT_EXTRA else {}
 
 
 def keyhash(obj):
@@ -238,7 +251,7 @@ def evaluate_tb(task):
             res['n_feasible_departures_by_midnight'] = sum(1 for _, a in pairs if a <= MIDNIGHT)
             res['arrives_after_midnight'] = res['earliest_arr'] > MIDNIGHT
             d, a = min(pairs, key=lambda x: (x[1], -x[0]))
-            it = S.build_itinerary(H, P, S.search(H, P, d, latest_board=d))
+            it = S.build_itinerary(H, P, S.plan_search(H, P, d, latest_board=d))   # tie-break (rule 5)
             assert it['feasible'] and it['end']['abs'] == a
             res['rep_dep'], res['rep_arr'] = d, a
             res['overnight_where'] = it['overnight']['where'] if it.get('overnight') else None
@@ -284,6 +297,8 @@ def tb_schema():
              ('rep_turnbacks', pa.list_(pa.string())), ('rep_turnback_levels', pa.list_(pa.int32())),
              ('essential_turnbacks', pa.list_(pa.string())),
              ('rep_ridden10', pa.int32()), ('max_overlap_level', pa.int32()), ('ltdexp_legs', pa.int32()),
+             # n_feasible_departures_by_midnight: NULL = not computed (copied / skipped_monotone / uncovered rows)
+             # or infeasible; never 0 for "none by midnight" on those rows
              ('rep_ltdexp_trains', pa.list_(pa.string())), ('n_feasible_departures_by_midnight', pa.int32()),
              ('arrives_after_midnight', pa.bool_()), ('explain_furthest_off_route', pa.bool_()),
              ('explain_no_train_list', pa.list_(pa.string()))]
@@ -302,7 +317,7 @@ BASE_KEYS = ('route_id', 'group', 'a', 'b', 'total10', 'fare_ticket', 'direction
 
 def eval_key(R, matched, lx):
     exc = sorted((m['iid'], m['junction_idx'], list(m['section']), m['kind']) for m in matched)
-    return keyhash({'R': R, 'exc': exc, 'ltdexp': lx})
+    return keyhash({'R': R, 'exc': exc, 'ltdexp': lx, **POLICY_KEY})
 
 
 def step_sweep():
@@ -588,7 +603,7 @@ def eval_cand(task):
             res['earliest_arr'] = min(a for _, a in pairs)
             res['n_by_midnight'] = sum(1 for _, a in pairs if a <= MIDNIGHT)
             d, a = min(pairs, key=lambda x: (x[1], -x[0]))
-            it = S.build_itinerary(H, P, S.search(H, P, d, latest_board=d))
+            it = S.build_itinerary(H, P, S.plan_search(H, P, d, latest_board=d))   # tie-break (rule 5)
             assert it['feasible'] and it['end']['abs'] == a
             res['rep_dep'], res['rep_arr'] = d, a
             res['ridden10'] = int(round(it['ridden_km'] * 10))
@@ -646,7 +661,7 @@ def cand_tasks(c, cfg, net):
             eff = [(e.iid, e.j, e.z, e.kind, e.required) for e in rt.exc]
         except ValueError as e:
             eff = ['error', str(e)]
-        key = keyhash({'R': R, 'eff': eff, 'ltdexp': lx})
+        key = keyhash({'R': R, 'eff': eff, 'ltdexp': lx, **POLICY_KEY})
         tasks.append((key, path, rid, rev, mode, ov, lx, c['require'], dis))
     return tasks
 
@@ -820,6 +835,8 @@ def best_run(cand, cfg, net, label):
     out['recommended_direction'] = k
     out['recommended_plan'] = rec
     out['flags'] = tb_flags(mode, ov, lx, cand['require'], dis)
+    if POLICY_KEY:
+        out['night_tiebreak'] = POLICY_KEY['night_tiebreak']
     return out
 
 
@@ -906,12 +923,16 @@ def champion_compare():
     """S3 (e): mf001 off vs a-ends-no (turn-backs optional), per first boarding departure (cached)"""
     f = os.path.join(WORK, 'champion_compare.json')
     if os.path.exists(f):
-        return jload(f)
+        cc = jload(f)
+        if cc.get('night_wait_extra', []) == W.NIGHT_EXTRA and cc.get('night_tiebreak') == POLICY_KEY.get('night_tiebreak'):
+            return cc
+        log(f'champion_compare: cache made under overnight-wait policy {cc.get("night_wait_extra", [])}, '
+            f'now {W.NIGHT_EXTRA}: recomputed')
     C = W.context()
     P = C['P']
     champ = jload(os.path.join(OUT, 'routes', 'mf001.json'))
     mode, ov, lx = CFGS[HEADLINE]
-    out = {'route_id': 'mf001', 'cfg': HEADLINE}
+    out = {'route_id': 'mf001', 'cfg': HEADLINE, **POLICY_KEY}
     for k in ('fwd', 'rev'):
         rev = k == 'rev'
         H0 = S.Hops(S.Route(champ['stations'], C['net'], 'mf001', rev), C['ds'])
@@ -921,16 +942,19 @@ def champion_compare():
         for d in starts:
             a0 = S.search(H0, P, d, latest_board=d)['best']
             r1 = S.search(H1, P, d, latest_board=d)
-            a1 = r1['best']
+            a1 = r1['best']                     # (FULL rule: the arrival; a listed plan below comes from plan_search)
             per.append({'dep': S.fmt(d), 'dep_abs': d, 'arr_off': S.fmt(a0) if a0 else None,
                         'arr_tb': S.fmt(a1) if a1 else None, 'arr_off_abs': a0, 'arr_tb_abs': a1})
             if a1 is not None and (a0 is None or a1 < a0):
-                it = S.build_itinerary(H1, P, r1)
+                it = S.build_itinerary(H1, P, S.plan_search(H1, P, d, latest_board=d))
+                assert it['end']['abs'] == a1
                 changed.append({'dep': S.fmt(d), 'arr_off': S.fmt(a0) if a0 else None, 'arr_tb': S.fmt(a1),
                                 'turnbacks': [f"{t['iid']}@{t['apex']}" for t in it['turnbacks']],
                                 'ridden_km': it['ridden_km'],
                                 'legs': [f"{l['dep']} {l['from']} → {l['arr']} {l['to']} {l['train']}"
-                                         + (f" [{l['tb']} {l['tb_part']}]" if l.get('tb') else '') for l in it['legs']]})
+                                         + (f" [{l['tb']} {l['tb_part']}]" if l.get('tb') else '') for l in it['legs']],
+                                **{x: it[x] for x in ('night_extra_mode', 'night_extra_use', 'night_extra_from',
+                                                      'night_extra_from_abs') if x in it}})
             if a0 is not None and (a1 is None or a1 > a0):
                 raise SystemExit(f'champion compare: departure {S.fmt(d)} arrives later with turn-backs (engine bug?)')
         lists = {}
@@ -1132,7 +1156,10 @@ def step_report():
              f"{rules['version']}).  Same scheduler settings and feasibility definition as src/sweep.py: a "
              "route-direction is feasible if some first departure from R[0] between 12/31 04:00 and 16:00 completes it "
              "(any arrival inside the two-day timetable), with the overnight rule W = 25:15–28:15.  Turn-backs are "
-             "OPTIONAL in this sweep (the rider may use any matched excursion or none), so feasibility can only grow.")
+             "OPTIONAL in this sweep (the rider may use any matched excursion or none), so feasibility can only grow."
+             + (f"  Overnight-wait policy (data/night_wait_extra.json): waiting in W also allowed at "
+                f"{', '.join(W.NIGHT_EXTRA)} (outside JR's announced all-night sections)." if W.NIGHT_EXTRA else
+                "  Overnight-wait policy: none (announced all-night sections only)."))
     L.append('')
     L.append('Configurations:')
     for c in ['off'] + list(CFGS):
@@ -1152,7 +1179,10 @@ def step_report():
     L.append('')
     L.append('How the rows were obtained (route-directions per cfg): ' + '; '.join(
         f"{c}: run {v['run']}, copied (no matched excursion) {v['copied']}, skipped as off-feasible "
-        f"{v['skipped_monotone']}, not covered {v['uncovered']}" for c, v in a['row_kinds'].items()) + '.')
+        f"{v['skipped_monotone']}, not covered {v['uncovered']}" for c, v in a['row_kinds'].items()) + '.  '
+             'Column n_feasible_departures_by_midnight of data/parquet/feasibility_tb.parquet is filled only on rows '
+             'that were run and are feasible; on copied, skipped, not covered and infeasible rows it is NULL '
+             '(not computed), not 0.')
     L.append('')
     L.append(f"Every route that is infeasible without turn-backs but feasible under some configuration "
              f"({len(a['flips'])} routes).  Turn-backs listed are those of the representative plan (earliest arrival, "
@@ -1176,11 +1206,15 @@ def step_report():
         L.append(f"- {c}: " + ('; '.join(f'{k} ×{v}' for k, v in d.items()) or 'none'))
     L.append('')
     hs = a['headline_stats_change']
+    # Since 2026-12-10 n_feasible_departures counts every feasible first departure; a turn-back is optional, so every departure
+    # feasible without turn-backs stays feasible with them and a smaller count on a computed row is impossible.
+    if hs['fewer_distinct_pairs'] != 0:
+        raise SystemExit(f"report: {hs['fewer_distinct_pairs']} computed headline rows have FEWER feasible first "
+                         "departures than without turn-backs; impossible when turn-backs are optional (scheduler bug?)")
     L.append(f"Headline cfg {HEADLINE} run on {hs['rows_run']} off-feasible route-directions: earliest arrival earlier "
              f"in {hs['earlier_arrival']}, earlier first feasible departure in {hs['earlier_first_departure']}, later last "
-             f"feasible departure in {hs['later_last_departure']}; distinct (departure, arrival) pairs more in "
-             f"{hs['more_departures']} and fewer in {hs['fewer_distinct_pairs']} (fewer is possible: from one start the "
-             f"search may now reach the same earliest arrival via a later first train); the representative plan uses "
+             f"feasible departure in {hs['later_last_departure']}; feasible first departures more in "
+             f"{hs['more_departures']} (never fewer: a turn-back is optional); the representative plan uses "
              f"a turn-back in {hs['rep_uses_turnback']}.")
     if hs['examples']:
         L.append('')
@@ -1192,7 +1226,7 @@ def step_report():
     L.append('')
     # (b)
     b = A['b']
-    L.append('## (b) Best route of each of the 607 minimum-fare pairs')
+    L.append(f"## (b) Best route of each of the {next(iter(b['counts'].values()))['pairs']} minimum-fare pairs")
     L.append('')
     L.append('| cfg | pairs | covered | feasible | infeasible | errors |')
     L.append('|---|---:|---:|---:|---:|---:|')
@@ -1342,7 +1376,9 @@ def step_report():
                                for k, v in cr['dirs'].items()))
             L.append('')
     if times:
-        L.append('Run times (s): ' + ', '.join(f'{k} {v}' for k, v in times.items()))
+        # only the computing stages: the report/export times are recorded after this file is written, so listing
+        # them would make a re-run of the report alone differ from the run that produced it
+        L.append('Run times (s): ' + ', '.join(f'{k} {v}' for k, v in times.items() if k not in ('report', 'export')))
         L.append('')
     with open(SUMMARY, 'w', encoding='utf-8') as f:
         f.write('\n'.join(L) + '\n')
@@ -1370,6 +1406,9 @@ def tb_plan_view(pid, it, flags):
                           'arr': l['arr'], 'railway': l['railway']} for l in it['legs'] if l.get('ltdexp')]
     pv['arrives_after_midnight'] = it['end']['abs'] > MIDNIGHT
     pv['flags'] = {k: flags[k] for k in ('turnback', 'tb_overlap', 'ltdexp', 'tb_require', 'tb_disable')}
+    if 'transfers' in flags:        # (2026-12-10) the minimum-transfer table of the plan
+        pv['flags']['transfers'] = flags['transfers']
+    pv['flags']['night_wait_extra'] = flags.get('night_wait_extra', [])     # the overnight-wait policy applied
     return pv
 
 
@@ -1406,7 +1445,18 @@ def run_export_block(run, pid_prefix):
     k = run['recommended_direction']
     path = os.path.join(ROOT, run['candidate']['route_file'])
     pid = W.plan_id(f'{pid_prefix}_{k}', rec)
-    f = save_it(path, pid, rec, run['flags'])
+    # (2026-12-10) the cached runs (step ridden) predate the 'transfers' key; the sweep uses the std table
+    flags = dict(run['flags'])
+    flags.setdefault('transfers', rel(S.DEF_TRANSFERS))
+    if flags.get('night_wait_extra', []) != W.NIGHT_EXTRA:
+        raise SystemExit(f"export: cached run '{run['label']}' was made under overnight-wait policy "
+                         f"{flags.get('night_wait_extra', '(not recorded)')}, this tree applies {W.NIGHT_EXTRA}: "
+                         f"rerun step ridden (src/run_chain.py retires the caches)")
+    if run.get('night_tiebreak') != POLICY_KEY.get('night_tiebreak'):
+        raise SystemExit(f"export: cached run '{run['label']}' predates the plan tie-break version "
+                         f"{POLICY_KEY.get('night_tiebreak')} of the overnight-wait policy: rerun step ridden")
+    flags['night_wait_extra'] = W.NIGHT_EXTRA
+    f = save_it(path, pid, rec, flags)
     rf = jload(path)
     return {'label': run['label'], 'cfg': run['cfg'], 'route_id': rf['id'],
             'same_as_route': (rf.get('same_as') or {}).get('route_id') if 'same_as' in rf else rf['id'],
@@ -1414,7 +1464,7 @@ def run_export_block(run, pid_prefix):
             'ridden_km': run['candidate']['ridden10'] / 10, 'turnbacks_required': run['candidate']['require'],
             'stations': rf['stations'],
             'departures': {d: {kk: vv for kk, vv in v.items()} for d, v in run['directions'].items()},
-            'recommended_direction': k, 'plan': tb_plan_view(pid, rec, run['flags']), 'itinerary_file': f}
+            'recommended_direction': k, 'plan': tb_plan_view(pid, rec, flags), 'itinerary_file': f}
 
 
 def step_export():
@@ -1530,7 +1580,7 @@ def step_export():
             if best is None or rk > best[0]:
                 best = (rk, k, rec, D)
         _, k, rec, D = best
-        flags = tb_flags(mode, ov, lx)
+        flags = dict(tb_flags(mode, ov, lx), transfers=rel(S.DEF_TRANSFERS))     # the std table
         pid = W.plan_id(f'example_{rid}_{k}', rec)
         f = save_it(path, pid, rec, flags)
         ess = rows[(rid, k)].get('essential_turnbacks') or []
@@ -1599,6 +1649,9 @@ def step_export():
                      'overlap': CFGS[c][1] if c != 'off' else None, 'ltdexp': CFGS[c][2] if c != 'off' else 'no',
                      'description': CFG_DESC[c], 'headline': c == HEADLINE} for c in ['off'] + list(CFGS)],
         'headline_cfg': HEADLINE,
+        # overnight-wait policy applied on top of the night file's allnight_stations (data/night_wait_extra.json)
+        'night_wait_extra': W.NIGHT_EXTRA,
+        'night_wait_extra_policy': [e for e in W.policy_entries() if e.get('station') in W.NIGHT_EXTRA],
         'policy_notes': [
             'Turn-backs are optional in the sweep; in the ridden-distance search the claimed set is required exactly.',
             "Overlap levels: O0 no section station on the route, O1 shares a station, O2 shares a segment, O3 contains "

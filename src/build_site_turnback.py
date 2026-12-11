@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
 """Build site/data/turnback.json (the 折返特例 station of the explainer page).
 
-Usage:  .venv/bin/python -I src/build_site_turnback.py
+Usage:  .venv/bin/python -I src/build_site_turnback.py [--out PATH] [--core PATH] [--strict-root DIR | --no-alt]
+
+Overnight reading: the one of the tree the script runs in (src/site_night.py), exactly as src/build_site_plans.py:
+the main tree writes the DEFAULT reading to site/data/turnback.json (meta.night.alt names turnback_strict.json); the
+strict tree runs its own copy with --core <main>/site/data/core.json --out <main>/site/data/turnback_strict.json.
+Every chain output read here must record the same overnight-wait policy, else the build stops.
 
 Inputs (read only):
   out/turnback.json                       every result of src/sweep_turnback.py (rules, counts, ladder, ridden, plans)
   data/turnback_rules.json                rule table (verbatim article text, preambles, policy)
-  site/data/core.json                     station indices, segments and lines of the page (map + leg geometry)
+  core.json (--core)                      station indices, segments and lines of the page (map + leg geometry)
   data/parquet/feasibility.parquet        off sweep rows         } only for the largest earlier arrival
   data/parquet/feasibility_tb.parquet     turn-back sweep rows   } of an already-feasible route-direction
   out/itineraries/turnback/routes/*.json  station list of the rescued example route
   tests/verify/turnback_*_verify.md       verification figures and the published 1049.6 km legs (parsed, not typed)
   research/turnback_practice.md           the riders' quote of the limited-express charge
-  out/turnback_profiles.json              the three plans under the transfer profiles std / x075 / x050 and the
-                                          what-if 拝島 (src/plans_profiles.py); data/transfer_times{,_x075,_x050}.json
+  out/turnback_profiles.json              the three plans under the transfer profiles std / x075 / x050
+                                          (src/plans_profiles.py); data/transfer_times{,_x075,_x050}.json
   out/itineraries/profiles/{p1048,p1050,community}_{fwd,rev}_plans_{std,x075,x050}.json   every feasible first
                                           departure of each plan, table and direction, with its whole itinerary
   out/itineraries/profiles/annot_{plan}_{dir}_{profile}.json   std minimum of every change of those itineraries
+  out/itineraries/turnback/*.json         itineraries of the exported plans (overnight fields of the example)
+  out/itineraries/champion_{fwd,rev}_plans.json   every first departure of the champion (station 9 bar chart)
   data/raw/mini-tokyo-3d/train-timetables/jreast-chuorapid.json   first limited express 新宿 -> 東京 (one sentence)
 Output: site/data/turnback.json, consumed by site/js/turnback.js.  Every number the station shows is in here.
 
@@ -30,11 +37,14 @@ import re
 import sys
 from collections import defaultdict
 
+import argparse
+
 import duckdb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)  # noqa: E731
 OUT = P('site', 'data', 'turnback.json')
+STRICT_ALT = 'turnback_strict.json'   # file name of the strict partner (meta.night.alt of the default file)
 HEAD = 'a-ends-no'          # this page's default reading, ordinary trains only
 LTD = 'a-ends-tb'           # the same reading, one limited-express hop allowed
 CONS = 'a-forbid-no'        # 保守
@@ -47,9 +57,12 @@ PROFILE_FILE = {'std': 'transfer_times.json', 'x075': 'transfer_times_x075.json'
 # minutes of the six station classes (ordinary, 5-min stations, 小山/浜川崎/鶴見線, 大宮, 東京 総武快速 / 武蔵小杉, 東京 京葉線)
 CLASS_EXPECT = {'std': [4, 5, 6, 7, 10, 18], 'x075': [3, 4, 4, 5, 8, 14], 'x050': [2, 2, 3, 4, 5, 9]}
 CLASS_PROBE = [(None, None), ('品川', None), ('小山', None), ('大宮', None), ('東京', 'SobuRapid'), ('東京', 'Keiyo')]
-# VERIFIED FACTS: recommended direction, n (that direction), dep 12/31, arr 01/01, changes below std,
+# VERIFIED FACTS, one set per overnight reading (src/site_night.py): STRICT = the numbers published before 2026-12-11
+# (announced all-night sections only), DEFAULT = 拝島 allowed (read from the default reading's data of 2026-12-11).
+# The build stops if the data say anything else.
+# recommended direction, n (that direction), dep 12/31, arr 01/01, changes below std,
 # n of the other direction (None = not checked), limited express (regex on the train, departure) or None
-EXPECT_TB = {
+STRICT_TB = {
     ('ends', 'std'): ('rev', 32, '05:08', '15:21', 0, 66, None), ('ends', 'x075'): ('rev', 39, '05:08', '15:11', 5, 66, None),
     ('ends', 'x050'): ('rev', 42, '06:34', '13:08', 22, 66, None),
     ('ltd', 'std'): ('rev', 6, '05:08', '15:21', 0, None, ('かいじ 51号', '12/31 19:15')),
@@ -63,6 +76,20 @@ TB_KM10 = {'ends': 10481, 'ltd': 10507, 'community': 10496}
 
 TYPE_KEEP = {'Local', 'Rapid', 'SpecialRapid', 'ChuoSpecialRapid', 'OmeSpecialRapid', 'CommuterRapid',
              'CommuterSpecialRapid', 'SemiExpress', 'Express', 'LimitedExpress'}
+
+
+sys.path.insert(0, os.path.join(ROOT, 'src'))
+from build_site_plans import LegSpecial, parse_args, strict_partner  # noqa: E402
+import site_night as SN  # noqa: E402
+
+# leg flag 'special' (0 regular, 1 Official.X, 2 Official.R, 3 Dated.X, 4 Dated.R with a changed boarding or alighting
+# minute); see build_site_plans.LegSpecial.  Set in main().
+SP = None
+NX = None        # nx(plan dict, legs=True, tag) of this tree's reading (src/site_night.py), set in main()
+PINS = None      # SN.Pins of this tree's reading, set in main()
+
+
+TYPE_NAME_RE = re.compile(r'\s*\(普通\)$')   # a record 'name' that only repeats the train type
 
 
 def die(msg):
@@ -83,10 +110,10 @@ def k10(x):
     return int(round(float(x) * 10))
 
 
-# ---------------------------------------------------------------------- every feasible first departure (W9)
+# ---------------------------------------------------------------------- every feasible first departure (station 9)
 # VERIFIED FACTS per (plan, profile, direction): n, recommended first departure (12/31), its arrival
 # ('HH:MM' = 01/01, '1/2 HH:MM' = 01/02), and where given the arrival groups [(arrival, count)] in time order.
-EXPECT_DIR = {
+STRICT_DIR = {
     ('ends', 'std', 'fwd'): (66, '09:43', '20:06'), ('ends', 'std', 'rev'): (32, '05:08', '15:21'),
     ('ends', 'x075', 'fwd'): (66, '09:43', '19:45'), ('ends', 'x075', 'rev'): (39, '05:08', '15:11'),
     ('ends', 'x050', 'fwd'): (66, '09:29', '19:45'), ('ends', 'x050', 'rev'): (42, '06:34', '13:08'),
@@ -97,17 +124,51 @@ EXPECT_DIR = {
     ('community', 'x075', 'fwd'): (29, '07:14', '16:55'), ('community', 'x075', 'rev'): (39, '07:24', '18:21'),
     ('community', 'x050', 'fwd'): (56, '08:46', '16:35'), ('community', 'x050', 'rev'): (39, '07:24', '18:21'),
 }
-EXPECT_GROUPS = {
+STRICT_GROUPS = {
     ('ends', 'std', 'fwd'): [('20:06', 29), ('21:55', 6), ('1/2 00:00', 31)],
     ('ends', 'std', 'rev'): [('15:21', 2), ('17:21', 4), ('19:40', 26)],
     ('ltd', 'std', 'fwd'): [('1/2 00:00', 66)], ('ltd', 'x075', 'fwd'): [('23:43', 66)], ('ltd', 'x050', 'fwd'): [('23:25', 66)],
 }
+# scalar facts: itineraries of the board, flips (headline reading, union), sweep rows, minimum-fare pairs feasible
+# without / with turn-backs, champion's recommended arrival per profile (std, x075, x050)
+STRICT_SCALARS = {'nItin': 763, 'flips': (148, 172), 'rows': 20608, 'pp': (539, 559),
+                  'champProf': ('16:35', '16:25', '16:05')}
+# DEFAULT: the 05:08 departure 馬橋 -> 北小金 (rev) of 1048.1 / 1050.7 waits at 拝島 04:10-05:01 for the first 八高線
+# train under std and x075 and arrives earlier (x050: 13:08 either way); everything else equals STRICT
+DEFAULT_TB = dict(STRICT_TB)
+DEFAULT_TB.update({
+    ('ends', 'std'): ('rev', 32, '05:08', '13:48', 0, 66, None), ('ends', 'x075'): ('rev', 39, '05:08', '13:18', 6, 66, None),
+    ('ltd', 'std'): ('rev', 6, '05:08', '13:48', 0, None, ('かいじ 51号', '12/31 19:15')),
+    ('ltd', 'x075'): ('rev', 8, '05:08', '13:18', 7, None, ('かいじ 51号', '12/31 19:15')),
+})
+DEFAULT_DIR = dict(STRICT_DIR)
+DEFAULT_DIR.update({
+    ('ends', 'std', 'rev'): (32, '05:08', '13:48'), ('ends', 'x075', 'rev'): (39, '05:08', '13:18'),
+    ('ltd', 'std', 'rev'): (6, '05:08', '13:48'), ('ltd', 'x075', 'rev'): (8, '05:08', '13:18'),
+})
+DEFAULT_GROUPS = dict(STRICT_GROUPS)
+DEFAULT_GROUPS.update({('ends', 'std', 'rev'): [('13:48', 2), ('17:21', 4), ('19:40', 26)]})
+DEFAULT_SCALARS = dict(STRICT_SCALARS)
+PIN_SETS = {'strict': {'tb': STRICT_TB, 'dir': STRICT_DIR, 'groups': STRICT_GROUPS, **STRICT_SCALARS},
+            'default': {'tb': DEFAULT_TB, 'dir': DEFAULT_DIR, 'groups': DEFAULT_GROUPS, **DEFAULT_SCALARS}}
 REC_DIR = {'ends': 'rev', 'ltd': 'rev', 'community': 'fwd'}   # the published recommended direction of each tab
 MAX_LTD = {'ends': {'fwd': 0, 'rev': 0}, 'ltd': {'fwd': 1, 'rev': 1}, 'community': {'fwd': 1, 'rev': 2}}
 
 
-def arr_t(s):
-    return parse_t('01/02 ' + s[4:]) if s.startswith('1/2 ') else parse_t('01/01 ' + s)
+def hd(m):
+    """absolute minutes on 12/31 -> 'HH:MM'"""
+    if not 0 <= m < 1440:
+        die(f'{m} is not a minute of 12/31')
+    return f'{m // 60:02d}:{m % 60:02d}'
+
+
+def ha(m):
+    """arrival in absolute minutes -> 'HH:MM' on 01/01, '1/2 HH:MM' on 01/02 (the form of the pins)"""
+    if 1440 <= m < 2880:
+        return hd(m - 1440)
+    if 2880 <= m < 4320:
+        return '1/2 ' + hd(m - 2880)
+    die(f'{m} is not a minute of 01/01 or 01/02')
 
 
 class Strings:
@@ -153,7 +214,7 @@ def first_ltd_shinjuku_tokyo():
     return min(deps)
 
 
-def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub_plans):
+def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub_plans, SPL):
     """Every feasible first departure of the three turn-back plans x 3 transfer tables x 2 directions.
 
     Output (site/data/turnback.json 'tt'):
@@ -169,7 +230,9 @@ def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub
                    (the first eleven exactly as data/plans.json of station 8)
         plans[i] = {L: [leg index], T: [change index],
                     O: overnight pieces [station or -1, from, to, train S], B: {iid: [leg positions]},
-                    late?: [[latest dep same arrival, latest dep still feasible, its arrival]]}
+                    late?: [[latest dep same arrival, latest dep still feasible, its arrival]],
+                    lx?: [change index, ...] whose late values rely on an extra station (default reading only),
+                    nx?}
         why      how the recommended departure is chosen (0: no critical change, earliest arrival, latest departure;
                  1: as 0 but a larger buffer on the delaying changes decides; 2: every departure has a critical change)
         wait     [leg index of the one limited express every departure rides, longest wait before it] when every
@@ -242,15 +305,18 @@ def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub
                         pieces = leg_geom(l, tbs_p, route, ptag, li)
                         if l['type'] not in types:
                             types.append(l['type'])
-                        tid = l['train_id']
-                        special = 1 if tid.startswith('Official.X') else 2 if tid.startswith('Official.R') else 0
-                        dest = re.sub(r'\s+\d{4}$', '', l['dest'] or '')
+                        special = SP(l)
+                        SP.note(special, l['train'])
+                        dest = re.sub(r'\s+\d{4}$', '', SP.dest(l))   # loop name for a continued 山手線 record
                         ltd = int(bool(l['ltdexp']))
                         if ltd != (l['type'] == 'LimitedExpress'):
                             die(f'{ptag} leg {li}: ltdexp {l["ltdexp"]} but type {l["type"]}')
                         n_ltd += ltd
                         km_sum += k10(l['km'])
-                        row = [l['dep_abs'], l['arr_abs'], idx(l['from']), idx(l['to']), S(l['train']), types.index(l['type']),
+                        # ' (普通)' repeats the train type the page shows next to the number;
+                        # real names such as '(かいじ 2号)' stay
+                        row = [l['dep_abs'], l['arr_abs'], idx(l['from']), idx(l['to']), S(TYPE_NAME_RE.sub('', l['train'])),
+                               types.index(l['type']),
                                S(dest), k10(l['km']), special, ltd, PC(pieces)]
                         L.append(LEGS(row))
                         if ltd:
@@ -311,15 +377,21 @@ def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub
                     if p['transfers'] and 'latest_dep_feasible_abs' in p['transfers'][0]:
                         pl['late'] = [[t.get('latest_dep_same_arrival_abs'), t.get('latest_dep_feasible_abs'),
                                        parse_t(t.get('latest_dep_feasible_arrival'))] for t in p['transfers']]
+                    x = NX(p, tag=ptag)
+                    if x:
+                        pl['nx'] = x
+                    elif 'late' in pl:
+                        lx = SPL.lx(ad['plans_file'], p, tag=ptag)
+                        if lx:
+                            pl['lx'] = lx
                     plans.append(pl)
                 if rec is None:
                     die(f'{tag}: recommended departure not among the plans')
                 # VERIFIED FACTS
-                n, rdep, rarr = EXPECT_DIR[(key, prof, d)]
-                got = (len(deps), deps[rec][0], deps[rec][1])
-                if got != (n, parse_t('12/31 ' + rdep), arr_t(rarr)) or ad['recommended_dep']['dep_abs'] != deps[rec][0] \
-                        or ad['recommended_dep']['arr_abs'] != deps[rec][1] or ad['recommended_dep']['n_below_std'] != deps[rec][10]:
-                    die(f'{tag}: data {got} != verified facts ({n}, {rdep}, {rarr}) or summary {ad["recommended_dep"]}')
+                PINS.check('dir', (key, prof, d), (len(deps), hd(deps[rec][0]), ha(deps[rec][1])))
+                if ad['recommended_dep']['dep_abs'] != deps[rec][0] or ad['recommended_dep']['arr_abs'] != deps[rec][1] \
+                        or ad['recommended_dep']['n_below_std'] != deps[rec][10]:
+                    die(f'{tag}: the recommended departure differs from the summary {ad["recommended_dep"]}')
                 if [x[0] for x in deps] != sorted(x[0] for x in deps) or len({x[0] for x in deps}) != len(deps):
                     die(f'{tag}: departures not in time order')
                 groups = []
@@ -330,8 +402,8 @@ def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub
                         groups.append([x[1], 1])
                 if len({g[0] for g in groups}) != len(groups):
                     die(f'{tag}: an arrival time comes back after another one (board groups would split)')
-                if (key, prof, d) in EXPECT_GROUPS and [tuple(g) for g in groups] != [(arr_t(a), c) for a, c in EXPECT_GROUPS[(key, prof, d)]]:
-                    die(f'{tag}: arrival groups {groups} != verified {EXPECT_GROUPS[(key, prof, d)]}')
+                if PINS.want('groups', (key, prof, d)) is not None:
+                    PINS.check('groups', (key, prof, d), [(ha(a), c) for a, c in groups])
                 # the recommendation: the scheduler's criterion, and which of the page's three sentences describes it
                 inf = float('inf')
                 keyf = lambda i: (deps[i][7] if deps[i][5] else inf, -deps[i][1],  # noqa: E731
@@ -380,7 +452,8 @@ def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub
                     po = pub_plans[(prof, key)]
                     pr = plans[rec]
                     mine = [[LEGS.list[j][0], LEGS.list[j][1], LEGS.list[j][2], LEGS.list[j][3], S.list[LEGS.list[j][4]],
-                             types[LEGS.list[j][5]], PC.list[LEGS.list[j][10]], LEGS.list[j][9], int(LEGS.list[j][8] == 1),
+                             types[LEGS.list[j][5]], PC.list[LEGS.list[j][10]], LEGS.list[j][9],
+                             LEGS.list[j][8] if LEGS.list[j][8] in (1, 3, 4) else 0,
                              LEGS.list[j][7]] for j in pr['L']]
                     if mine != po['legs']:
                         die(f'{tag}: the recommended itinerary differs from the published plan')
@@ -398,19 +471,38 @@ def pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub
             if not a_rec < a_oth:
                 die(f'{key} {prof}: the recommended direction does not arrive first ({a_rec} vs {a_oth})')
         tabs[key] = tab
-    if n_itin != 763:
-        die(f'{n_itin} itineraries, expected 763')
+    PINS.check('nItin', None, n_itin)
     print(f'[tt] {n_itin} itineraries, {len(LEGS.list)} distinct legs, {len(PC.list)} leg geometries, '
           f'{len(TRS.list)} distinct changes, {len(S.list)} strings', file=sys.stderr)
     return {'strings': S.list, 'types': types, 'pc': PC.list, 'legs': LEGS.list, 'tr': TRS.list, 'tabs': tabs}
 
 
 def main():
+    global SP, NX, PINS
+    args = parse_args(out=OUT, doc=__doc__)
+    # ------------------------------------------------------------------ overnight reading of this tree
+    extra = SN.tree_policy()
+    reading = SN.variant_of(extra)
+    pol, night_sha, _end = SN.chain_state(ROOT)
+    SN.check_recorded('data/work/chain/status.json', pol, extra)
+    PINS = SN.Pins(reading, PIN_SETS, 'build_site_turnback')
+    root_strict = None
+    if reading == 'default' and not args.no_alt:
+        root_strict = strict_partner(args.strict_root, night_sha)
+    print(f'[night] reading {reading} (extra {extra}); strict partner {root_strict}', file=sys.stderr)
+    ENG = SN.NightEngine() if extra else None
+    SP = LegSpecial()
     T = json.load(open(P('out', 'turnback.json'), encoding='utf-8'))
+    SN.check_recorded('out/turnback.json', T['meta'].get('night_wait_extra'), extra)
     R = json.load(open(P('data', 'turnback_rules.json'), encoding='utf-8'))
-    C = json.load(open(P('site', 'data', 'core.json'), encoding='utf-8'))
+    C = json.load(open(args.core, encoding='utf-8'))
     names = C['st']['name']
     sid = {n: i for i, n in enumerate(names)}
+    if set(SN.policy_listed()) & {names[i] for i in C['night']['st']}:
+        die(f'extra stations {extra} lie on the announced all-night sections of core.json')
+
+    def NX(it, legs=True, tag=''):
+        return SN.nx_of(it, sid, extra, SN.leg_times(it['legs']) if legs else None, tag)
     seg = {}
     for a, b, km, li, _ch in C['seg']:
         seg[(a, b)] = (km, li)
@@ -596,8 +688,7 @@ def main():
     flips = T['counts']['flips']
     flip_n = {c: sum(1 for f in flips if c in f['feasible_under']) for c in (CONS, HEAD, WIDE, GREY)}
     flip_union = len(flips)
-    if flip_n[HEAD] != 148 or flip_union != 172:
-        die(f'flip counts changed: {flip_n} {flip_union} (verification says 148 / 172)')
+    PINS.check('flips', None, (flip_n[HEAD], flip_union))
     # what rescues them (route-directions where the excursion is indispensable), by stretch
     ess = T['counts']['essential_by_cfg'][HEAD]
     by_stretch = defaultdict(int)
@@ -736,6 +827,8 @@ def main():
     if len(pub) != 6:
         die(f'expected 6 published legs, parsed {len(pub)}')
     clegs = cm['plan']['legs']
+    if [pub[1][0], pub[1][1], pub[1][2], pub[1][3]] != [cl['from'], cl['dep'].split(' ')[1], cl['to'], cl['arr'].split(' ')[1]]:
+        die(f'the limited-express leg of the published plan {pub[1]} differs from ours')
     hm = lambda s: s.split(' ')[1]  # noqa: E731
     same = sum(1 for f, d, t, a in pub if any(l['from'] == f and l['to'] == t and hm(l['dep']) == d and hm(l['arr']) == a
                                                for l in clegs))
@@ -744,9 +837,27 @@ def main():
     m2 = re.search(r'The model asks for (\d) minutes\s+at 東京 and at 松戸', sec5)
     if not m or not m2:
         die('could not read the transfer-time explanation of section 5')
+    # the 1049.6 km RIDE (78P, 馬橋→北小金) and the six legs of section 5 are two sources.  The
+    # legs are atwiki's timetable PLAN for 北小金→馬橋 (its 2025-26 version), not the ride.  Both are read from
+    # research/turnback_practice.md: section 1.2 (the ride's limited-express leg) and section 2 (the plan).
+    prac = open(P('research', 'turnback_practice.md'), encoding='utf-8').read()
+    mr = re.search(r'78P（(\d{4})-12-31，(\S+?)→(\S+?)）', prac)
+    ml = re.search(r'第4走者 (\S+?)(\d{1,2}:\d\d)→(\S+?)(\d{1,2}:\d\d) \S+ .*?\(特急(\S+?)\)', prac)
+    mp = re.search(r'\*\*加特例的版本\*\*由 atwiki .*?(\d{4})-(\d\d) 版原文', prac)
+    if not mr or not ml or not mp:
+        die('could not read the 78P ride or the atwiki plan version in research/turnback_practice.md')
+    ride_year = [int(mr.group(1)), int(mr.group(1)) + 1]
     m3 = re.search(r'ride of\s+(\d{4})-12-31 / (\d{4})-01-01', vmd)
-    ride_year = [int(m3.group(1)), int(m3.group(2))] if m3 else [2023, 2024]
-    fee = re.search(r'特急料金は(\d+)円', open(P('research', 'turnback_practice.md'), encoding='utf-8').read())
+    if m3 and [int(m3.group(1)), int(m3.group(2))] != ride_year:
+        die('ride year differs between the verification file and research/turnback_practice.md')
+    ride = {'from': mr.group(2), 'to': mr.group(3), 'ltdFrom': ml.group(1), 'ltdDep': ml.group(2).zfill(5),
+            'ltdTo': ml.group(3), 'ltdArr': ml.group(4).zfill(5), 'train': ml.group(5)}
+    plan_ver = [int(mp.group(1)), int(mp.group(1)) + 1]
+    if [ride['from'], ride['to']] != [pub[-1][2], cm['plan']['legs'][0]['from']]:
+        die(f'the 78P ride {ride["from"]}→{ride["to"]} is expected to run opposite to the published plan')
+    if (int(mp.group(1)) + 1) % 100 != int(mp.group(2)):
+        die('atwiki plan version not read')
+    fee = re.search(r'特急料金は(\d+)円', prac)
     if not fee:
         die('limited-express charge quote not found')
     scen.append({'key': 'community', 'route10': k10(cm['route_km']), 'parts': cparts, 'ridden10': k10(cm['ridden_km']),
@@ -754,7 +865,8 @@ def main():
                  'ltd': {'train': cl['train'], 'from': idx(cl['from']), 'to': idx(cl['to']), 'dep': parse_t(cl['dep']),
                          'arr': parse_t(cl['arr'])},
                  'pub': {'legs': len(pub), 'same': same, 'arr': pub_arr, 'year': ride_year,
-                         'chg': [int(m.group(1)), int(m.group(2))], 'req': int(m2.group(1))}})
+                         'chg': [int(m.group(1)), int(m.group(2))], 'req': int(m2.group(1)),
+                         'planVer': plan_ver, 'planDir': [clegs[0]['from'], pub[-1][2]], 'ride': ride}})
     rc = T['ridden'][LTD]
     opt = rc['optimal'][0]
     parts = [claim(c) for c in opt['require']]
@@ -766,6 +878,44 @@ def main():
                  'rec': rc['best']['recommended_direction'], 'status': 'proven' if proven(rc) else 'found',
                  'ltd': {'train': bl['train'], 'from': idx(bl['from']), 'to': idx(bl['to']), 'dep': parse_t(bl['dep']),
                          'arr': parse_t(bl['arr'])}})
+    # overnight need per scenario direction (default reading): nx of the earliest-arrival plan (ties: the latest
+    # departure, as src/sweep.py picks its representative plan) and nxN = how many first departures need an extra
+    # station.  From the departures files where the chain wrote one per plan; the 保守 reading (a-forbid-no) keeps no
+    # plans, so its departures are recomputed (site_night.NightEngine.turnback_dir).
+    if extra:
+        files = {'off': lambda d: P('out', 'itineraries', f'champion_{d}_plans.json'),
+                 'ends': lambda d: P('out', 'itineraries', 'profiles', f'p1048_{d}_plans_std.json'),
+                 'ltd': lambda d: P('out', 'itineraries', 'profiles', f'p1050_{d}_plans_std.json'),
+                 'community': lambda d: P('out', 'itineraries', 'profiles', f'community_{d}_plans_std.json')}
+        for s_ in scen:
+            for d in ('fwd', 'rev'):
+                x = s_['dirs'][d]
+                tag = f"scen {s_['key']} {d}"
+                if s_['key'] in files:
+                    fn = files[s_['key']](d)
+                    Dp = json.load(open(fn, encoding='utf-8'))
+                    SN.check_recorded(os.path.relpath(fn, ROOT), (Dp.get('flags') or {}).get('night_wait_extra'), extra)
+                    pls = Dp['plans']
+                    if len(pls) != x['n'] or ('arrs' in x and sorted({p['end']['abs'] for p in pls}) != x['arrs']) \
+                            or ('e0' in x and (pls[0]['start']['abs'], pls[-1]['start']['abs']) != (x['e0'], x['e1'])):
+                        die(f'{tag}: {fn} does not hold the departures of the scenario')
+                    e = SN.earliest(pls, lambda p: p['start']['abs'], lambda p: p['end']['abs'])
+                    x['nx'] = NX(e, tag=tag)
+                    x['nxN'] = sum(1 for p in pls if NX(p, tag=f"{tag} {p['start']['time']}"))
+                elif s_['key'] == 'cons':
+                    opt = T['ridden'][CONS]['optimal'][0]
+                    rf = opt['route_file']
+                    it, per = ENG.turnback_dir(rf, os.path.basename(rf)[:-5], d == 'rev', CONS, opt['require'],
+                                               opt['dirs'][d])
+                    if len(per) != x['n'] or min(a for _, a, _s in per) != x['arr']:
+                        die(f'{tag}: recomputed departures differ from the scenario')
+                    x['nx'] = NX(it, tag=tag)
+                    x['nxN'] = sum(1 for _d, a, a_s in per if a_s != a)
+                    if (x['nx'] is not None) != (next(a_s for d_, a, a_s in per if d_ == it['start']['abs']) != it['end']['abs']):
+                        die(f'{tag}: the earliest plan and its strict arrival disagree on the overnight need')
+                else:
+                    die(f'{tag}: no source for the overnight need of this scenario')
+
     # the no-limited-express bound that is refuted
     bound_no = k10(T['ridden'][HEAD]['optimiser_bound_km'])
     wide_same = (T['ridden'][WIDE]['optimum_km'] == T['ridden'][HEAD]['optimum_km']
@@ -839,12 +989,11 @@ def main():
         if names[route[0]] != pl['from']:
             die(f'{key}: route does not start at {pl["from"]}')
         tbs = {t['iid']: t for t in pl['turnbacks']}
-        specials = pl.get('allnight_special_legs') or []
         legs = []
         for li, l in enumerate(pl['legs']):
             pieces = leg_geom(l, tbs, route, key, li)
-            sp = int(any(s.startswith(l['train'] + ' ') and l['dep'][-5:] in s for s in specials))
-            legs.append([l['dep_abs'], l['arr_abs'], idx(l['from']), idx(l['to']), l['train'], l['type'], pieces,
+            sp = SP(l)                  # 0-4, the same helper as every other leg of the page data
+            legs.append([l['dep_abs'], l['arr_abs'], idx(l['from']), idx(l['to']), TYPE_NAME_RE.sub('', l['train']), l['type'], pieces,
                          int(bool(l['ltdexp'])), sp, k10(l['km'])])
         trs = []
         for t in pl['transfers']:
@@ -904,6 +1053,7 @@ def main():
 
     # ------------------------------------------------------------------ the same three plans under each transfer profile
     TP = json.load(open(P('out', 'turnback_profiles.json'), encoding='utf-8'))
+    SN.check_recorded('out/turnback_profiles.json', TP['meta']['flags'].get('night_wait_extra'), extra)
     if TP['meta']['profiles_order'] != PROFILES or [x['id'] for x in TP['profiles']] != PROFILES:
         die(f"profiles in out/turnback_profiles.json: {TP['meta']['profiles_order']}")
     TPKEY = {'ends': 'p1048', 'ltd': 'p1050', 'community': 'community'}
@@ -924,16 +1074,19 @@ def main():
             label = {'ends': HEAD, 'ltd': LTD, 'community': 'community'}[key]
             po = plan_out(b['plan'], b['stations'], key, label, b['departures'][d]['departures'], rec_dep, oth, prof)
             # VERIFIED FACTS
-            ed, en, edep, earr, enb, eon, eltd = EXPECT_TB[(key, prof)]
-            got = (po['dir'], len(po['board']), po['dep'], po['arr'], po.get('nBelow', 0), oth['n'] if eon is not None else None,
-                   po['ridden10'])
-            want = (ed, en, parse_t('12/31 ' + edep), parse_t('01/01 ' + earr), enb, eon, TB_KM10[key])
-            if got != want:
-                die(f'turn-back plan {key} {prof}: data {got} != verified facts {want}')
-            ltds = [l[4] for l in po['legs'] if l[7]]
-            if eltd is None and ltds or eltd is not None and (len(ltds) != 1 or not re.search(eltd[0], ltds[0])
-                                                                or not any(l[7] and l[0] == parse_t(eltd[1]) for l in po['legs'])):
-                die(f'turn-back plan {key} {prof}: limited express {ltds} != {eltd}')
+            eon = PINS.want('tb', (key, prof))[5]
+            ltd_legs = [l for l in po['legs'] if l[7]]
+            if len(ltd_legs) > 1:
+                die(f'turn-back plan {key} {prof}: {len(ltd_legs)} limited-express legs')
+            got_ltd = None
+            if ltd_legs:
+                l = ltd_legs[0]
+                mm = re.search(r'\((.+)\)$', l[4])
+                got_ltd = (mm.group(1) if mm else l[4], f"{'12/31' if l[0] < 1440 else '01/01'} {hd(l[0] % 1440)}")
+            PINS.check('tb', (key, prof), (po['dir'], len(po['board']), hd(po['dep']), ha(po['arr']), po.get('nBelow', 0),
+                                           oth['n'] if eon is not None else None, got_ltd))
+            if po['ridden10'] != TB_KM10[key]:
+                die(f'turn-back plan {key} {prof}: ridden {po["ridden10"]} != {TB_KM10[key]}')
             if prof == 'std':
                 pub = next(x for x in plans if x['key'] == key)
                 if po != pub:
@@ -942,56 +1095,18 @@ def main():
                 row.append(po)
         if prof != 'std':
             prof_plans[prof] = row
-    # champion headline per profile (the W9 description quotes the champion's 紧凑 arrival)
+    # champion headline per profile (the station 9 description quotes the champion's 紧凑 arrival)
     champ_prof = {}
     for prof in PROFILES:
         c = TP['champion'][prof]['fwd']['recommended']
         champ_prof[prof] = {'fwdArr': c['arr_abs'], 'fwdDep': c['dep_abs']}
-    if (champ_prof['std']['fwdArr'], champ_prof['x075']['fwdArr'], champ_prof['x050']['fwdArr']) != \
-            (parse_t('01/01 16:35'), parse_t('01/01 16:25'), parse_t('01/01 16:05')):
-        die(f'champion arrivals per profile changed: {champ_prof}')
+    PINS.check('champProf', None, tuple(ha(champ_prof[p]['fwdArr']) for p in PROFILES))
 
-    # ------------------------------------------------------------------ every feasible first departure (W9 board)
+    # ------------------------------------------------------------------ every feasible first departure (station 9 board)
     pub_plans = {('std', x['key']): x for x in plans}
     pub_plans.update({(prof, x['key']): x for prof, row in prof_plans.items() for x in row})
-    tt_pack = pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub_plans)
-
-    # what-if 拝島: the overnight window ending at 04:10 instead of 04:15
-    WI = TP['whatif_haijima']
-    night_file = json.load(open(P('data', 'allnight_official.json'), encoding='utf-8'))
-    if '拝島' not in (night_file.get('allnight_stations_outside_announced') or []) or '拝島' in night_file.get('allnight_stations', []):
-        die('拝島 is no longer outside the announced all-night sections')
-    wi_rows, wi_legs = {}, None
-    for prof in PROFILES:
-        rr = []
-        for key in ('p1048', 'p1050'):
-            x = WI['plans'][key][prof]['dep_0508']
-            if not (x['feasible'] and x['rides_9545M_tachikawa_0359_haijima_0410'] and x['waits_at_haijima_until_0501_hachiko']):
-                die(f'what-if {key} {prof}: the 9545M / 拝島 wait is not in the plan')
-            rr.append((parse_t(x['dep']), x['arr_abs'], parse_t(x['arr_main_result']), x['haijima_wait_min']))
-            m1 = re.match(r'(\S+) \(.*?\) (\S+) (\d\d:\d\d) → (\S+) (\d\d:\d\d) ', x['night_legs_01_00_06_00'][0])
-            m2 = re.match(r'\S+ (\S+) (\d\d:\d\d) ', x['next_train_after_9545M'])
-            if not m1 or not m2:
-                die(f'what-if {key} {prof}: cannot read the night legs')
-            legs_now = (m1.group(1), m1.group(2), m1.group(3), m1.group(4), m1.group(5), m2.group(1), m2.group(2))
-            if wi_legs is None:
-                wi_legs = legs_now
-            elif legs_now != wi_legs:
-                die(f'what-if {key} {prof}: night legs differ {legs_now} {wi_legs}')
-        if rr[0] != rr[1]:
-            die(f'what-if {prof}: 1048.1 and 1050.7 differ {rr}')
-        wi_rows[prof] = list(rr[0][:3])
-        if rr[0][3] != 51:
-            die(f'what-if {prof}: wait at 拝島 {rr[0][3]} != 51')
-    want_wi = {'std': ('13:48', '15:21'), 'x075': ('13:18', '15:11'), 'x050': ('13:08', '13:08')}
-    for prof, (a, m) in want_wi.items():
-        if wi_rows[prof] != [parse_t('12/31 05:08'), parse_t('01/01 ' + a), parse_t('01/01 ' + m)]:
-            die(f'what-if {prof}: {wi_rows[prof]} != verified 05:08 -> {a} (main {m})')
-    if wi_legs != ('9545M', '立川', '03:59', '拝島', '04:10', '拝島', '05:01') or WI['w_end'] != '28:10':
-        die(f'what-if night legs {wi_legs} / window end {WI["w_end"]}')
-    whatif = {'wEnd': parse_t('01/01 04:10'), 'wEndMain': parse_t('01/01 04:15'), 'train': wi_legs[0], 'from': idx(wi_legs[1]),
-              'dep': parse_t('01/01 ' + wi_legs[2]), 'to': idx(wi_legs[3]), 'arr': parse_t('01/01 ' + wi_legs[4]),
-              'next': parse_t('01/01 ' + wi_legs[6]), 'wait': 51, 'rows': wi_rows}
+    tt_pack = pack_departures(TP, TPKEY, idx, names, sid, leg_geom, claim, section_to, pub_plans,
+                              SN.StrictPlans(root_strict))
 
     # ------------------------------------------------------------------ rescued example around 鶴見⇄横浜
     ex = T['example']
@@ -1012,6 +1127,13 @@ def main():
                'tbs': exp['tbs'], 'legs': win, 'trs': wtr, 'route': exp['route'], 'status': 'found'}
     ess_ex = [tb_label(*e.split('@')) for e in ex['essential_turnbacks']]
     example['essential'] = ess_ex
+    # its overnight need: the exported itinerary (out/itineraries/turnback/...) of the same plan
+    exit_ = json.load(open(P(ex['itinerary_file']), encoding='utf-8'))
+    SN.check_recorded(ex['itinerary_file'], (exit_.get('flags') or {}).get('night_wait_extra'), extra)
+    if SN.leg_times(exit_['legs']) != SN.leg_times(ex['plan']['legs']):
+        die(f'{ex["itinerary_file"]}: legs differ from the example plan')
+    if extra:
+        example['nx'] = NX(exit_, tag='example')
 
     # ------------------------------------------------------------------ verification figures (parsed from the reports)
     def grab(path, pat):
@@ -1023,17 +1145,48 @@ def main():
     ver = {
         'instances': n_instances,
         'instancesGrey': sum(1 for i in inst.values() if i['grade'] == 'grey'),
-        'enginePlans': int(grab('turnback_engine_verify.md', r'over the ([\d,]+) engine plans').replace(',', '')),
-        'mutants': [int(x) for x in grab('turnback_engine_verify.md', r'\*\*(\d+ of \d+) detected').split(' of ')],
-        'paths607': int(grab('turnback_sweep_verify.md', r'enumeration of all ([\d,]+) simple').replace(',', '')),
-        'pathsAll': int(grab('turnback_variant_verify.md', r'enumerated ([\d,]+) simple').replace(',', '')),
         'rows': sum(T['counts']['row_kinds'][c]['run'] + T['counts']['row_kinds'][c]['copied'] + T['counts']['row_kinds'][c]['skipped_monotone']
                     + T['counts']['row_kinds'][c]['uncovered'] for c in T['counts']['row_kinds']),
-        'refRows': int(grab('turnback_sweep_verify.md', r'([\d,]+) distinct rows in total').replace(',', '')),
         'itins': T['validation']['n'], 'itinsPass': T['validation']['pass'],
     }
-    if ver['rows'] != 20580:
-        die(f'sweep rows {ver["rows"]}')
+    # the verifier's figures: tests/verify/turnback_verify_figures.json when it exists (written by a re-verification
+    # after the 2026-12-10 regeneration), else the 2026-12-08 reports (parsed)
+    vf = P('tests', 'verify', 'turnback_verify_figures.json')
+    if os.path.exists(vf):
+        F = json.load(open(vf, encoding='utf-8'))
+        miss = [k for k in ('paths_minfare', 'paths_all', 'ref_rows', 'engine_plans', 'mutants', 'as_of') if k not in F]
+        if miss:
+            die(f'{vf}: keys {miss} missing')
+        if not (isinstance(F['mutants'], list) and len(F['mutants']) == 2 and all(isinstance(x, int) for x in F['mutants'])):
+            die(f'{vf}: mutants must be a pair of integers, not {F["mutants"]!r}')
+        if not re.match(r'\d{4}-\d\d-\d\d$', str(F['as_of'])):
+            die(f'{vf}: as_of {F["as_of"]!r} is not a date')
+        # the figures were not all produced on the same day; the engine comparison and the mutant
+        # run carry their own dates (fallback: as_of, for a file written before these keys existed)
+        for k in ('engine_as_of', 'mutants_as_of'):
+            if not re.match(r'\d{4}-\d\d-\d\d$', str(F.get(k, F['as_of']))):
+                die(f'{vf}: {k} {F[k]!r} is not a date')
+        ver.update({'enginePlans': int(F['engine_plans']), 'mutants': [int(x) for x in F['mutants']],
+                    'paths607': int(F['paths_minfare']), 'pathsAll': int(F['paths_all']), 'refRows': int(F['ref_rows']),
+                    'asOf': F['as_of'], 'enginePlansAsOf': F.get('engine_as_of', F['as_of']),
+                    'mutantsAsOf': F.get('mutants_as_of', F['as_of'])})
+        # the minimum-fare enumeration must count the routes of the pairs the pipeline sells (out/results.json)
+        res_paths = int(json.load(open(P('out', 'results.json'), encoding='utf-8'))['minfare']['all_pairs_count'])
+        if ver['paths607'] != res_paths:
+            die(f'{vf}: paths_minfare {ver["paths607"]} != out/results.json minfare.all_pairs_count {res_paths}')
+    else:
+        ver.update({
+            'enginePlans': int(grab('turnback_engine_verify.md', r'over the ([\d,]+) engine plans').replace(',', '')),
+            'mutants': [int(x) for x in grab('turnback_engine_verify.md', r'\*\*(\d+ of \d+) detected').split(' of ')],
+            'paths607': int(grab('turnback_sweep_verify.md', r'enumeration of all ([\d,]+) simple').replace(',', '')),
+            'pathsAll': int(grab('turnback_variant_verify.md', r'enumerated ([\d,]+) simple').replace(',', '')),
+            'refRows': int(grab('turnback_sweep_verify.md', r'([\d,]+) distinct rows in total').replace(',', '')),
+            'asOf': '2026-12-08', 'enginePlansAsOf': '2026-12-08', 'mutantsAsOf': '2026-12-08'})
+    ver['pathsMinfare'] = ver['paths607']      # alias; 'paths607' kept for site/js/turnback.js
+    # 2026-12-10: 20580 -> 20608 = 7 cfgs x (2940 -> 2944) route-directions of feasibility.parquet: -2 北千住–綾瀬
+    # (not sold, 第16条の5), -4 the two 上総亀山 ladder routes lc_20_538 / lc_20_684 (久留里線 suspended), +10 five lc
+    # routes of an extra ladder stage-2 round (the suspension lowered the 4180 / 4620 lower bounds)
+    PINS.check('rows', None, ver['rows'])
 
     # the three transfer tables: minutes of the six station classes (for the line under the profile switch)
     prof_meta = []
@@ -1053,8 +1206,9 @@ def main():
     bound_ltd = k10(T['ridden'][LTD]['optimiser_bound_km'])
     if bound_ltd != scen[-1]['ridden10']:
         die(f'1050.7 km is no longer the upper bound ({bound_ltd})')
-    if (D_pp := (T['counts']['minfare_pairs']['off']['feasible'], T['counts']['minfare_pairs'][HEAD]['feasible'])) != (541, 561):
-        die(f'541 -> 561 changed: {D_pp}')
+    # 2026-12-10: (541, 561) -> (539, 559): 北千住–綾瀬 is not sold (第16条の5) and 上総松丘–平山 has no train (久留里線
+    # suspended); both were feasible with and without turn-backs
+    PINS.check('pp', None, (T['counts']['minfare_pairs']['off']['feasible'], T['counts']['minfare_pairs'][HEAD]['feasible']))
 
     out = {
         'meta': {'generated': T['meta']['generated_at'], 'ruleVersion': R['version'], 'W': [parse_t('01/01 01:15'), parse_t('01/01 04:15')],
@@ -1065,7 +1219,7 @@ def main():
         'rescue': rescue, 'rescueDirs': rescue_dirs, 'minfare': minfare, 'top60': top60, 'earlier': earlier,
         'ladder': ladder, 'scen': scen, 'boundNo10': bound_no, 'wideSame': wide_same, 'routes': routes_meta,
         'fee': int(fee.group(1)), 'tt': tt_pack, 'example': example, 'ver': ver,
-        'profiles': prof_meta, 'champProf': champ_prof, 'whatif': whatif, 'boundLtd10': bound_ltd,
+        'profiles': prof_meta, 'champProf': champ_prof, 'boundLtd10': bound_ltd,
         'readings': {
             'cons': {'ridden10': k10(T['ridden'][CONS]['optimum_km']), 'pp': mfp[CONS]['feasible'], 'flip': flip_n[CONS]},
             'ends': {'ridden10': k10(T['ridden'][HEAD]['optimum_km']), 'ltd10': k10(T['ridden'][LTD]['optimum_km']), 'pp': mfp[HEAD]['feasible'], 'flip': flip_n[HEAD]},
@@ -1073,10 +1227,20 @@ def main():
             'grey': {'pp': mfp[GREY]['feasible'], 'flip': flip_n[GREY]},
         },
     }
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, 'w', encoding='utf-8') as f:
+    out['meta']['night'] = SN.meta_night(reading, [sid[x] for x in SN.policy_listed()])
+    if root_strict:
+        out['meta']['night']['alt'] = STRICT_ALT
+    PINS.finish()
+    OUTF = os.path.abspath(args.out)
+    os.makedirs(os.path.dirname(OUTF), exist_ok=True)
+    tmp = OUTF + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'wrote {OUT} ({os.path.getsize(OUT):,} bytes): {len(items)} stretches, '
+    os.replace(tmp, OUTF)
+    print(f'[special] turn-back itinerary legs (per itinerary, all tabs): {SP.summary()}', file=sys.stderr)
+    print(f"[night] {reading}: meta.night {out['meta']['night']}; {ENG.n_plans if ENG else 0} plans recomputed for nx",
+          file=sys.stderr)
+    print(f'wrote {OUTF} ({os.path.getsize(OUTF):,} bytes): {len(items)} stretches, '
           f'{len(lad_rows)} ladder rows, {len(scen)} scenarios')
 
 

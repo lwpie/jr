@@ -6,6 +6,8 @@
 //            trs: [{st, arr, dep, wait, req, buf, crit, delay, missed, late, stdMin, below}], pieces, start, end, dur,
 //            nTr, night, ... }
 //   dir  = { key: 'fwd'|'rev', from, to, D: {deps, rec, paretoLatest, why?} }
+import { STAR, nxNeed, nxAt, thisSt, extraNames } from './night.js';
+
 export const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
 export const pad = (n) => String(n).padStart(2, '0');
@@ -46,10 +48,18 @@ export function belowChip(tr, stdZh = '稳妥') {
   return tr && tr.below ? `<span class="bstd">比${stdZh}表少 ${tr.below} 分</span>` : '';
 }
 
+// leg flag `special` (data contract C1): 1 night extra train, 2 night time change (both from the official New Year
+// night timetable), 3 a train JR's December table marks as running on that date only, 4 a train whose time at the
+// rider's boarding or alighting station was changed for that date.  0 = regular.
+export const SPECIAL_ZH = { 1: '加开列车', 2: '当晚改时刻', 3: '当日加开', 4: '当日改时刻' };
+const SPECIAL_BADGE = { 1: '<span class="badge sp">加开列车</span>', 2: '<span class="badge rp">当晚改时刻</span>',
+  3: '<span class="badge dx">当日加开</span>', 4: '<span class="badge dr">当日改时刻</span>' };
+
 /* ====================================================================== the viewer
  cfg: idp        id prefix of every element ('plan' → #plan-board, #plan-tiles …)
       hl         heading level of the viewer's titles (the side box uses hl + 1)
-      ctrl       inner HTML of the control row;  profDesc: true = a description line under it
+      ctrl       inner HTML of the control row;  profDesc: true = a description line under it;  nightDesc: true = the
+                 line of the switch「拝島 夜间候车」(#<idp>-nsw-desc)
       mapId, mapCaption, sideId, sideClass, legendExtra (timeline legend items after「在车上」), legsNote (extra
       sentence of the leg-table note)
       N, nightSt, lineColor, W0, W1, stdZh, prof() → the current transfer profile {default}
@@ -58,7 +68,10 @@ export function belowChip(tr, stdZh = '稳妥') {
       noteExtra(dir) → HTML appended to the board note;  side(plan, dir) → HTML of the side box
       onDir(dir) (before the board is drawn);  onTime(state, plan, dir) (after every move of the time cursor)
       lineAt(leg, f, dir) → {line, tb?} at fraction f of a ride (default: along leg.lines)
-      rideSuffix(state) → text appended to the readout while riding;  restTime(plan) → where the cursor rests */
+      rideSuffix(state) → text appended to the readout while riding;  restTime(plan) → where the cursor rests
+      onSelect(plan, dir) (after a plan is shown);  nxOf(dir, i) → nx of departure i (default: dir.D.plans[i].nx)
+ A plan with nx (it needs a wait at an extra overnight station, night.js) gets ☆ on its departure, a line above the
+ tiles that says what it needs, and its wait is marked in the leg table. */
 export function createTimetable(root, cfg) {
   const { idp: p, N, nightSt, lineColor, W0, W1 } = cfg;
   const hl = cfg.hl || 3;
@@ -66,8 +79,10 @@ export function createTimetable(root, cfg) {
   root.innerHTML = `
     <div class="plan-ctrl">${cfg.ctrl}</div>
     ${cfg.profDesc ? `<div class="prof-desc" id="${p}-prof-desc" aria-live="polite"></div>` : ''}
+    ${cfg.nightDesc ? `<div class="prof-desc night-desc" id="${p}-nsw-desc" aria-live="polite"></div>` : ''}
     <div class="board" id="${p}-board"></div>
     <p class="board-note" id="${p}-board-note"></p>
+    <p class="nx-need" id="${p}-nx" hidden></p>
     <div class="ptiles" id="${p}-tiles" aria-live="polite"></div>
     <figure class="ptl">
       <div class="ptl-head"><h${hl} class="ptl-title" id="${p}-tl-title">两天的时间轴</h${hl}><span class="ptl-hint">时间轴可以左右滑动</span></div>
@@ -88,7 +103,7 @@ export function createTimetable(root, cfg) {
       <div class="${cfg.sideClass}" id="${cfg.sideId}"></div>
     </div>
     <h${hl} class="plan-legs-title" id="${p}-legs-title">逐段乘车表</h${hl}>
-    <p class="measure plan-legs-note">「候车/最少」是换乘时在站台上等的分钟数和这个车站要求的最少换乘时间。「错过这班会怎样」是假设前一班车晚点、这一班没赶上时，按时刻表重新算出的结果<span id="${p}-legs-late-note"></span>。${cfg.legsNote || ''}<span class="narrow-only">表格比屏幕宽，可以左右滑动。</span></p>
+    <p class="measure plan-legs-note">「候车/最少」是换乘时在站台上等的分钟数和这个车站要求的最少换乘时间。「错过这班会怎样」是假设前一班车晚点、这一班没赶上时，按时刻表重新算出的结果<span id="${p}-legs-late-note"></span>。${cfg.legsNote || ''}车次旁的「加开列车」「当晚改时刻」来自官方公布的跨年夜列车；「当日加开」是 JR 12 月时刻表注明只在这一天开行的列车，「当日改时刻」是这一天在上车站或下车站的时刻和平时不同的列车。<span class="narrow-only">表格比屏幕宽，可以左右滑动。</span></p>
     <div class="tbl-wrap"><table class="tbl tbl-plan" id="${p}-legs">
       <thead><tr><th class="n">#</th><th class="n">发车</th><th>上车站</th><th class="n">到达</th><th>下车站</th><th>车次</th><th>线路</th><th class="n">km</th><th class="n">候车/最少</th><th>错过这班会怎样</th></tr></thead>
       <tbody></tbody>
@@ -125,7 +140,7 @@ export function createTimetable(root, cfg) {
   };
   const readout = (t, s) => {
     if (s.kind === 'ride') {
-      const sp = s.leg.special === 1 ? ' · 加开列车' : '';
+      const sp = SPECIAL_ZH[s.leg.special] ? ` · ${SPECIAL_ZH[s.leg.special]}` : '';
       return `${dt(t)} · ${s.line} ${s.leg.train}${sp} · ${N[s.leg.from]}→${N[s.leg.to]}${cfg.rideSuffix ? cfg.rideSuffix(s) : ''}`;
     }
     if (s.kind === 'wait') {
@@ -155,6 +170,16 @@ export function createTimetable(root, cfg) {
 
   // ---------------------------------------------------------------- board
   const depId = cfg.depId || ((d, x) => `dep-${d.key}-${hm(x[0]).replace(':', '')}`);
+  const nxNames = (list) => nxNamesOf(list, N);
+  const nxStation = (nx) => nxNamesOf([nx], N);
+  // the minutes inside the night window of the waits of the 'from' plans: 「在夜间时段（01:15–04:15）内只候车 5 分钟」
+  const inWTxt = (list) => {
+    const m = list.filter((x) => x.m !== 'full').flatMap((x) => x.u.map((u) => u[3]));
+    if (!m.length) return '只在夜间时段的一部分候车';
+    const lo = Math.min(...m), hi = Math.max(...m);
+    return `在夜间时段（${hm(W0)}–${hm(W1)}）内只候车 ${lo === hi ? lo : `${lo}–${hi}`} 分钟`;
+  };
+  const nxOf = cfg.nxOf || ((d, i) => (d.D.plans && d.D.plans[i] && d.D.plans[i].nx) || null);
   const renderBoard = () => {
     const deps = dir.D.deps;
     const groups = [];
@@ -169,9 +194,11 @@ export function createTimetable(root, cfg) {
       groups.map((g) => `<div class="bgrp"><div class="bh"><span>${dayZh(g.arr)}</span> <span class="d">${dn(hm(g.arr))}</span> <span>到</span><span class="bn">${g.items.length} 班</span></div><div class="bchips">` +
         g.items.map((i) => {
           const d = deps[i];
+          const nx = nxOf(dir, i);
           const tags = (i === rec ? '<span class="tag rec">推荐</span>' : '') + (i === late ? '<span class="tag late">最晚</span>' : '') +
-            (d[5] > 0 ? `<span class="tag crit" title="有 ${d[5]} 处关键衔接">!${d[5]}</span>` : '');
-          const lbl = `12/31 ${hm(d[0])} 出发，${dayZh(d[1])} ${hm(d[1])} 到达，全程 ${durZh(d[2])}${i === rec ? '，推荐' : ''}${i === late ? '，最晚可行的出发' : ''}${d[5] ? `，${d[5]} 处关键衔接` : ''}`;
+            (d[5] > 0 ? `<span class="tag crit" title="有 ${d[5]} 处关键衔接">!${d[5]}</span>` : '') +
+            (nx ? `<span class="tag nx" aria-hidden="true">${STAR}</span>` : '');
+          const lbl = `12/31 ${hm(d[0])} 出发，${dayZh(d[1])} ${hm(d[1])} 到达，全程 ${durZh(d[2])}${i === rec ? '，推荐' : ''}${i === late ? '，最晚可行的出发' : ''}${d[5] ? `，${d[5]} 处关键衔接` : ''}${nx ? `，${STAR} 需要在 ${esc([...new Set(nx.u.map((u) => N[u[0]]))].join('、'))} 候车` : ''}`;
           return `<button type="button" role="radio" id="${depId(dir, d)}" data-i="${i}" aria-checked="false" tabindex="-1" aria-label="${lbl}"><span class="d">${dn(hm(d[0]))}</span>${tags}</button>`;
         }).join('') + '</div></div>').join('') + '</div>';
     const r = deps[rec], lt = deps[late];
@@ -184,7 +211,12 @@ export function createTimetable(root, cfg) {
     } else {
       how = `先排除途中有关键衔接（错过就坐不完）的出发时刻，再取到达最早的一批，同一批里取出发最晚、全程最短的（这里是 ${head}）`;
     }
-    el('board-note').innerHTML = `点一个出发时刻，下面的数字、时间轴、地图和乘车表都会换成那一班的方案。「推荐」这样选：${how}。「最晚」是还能坐完全程的最后一个出发时刻（12/31 ${hm(lt[0])}，${dayZh(lt[1])} ${hm(lt[1])} 到）。「!」后面的数字是这个方案里关键衔接的个数。` +
+    // ☆ legend: how many departures of this direction need a wait at an extra overnight station
+    const nxs = deps.map((d, i) => nxOf(dir, i)).filter(Boolean);
+    const star = nxs.length
+      ? `带 ${STAR} 的 ${nxs.length} 班要在 ${nxNames(nxs)} 候车（${nxs.every((x) => x.m === 'full') ? '整夜候车' : nxs.some((x) => x.m === 'full') ? `有的整夜，有的${inWTxt(nxs)}` : inWTxt(nxs)}）：${thisSt(nxs)}不在 JR 公布的 6 个夜间运行线区内，本页默认按「可以在站内候车」计算。`
+      : '';
+    el('board-note').innerHTML = `点一个出发时刻，下面的数字、时间轴、地图和乘车表都会换成那一班的方案。「推荐」这样选：${how}。「最晚」是还能坐完全程的最后一个出发时刻（12/31 ${hm(lt[0])}，${dayZh(lt[1])} ${hm(lt[1])} 到）。「!」后面的数字是这个方案里关键衔接的个数。${star}` +
       (cfg.noteExtra ? cfg.noteExtra(dir) : '');
   };
   const chips = () => [...board.querySelectorAll('button[role="radio"]')];
@@ -222,7 +254,8 @@ export function createTimetable(root, cfg) {
       tile('到达', dn(hm(pl.end)), `${dayZh(pl.end)} <span class="jp">${N[dir.to]}</span>`, 'red') +
       tile('全程时长', `${dn(String(Math.floor(pl.dur / 60)))}<span class="u">小时</span>${dn(pad(pl.dur % 60))}<span class="u">分</span>`, cfg.durSub(pl)) +
       tile('换乘次数', `${dn(String(pl.nTr))}<span class="u">次</span>`, `${pl.legs.length} 趟列车`) +
-      tile('过夜车站', `<span class="jp">${esc(night)}</span>`, nightSt.has(pl.night) ? '在官方通宵线区上' : '不在官方通宵线区上') +
+      tile('过夜车站', `<span class="jp">${esc(night)}</span>`, nightSt.has(pl.night) ? '在 JR 公布的 6 个线区上'
+        : pl.nx && pl.nx.u.some((u) => u[0] === pl.night) ? `不在公布的 6 个线区上；${STAR} 按默认设定可以候车` : '不在公布的 6 个线区上') +
       tile('关键衔接', `${dn(String(critTs.length))}<span class="u">处</span>`, `${critTxt}；全程最紧的换乘余量 ${tight.buf} 分（<span class="jp">${N[tight.st]}</span>）`, critTs.length ? 'warn' : '') +
       (cfg.extraTiles ? cfg.extraTiles(pl, tile) : '') +
       (prof.default ? '' : belowTile(pl.trs, N, tile, stdZh));
@@ -249,7 +282,9 @@ export function createTimetable(root, cfg) {
   const lateText = (t) => {
     if (!t.late || t.late[1] == null) return '';
     const [same, feas, feasArr] = t.late;
-    if (t.crit || feas <= t.dep) return '<span class="late">这一班就是还能坐完的最后一班</span>';
+    // lateNx: these values rely on waiting at an extra overnight station (the strict reading gives others)
+    const nxTail = t.lateNx ? `<span class="nb">（${STAR} 要在 ${extraNames()} 夜间候车，按默认设定计算）</span>` : '';
+    if (t.crit || feas <= t.dep) return `<span class="late">这一班就是还能坐完的最后一班${nxTail}</span>`;
     const day = (x) => (Math.floor(x / 1440) === Math.floor(t.dep / 1440) ? hm(x) : dt(x));
     const parts = [];
     if (same != null && same > t.dep) parts.push(`最晚 ${day(same)} 发仍同时到达`);
@@ -258,28 +293,34 @@ export function createTimetable(root, cfg) {
       else parts.push(`最晚 ${day(feas)} 发仍能坐完（${dt(feasArr)} 到）`);
     }
     // each clause stays on one line; a long line breaks after the "；"
-    return parts.length ? `<span class="late">${parts.map((x) => `<span class="nb">${x}</span>`).join('；<wbr>')}</span>` : '';
+    return parts.length ? `<span class="late">${parts.map((x) => `<span class="nb">${x}</span>`).join('；<wbr>')}${nxTail}</span>` : '';
   };
   const renderLegs = () => {
     const pl = plan;
     const rows = [];
     let day = 0;
+    const dayRow = (d) => {
+      if (d <= day) return;
+      day = d;
+      rows.push(`<tr class="dayrow"><td colspan="10"><span>${day === 1 ? '2027 年 1 月 1 日（元旦）' : `2027 年 1 月 ${day} 日`}</span></td></tr>`);
+    };
     pl.legs.forEach((l, i) => {
       const tr = i > 0 ? pl.trs[i - 1] : null;
       if (tr && tr.arr < W1 && tr.dep > W0) {
+        // F6: a night wait that starts on the next day comes after that day's separator
+        dayRow(Math.floor(tr.arr / 1440));
         const inW = Math.min(tr.dep, W1) - Math.max(tr.arr, W0);
-        rows.push(`<tr class="nightrow"><td></td><td colspan="9">夜间在 <span class="jp">${N[tr.st]}</span> 候车 ${Math.floor(tr.wait / 60) ? `${Math.floor(tr.wait / 60)} 小时 ` : ''}${tr.wait % 60} 分（${hm(tr.arr)}–${hm(tr.dep)}，其中 ${inW} 分在 01:15–04:15 之内）${nightSt.has(tr.st) ? '，车站在官方通宵线区上' : ''}</td></tr>`);
+        const nu = nxAt(pl.nx, tr.st, tr.arr);
+        rows.push(`<tr class="nightrow${nu ? ' nxrow' : ''}"><td>${nu ? `<span class="nxs" aria-hidden="true">${STAR}</span>` : ''}</td><td colspan="9"><div class="nr-in">夜间在 <span class="jp">${N[tr.st]}</span> 候车 ${Math.floor(tr.wait / 60) ? `${Math.floor(tr.wait / 60)} 小时 ` : ''}${tr.wait % 60} 分（${hm(tr.arr)}–${hm(tr.dep)}，其中 ${inW} 分在 ${hm(W0)}–${hm(W1)} 之内）${nightSt.has(tr.st) ? '，车站在 JR 公布的 6 个线区上' : ''}` +
+          `${nu ? `<span class="nxnote">${STAR} 这个车站不在 JR 公布的 6 个夜间运行线区内，这里按本页默认的设定（可以在站内候车）计算</span>` : ''}</div></td></tr>`);
       }
-      if (Math.floor(l.dep / 1440) > day) {
-        day = Math.floor(l.dep / 1440);
-        rows.push(`<tr class="dayrow"><td colspan="10"><span>2027 年 1 月 1 日（元旦）</span></td></tr>`);
-      }
+      dayRow(Math.floor(l.dep / 1440));
       const arrDay = Math.floor(l.arr / 1440) > Math.floor(l.dep / 1440) ? `<span class="dd">${dayShort(l.arr)}</span>` : '';
       // a turn-back leg (station 9): out, back, or both when one train leaves one stretch and enters the next
       const out = l.lines.some((x) => x.tb === 1), back = l.lines.some((x) => x.tb === 2);
       const badge = (out ? '<span class="badge tbo">折返·去程</span>' : '') + (back ? '<span class="badge tbb">折返·回程</span>' : '') +
         (l.ltd ? '<span class="badge ltd">需特急券</span>' : '') +
-        (l.special === 1 ? '<span class="badge sp">加开列车</span>' : l.special === 2 ? '<span class="badge rp">当晚改时刻</span>' : '');
+        (SPECIAL_BADGE[l.special] || '');
       const dest = DEST_ZH[l.dest] || l.dest;
       const lines = l.lines.map((x) => `<span class="nb${x.tb ? ' tbp' : ''}"><span class="chip" style="background:${lineColor(x.line)}"></span>${esc(x.line)}${x.tb ? ` <small>${km1(x.km)} 折返</small>` : ''}</span>`).join('<span class="arr">→</span>');
       const cls = (out || back ? ' tbrow' : '') + (tr && tr.crit ? ' crit' : '') + (tr && tr.below ? ' below' : '');
@@ -306,18 +347,23 @@ export function createTimetable(root, cfg) {
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
     });
+    const nxEl = el('nx');
+    nxEl.hidden = !plan.nx;
+    nxEl.innerHTML = plan.nx ? `<span class="nxs" aria-hidden="true">${STAR}</span> 这个方案${nxNeed(plan.nx, N, [W0, W1])}。${nxStation(plan.nx)} 不在 JR 公布的 6 个夜间运行线区内，本页按默认的设定（可以在站内候车）计算。` : '';
     renderTiles();
     renderLegs();
     root.querySelector(`#${cfg.sideId}`).innerHTML = cfg.side(plan, dir);
     tl.draw(plan, dir);
     scrub.min = plan.start; scrub.max = plan.end;
     setTime(restTime(plan));
+    if (cfg.onSelect) cfg.onSelect(plan, dir);
   }
-  function setDir(d) {
+  // i: the departure to show (default: the recommended one)
+  function setDir(d, i) {
     dir = d;
     if (cfg.onDir) cfg.onDir(dir);
     renderBoard();
-    select(dir.D.rec);
+    select(i != null && i >= 0 && i < dir.D.deps.length ? i : dir.D.rec);
   }
   scrub.addEventListener('input', () => { stop(); setTime(+scrub.value, true); });
 
@@ -361,6 +407,9 @@ export function createTimetable(root, cfg) {
   return { setDir, select, setTime, stop, get plan() { return plan; }, get dir() { return dir; } };
 }
 
+// names of the extra stations a set of nx uses (normally just 拝島)
+function nxNamesOf(list, N) { return [...new Set(list.flatMap((x) => x.u.map((u) => N[u[0]])))].map((n) => `<span class="jp">${esc(n)}</span>`).join('、'); }
+
 // ==================================================================== timeline
 // A ride piece with `tb` set (1 = out, 2 = back, station 9) gets a dashed mark above the bar, and a leg with `ltd`
 // set is labelled 特急.
@@ -382,7 +431,7 @@ export function makeTimeline(root, { W0, W1, lineColor, name, onPick }) {
     svg.setAttribute('aria-label', `时间轴：12/31 ${hm(plan.start)} 出发，${dayZh(plan.end)} ${hm(plan.end)} 到达，共 ${plan.legs.length} 趟列车；01:15–04:15 是夜间时段`);
     // night window
     mk('rect', { x: X(W0), y: 24, width: X(W1) - X(W0), height: 76, class: 'tl-night' });
-    mk('text', { x: (X(W0) + X(W1)) / 2, y: 17, 'text-anchor': 'middle', class: 'tl-nlbl' }).textContent = '夜间：只有 6 个线区有车';
+    mk('text', { x: (X(W0) + X(W1)) / 2, y: 17, 'text-anchor': 'middle', class: 'tl-nlbl' }).textContent = '夜间：整夜有车的只有 6 个线区';
     // midnight
     mk('line', { x1: X(1440), x2: X(1440), y1: 24, y2: 126, class: 'tl-mid' });
     // axis
@@ -398,6 +447,12 @@ export function makeTimeline(root, { W0, W1, lineColor, name, onPick }) {
     // dates sit under the hour scale, clear of the night band; the two ends of the trip are named on top
     mk('text', { x: X(1440) + 5, y: 138, class: 'tl-date' }).textContent = '1 月 1 日（元旦）';
     mk('text', { x: X(1440) - 5, y: 138, 'text-anchor': 'end', class: 'tl-date' }).textContent = '12 月 31 日';
+    // F7: a plan that ends after midnight of 1/1 also gets the second midnight and its date
+    if (plan.end > 2880) {
+      mk('line', { x1: X(2880), x2: X(2880), y1: 24, y2: 126, class: 'tl-mid' });
+      const room = W - mr - X(2880) >= 64;
+      mk('text', { x: room ? X(2880) + 5 : W - mr, y: 138, 'text-anchor': room ? 'start' : 'end', class: 'tl-date' }).textContent = '1 月 2 日';
+    }
     const L0 = plan.legs[0], L1 = plan.legs[plan.legs.length - 1];
     mk('text', { x: ml, y: 36, class: 'tl-end' }).textContent = `${name(L0.from)} ${hm(plan.start)} 发`;
     // an arrival after midnight of New Year's Day names its date

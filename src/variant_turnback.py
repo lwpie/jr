@@ -173,8 +173,12 @@ class Base:
         for a, b, k in self.c.execute(f"select a,b,km from '{pq('tokyo_segments')}'").fetchall():
             self.segkm[frozenset((a, b))] = round(k * 10)
         cols = ["a_idx", "b_idx", "a", "b", "longest10", "dist10", "fare_ticket"]
-        rows = self.c.execute(f"select {','.join(cols)} from '{pq('pairs')}' order by a_idx,b_idx").fetchall()
-        self.pairs = {(r[0], r[1]): r for r in rows}
+        rows = self.c.execute(f"select {','.join(cols)}, sold from '{pq('pairs')}' order by a_idx,b_idx").fetchall()
+        # self.pairs = the SOLD pairs only (every fare class / ladder / minimum-fare iteration); pairs with
+        # sold = false (data/unsold_pairs.json, e.g. 北千住–綾瀬, 第16条の5; fares NULL) are kept in pairs_all so
+        # that pair() still gives longest10 / dist10 for any two stations
+        self.pairs_all = {(r[0], r[1]): r[:7] for r in rows}
+        self.pairs = {(r[0], r[1]): r[:7] for r in rows if r[7]}
         self.ladder = self.c.execute(f"select fare_ticket, best10, frontier from '{pq('ladder')}' order by 1").fetchall()
         self.minf = min(r[6] for r in self.pairs.values())
 
@@ -182,7 +186,7 @@ class Base:
         return self.edges[self.eid[frozenset((u, v))]][2]
 
     def pair(self, a, b):
-        return self.pairs[(min(a, b), max(a, b))]
+        return self.pairs_all[(min(a, b), max(a, b))]
 
 
 # ============================================================================ rules
@@ -402,7 +406,8 @@ def pass_table(B, insts):
     net = SCH.load_network()
     recs = SCH.load_records("SaturdayHoliday")
     night_path = SCH.DEF_ALLNIGHT
-    night, _A, _cancels = SCH.load_night(night_path)
+    # only the train records are used here (no overnight rule, so the overnight-wait policy does not apply)
+    night, _A, _cancels = SCH.load_night(night_path, extra=None)
     hops = defaultdict(lambda: [0, 0])          # (x, y) -> [non-ltd count, ltd count]
     hop_ex = {}
     stops_at = Counter()

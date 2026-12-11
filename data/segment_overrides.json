@@ -1,0 +1,28 @@
+{
+ "_doc": "Hand-made corrections to data/parquet/tokyo_segments.parquet, applied by src/build_data.py after the farert-derived segments are built. Distances in km (one decimal). a/b are station ids as in tokyo_segments (order does not matter). Each entry replaces km and fare_km of exactly one existing section; build_data.py fails if a section is missing, if an entry's 'old' does not match, or if the sum over the sections of one 'group' changes.",
+ "overrides": [
+  {
+   "a": "南越谷", "b": "越谷レイクタウン", "line": "武蔵野線",
+   "old_km": 2.7, "km": 2.8, "fare_km": 2.8,
+   "group": "南越谷–吉川 4.7 km",
+   "reason": "found in the 2026-12 cross-validation against another enthusiast's independent project, whose station catalog has 2.8 / 1.9: farert data/raw/farert/jrdbNewest.txt:801 puts 越谷レイクタウン at 46.2 km from 府中本町; every other source below puts it at 46.3 km (南越谷 43.5, 吉川 48.2 unchanged).",
+   "sources": [
+    "Saitama Prefecture, 県内鉄道線の営業キロ, https://www.pref.saitama.lg.jp/documents/2461/eigyoukiro.pdf : 越谷ﾚｲｸﾀｳﾝ 46.3 2.8 / 吉川 48.2 1.9",
+    "ja.wikipedia 越谷レイクタウン駅 and 武蔵野線 (府中本町から 46.3)",
+    "Yahoo!路線情報 (JR時刻表 令和8年12月号) and 駅探 fares/distances 2026-12-10, cached in data/raw/jreast_day/a_laketown/ and a_laketown_verify/ (e.g. 南柏→越谷レイクタウン 15.0 km 260 yen; 府中本町→越谷レイクタウン 46.3 km)",
+    "Reported by the project owner on 2026-12-11: 南柏 → 越谷レイクタウン, ticket fare 260 yen. Arithmetic with src/pipeline.py step P4's own fare code (幹線 table; cheapest route 南柏–北小金–新松戸 (常磐線)–南流山–…–吉川–越谷レイクタウン (武蔵野線), which runs over the 吉川–越谷レイクタウン section): with 2.8 / 1.9 the distance is 15.0 km → 15 km → band 11–15 km → IC 253 / ticket 260 yen; with farert's 2.7 / 2.0 it is 15.1 km → 16 km → band 16–20 km → IC 341 / ticket 350 yen. So the observed 260 yen rules out farert's values. It pins the 吉川 side directly (南柏–吉川 is 13.1 km, so 吉川–越谷レイクタウン ≤ 1.9 km); with the unchanged 南越谷–吉川 total of 4.7 km that gives 南越谷–越谷レイクタウン ≥ 2.8 km, and = 2.8 together with the Saitama Prefecture PDF / Yahoo / 駅探 sources above."
+   ]
+  },
+  {
+   "a": "吉川", "b": "越谷レイクタウン", "line": "武蔵野線",
+   "old_km": 2.0, "km": 1.9, "fare_km": 1.9,
+   "group": "南越谷–吉川 4.7 km",
+   "reason": "complement of the entry above (吉川 stays at 48.2 km; 48.2 - 46.3 = 1.9).",
+   "sources": [
+    "Yahoo!路線情報 吉川美南→越谷レイクタウン 3.5 km and 駅探 西船橋 leg 25.5 km, cached in data/raw/jreast_day/a_laketown_verify/ (yahoo_yoshikawaminami.html, ekitan_*.html): pin the 吉川 side separately",
+    "Saitama Prefecture PDF as above (越谷ﾚｲｸﾀｳﾝ–吉川 1.9)",
+    "Reported by the project owner on 2026-12-11: 南柏 → 越谷レイクタウン, ticket fare 260 yen. Arithmetic with src/pipeline.py step P4's own fare code (幹線 table; cheapest route 南柏–新松戸–…–吉川–越谷レイクタウン, which runs over this section): with 1.9 the distance is 15.0 km → band 11–15 km → IC 253 / ticket 260 yen; with farert's 2.0 it is 15.1 km → 16 km → band 16–20 km → IC 341 / ticket 350 yen. So the observed 260 yen rules out farert's value and pins this section directly: 南柏–吉川 is 13.1 km, so 吉川–越谷レイクタウン ≤ 1.9 km."
+   ]
+  }
+ ]
+}

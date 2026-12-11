@@ -20,6 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import claim_ref as CR        # noqa: E402
 import claim_classes as CC    # noqa: E402
+# overnight spec 'std' in these research scripts means the announced all-night sections only (their labels say
+# 'without 拝島'; 'std+拝島' adds it): no overnight-wait policy station unless --night-extra-stations asks for one
+# (2026-12-11; claim_ref.data() otherwise adds the stations data/night_wait_extra.json enables)
+CR._XS[0] = []
 
 ROUTE = 'out/routes/mf002.json'
 ONLY = 'only:160-2-1@東京+160-4-yoyogi@新宿'
@@ -28,7 +32,7 @@ OUT = os.path.join(CR.ROOT, 'out/claim/replication')
 
 
 def scan():
-    claims = json.load(open(CR.CLAIMS, encoding='utf-8'))
+    claims = CR.load_claims()
     rules = {'floor': lambda x: math.floor(x + 1e-9), 'ceil': lambda x: math.ceil(x - 1e-9),
              'pyround': lambda x: round(x), 'halfup': lambda x: math.floor(x + 0.5 + 1e-9)}
     scales = [round(0.30 + 0.05 * i, 2) for i in range(15)]
@@ -76,7 +80,7 @@ def scan():
 
 
 def fiveclass():
-    claims = json.load(open(CR.CLAIMS, encoding='utf-8'))
+    claims = CR.load_claims()
     five = [s for s, v in CC.OURS['stations'].items() if v == 5]
 
     def tab(extra):

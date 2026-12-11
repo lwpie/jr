@@ -10,7 +10,7 @@ Checks per itinerary:
   T1 every leg is a real train of its service day: record id (+ '@+1440' = 01/01 instance; linked next records with
      the same junction station), calls at 'from' / 'to' at exactly the stated minutes, not cancelled on that day
   T2 legs connect in space and time; starts at R[0], ends at R[-1]
-  W1 the stations really ridden (every hop expanded: unique shortest path, or the VIA table) equal the route with the
+  W1 the stations really ridden (every hop expanded: unique shortest path, or the VIA / VIA_RAILWAY table) equal the route with the
      claimed excursions inserted (J, z1..apex, ..z1, J); the instance's pattern occurs in the route
   W2 the turn at every apex is a change of train
   P1 kind 'pass' (第160条の4): the train entering the section or the train leaving it runs through J without a call
@@ -19,9 +19,13 @@ Checks per itinerary:
      'ours<N>' = data/transfer_times.json with default N, 'oursx<F>' = that table x F rounded up, ',<station>=<M>');
      also reported: the project's researched minimum (ours4)
   N1 overnight rule: a wait intersecting 01:15-04:15 on 01/01 is at an all-night station of the night file (plan
-     overnight 'std+<station>': that station added; 'free': not checked, the waits are only listed)
+     overnight 'std+<station>': that station added; 'free': not checked, the waits are only listed).  The
+     overnight-wait extra stations of the checked file are added too: the plan's own 'night_wait_extra', else the
+     file's flags.night_wait_extra (absent = none; each must be listed in data/night_wait_extra.json, read by
+     tests/night_policy.py); --night-extra-stations LIST|none overrides them (negative controls)
 
 Usage (project root):  .venv/bin/python -I tests/verify/claim_replay.py PLANS.json [--show] [--json OUT]
+       [--night-extra-stations LIST|none]
 """
 import argparse, json, os, sys
 
@@ -29,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 from sweep_tb_replay import Raw, min_transfer, pattern_hits  # noqa: E402  raw readers only (no src/ import)
+import night_policy as NP  # noqa: E402  (tests/night_policy.py; sweep_tb_replay put tests/ on sys.path)
 
 OURS = json.load(open(os.path.join(ROOT, 'data/transfer_times.json'), encoding='utf-8'))
 NIGHT = os.path.join(ROOT, 'data/allnight_official.json')
@@ -64,15 +69,16 @@ def tcfg_of(spec):
     return cfg, scale
 
 
-def allnight_of(plan, raw):
-    """all-night set of the plan's overnight spec: std | std+<station>.. | std+ome | free (None = no rule)"""
+def allnight_of(plan, raw, extra=()):
+    """all-night set of the plan's overnight spec: std | std+<station>.. | std+ome | free (None = no rule);
+    extra = the overnight-wait extra stations of the checked file (added to every non-free spec)"""
     base = plan.get('overnight', 'std').split('@')[0]
     if '@' in plan.get('overnight', ''):
         raise SystemExit('replay supports only the standard window')
     parts = base.split('+')
     if parts[0] == 'free':
         return None
-    A = set(raw.allnight)
+    A = set(raw.allnight) | (set(extra) if raw.allnight else set())
     for x in parts[1:]:
         if x == 'ome':
             A |= set(json.load(open(NIGHT, encoding='utf-8')).get('allnight_stations_outside_announced', []))
@@ -81,11 +87,20 @@ def allnight_of(plan, raw):
     return A
 
 
-def replay(plan, raw, rules):
+def replay(plan, raw, rules, flags=None, override=None):
+    """flags = the file's flags block (for night_wait_extra); override = --night-extra-stations list or None"""
     E, info = [], {}
 
     def err(code, msg):
         E.append(f'{code}: {msg}')
+    fl = dict(flags or {})
+    if 'night_wait_extra' in plan:
+        fl['night_wait_extra'] = plan['night_wait_extra']
+    try:
+        xs = NP.extra_stations(fl, override)
+    except ValueError as e:
+        err('N1', str(e))
+        xs = []
     route = json.load(open(os.path.join(ROOT, plan['route']), encoding='utf-8'))
     R = list(route['stations'])
     for a, b in zip(R, R[1:]):
@@ -97,7 +112,8 @@ def replay(plan, raw, rules):
     if total != route['total10']:
         err('R1', f'route km {total / 10} != route file {route["total10"] / 10}')
     tcfg, tscale = tcfg_of(plan['transfers'])
-    A_plan = allnight_of(plan, raw)
+    A_plan = allnight_of(plan, raw, xs)
+    info['night_wait_extra'] = xs
     lx = plan.get('ltdexp', 'no')
     # ---- T1
     legs = []
@@ -113,6 +129,8 @@ def replay(plan, raw, rules):
             err('T1', f'leg {li}: {tid} is cancelled on day {day}')
         if r['night'] and off:
             err('T1', f'leg {li}: night-file record with a day offset')
+        if off not in (0, 1440):
+            err('T1', f'leg {li}: day offset {off} (only 12/31 and 01/01 instances exist)')
         k0 = next((k for k, (sid, a, d) in enumerate(r['stops']) if sid == l['from'] and d + off == l['dep_abs']), None)
         if k0 is None:
             err('T1', f"leg {li}: {tid} has no call at {l['from']} departing {hm(l['dep_abs'])}")
@@ -170,8 +188,8 @@ def replay(plan, raw, rules):
     walk, bounds, call_idx, leg_km = [legs[0]['from']], [0], {0}, []
     for li, g in enumerate(legs):
         k10 = 0
-        for (s1, _, _, _), (s2, _, _, _) in zip(g['calls'], g['calls'][1:]):
-            p = raw.hop(s1, s2)
+        for (s1, _, _, _), (s2, _, _, rw2) in zip(g['calls'], g['calls'][1:]):
+            p = raw.hop(s1, s2, rw2)          # railway-specific path (HOP_VIA_RAILWAY) of the record that provides the call at s2
             if p is None:
                 err('W1', f'leg {li}: hop {s1}->{s2} has no unique shortest path')
                 return E, info
@@ -260,7 +278,7 @@ def replay(plan, raw, rules):
         over = a['arr'] < WE and b['dep'] > WS
         if over:
             night.append({'station': a['to'], 'arr': hm(a['arr']), 'dep': hm(b['dep']),
-                          'allnight': a['to'] in raw.allnight})
+                          'allnight': a['to'] in raw.allnight, 'night_extra': a['to'] in xs})
             if A_plan is not None and a['to'] not in A_plan:
                 err('N1', f"wait at {a['to']} {hm(a['arr'])}-{hm(b['dep'])} intersects the overnight window; "
                           f"not an all-night station")
@@ -292,7 +310,9 @@ def main():
     ap.add_argument('--show', action='store_true')
     ap.add_argument('--calls', action='store_true', help='with --show: every call of every leg')
     ap.add_argument('--json')
+    ap.add_argument('--night-extra-stations', help=NP.HELP)
     args = ap.parse_args()
+    xo = NP.parse_override(args.night_extra_stations)
     rules = json.load(open(os.path.join(ROOT, 'data/turnback_rules.json'), encoding='utf-8'))
     raws, out, bad = {}, [], 0
     for f in args.files:
@@ -301,7 +321,7 @@ def main():
             nf = NIGHT if plan.get('night_file', True) else None
             if nf not in raws:
                 raws[nf] = Raw(nf)
-            E, info = replay(plan, raws[nf], rules)
+            E, info = replay(plan, raws[nf], rules, doc.get('flags'), xo)
             bad += bool(E)
             print(f"{'FAIL' if E else 'ok  '} {plan['label']}: {info.get('start')} -> {info.get('end')}, route "
                   f"{info.get('route_km')} km, ridden {info.get('ridden_km')} km, {info.get('n_legs')} legs, model "
@@ -316,7 +336,7 @@ def main():
                           f"{'passes' if x['enter_passes_J'] else 'calls at'} {x['junction']}, leaving train "
                           f"{'passes' if x['leave_passes_J'] else 'calls at'} {x['junction']}")
                 print('      overnight: ' + ('; '.join(f"{n['station']} {n['arr']} - {n['dep']} "
-                                                       f"({'all-night' if n['allnight'] else 'NOT all-night'})"
+                                                       f"({'all-night' if n['allnight'] else 'extra (policy)' if n.get('night_extra') else 'NOT all-night'})"
                                                        for n in info['overnight']) or 'no wait inside 01:15-04:15'))
                 for g in info['legs']:
                     print(f"      {g['dep']} {g['from']} -> {g['arr']} {g['to']}  {g['number']} {g['type']} [{g['rail']}]"

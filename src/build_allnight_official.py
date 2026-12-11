@@ -3,10 +3,52 @@
 into the night-train file read by src/schedule.py and tests/validate_itinerary.py, and cross-check the regular
 trains of the official tables against the open (mini-tokyo-3d / ODPT) SaturdayHoliday timetable.
 
-Reads  data/raw/jreast_night/night_events.csv   (one row per train x station x 着/発; see the task notes)
+Reads  data/raw/jreast_night/night_events.csv   (local input, not in the repository: JR East's official New-Year
+                                                    night timetable pages of December 2026, 12/31 ~19:00 -> 1/1
+                                                    ~09:00, one row per train x station x 着/発; header
+                                                    tbl,tbl_title,col,train_no,train_name,op_note,special,phase,seq,
+                                                    station,ad,kind,abs_min,hhmm,dt,origin_note,dest_note: table id and
+                                                    title, column, train number and name, operation note, special
+                                                    train flag, phase, stop sequence, station, 着/発, kind of cell,
+                                                    absolute minute, HHMM, date-time, origin / destination notes)
        data/parquet/tt_trains.parquet, tt_stops.parquet, tt_station_map.parquet, tokyo_stations.parquet
+       data/raw/jreast_day/dated_notes.json        (JR's date-specific notes for the WHOLE of 12/31 and 1/1; made by
+                                                    src/build_dated_input.py from the cached official pages listed in
+                                                    data/jreast_day_urls.txt)
 Writes data/allnight_official.json
 Run:   .venv/bin/python -I src/build_allnight_official.py [--out PATH] [--csv PATH] [--quiet]
+                                                          [--dated-notes PATH | --no-dated-notes]
+                                                          [--no-train-page-links]
+
+Whole-day notes (since 2026-12-10; input data/raw/jreast_day/dated_notes.json made by src/build_dated_input.py from
+the pages of data/jreast_day_urls.txt; applied by src/build_dated_notes.py at the end of this build unless
+--no-dated-notes): JR's 時変 / 臨停 time changes outside the night window become further
+'replacements', the trains JR does not run on a day further 'cancellations', the dated extra trains missing from
+the open data (3 京葉線 普通 9061E / 9960E / 9060E on 12/31 and the limited expresses) further 'trains', and the 12
+山手線 regular -> 9xxxG night trains of 12/31 that are one train at 大崎 are linked by next / prev.  Added records
+carry a 'dated' field; the 'dated_notes' block lists what was applied and what was skipped (incl. the entries the
+night-window build below already applies, which are not applied twice); counts gain dated_* keys.  The night-window
+part (everything below) is unchanged: with --no-dated-notes the file is the night-window file as built before
+(on the 2026-12-10 tt data it differs from the earlier file only in 'crosscheck': the 久留里線 suspension of
+build_timetable.py makes 2949D / 2952D 'number not in the open data').
+
+Through links from JR's train pages (since 2026-12-11, last step, unless --no-train-page-links; train_page_links()):
+the 山手線 line tables print a night loop train as one column per number, each starting and ending at 大崎 and without
+an origin / dest note, so trains such as 9361G -> 9461G (大崎 24:53 / 24:57) came out as two unlinked records and the
+model forced a change of trains at 大崎.  JR's cached train pages (data/raw/jreast_day, urls.tsv) show them as one
+train; every pair a cached page shows (both records in the night file, page runs that day, 着 / 発 at the change
+station equal to the records' end / start) is linked by next / prev.  On the 2026-12-10 data: 7 links added, all
+山手線 at 大崎 on 12/31 (9361G->9461G, 9305G->9105G, 9414G->9114G, 9423G->9123G, 9407G->9107G, 9400G->9100G,
+9427G->9127G); the 26 pairs already linked by the steps above are re-derived (consistency check).  2026-12-11
+(second round): 42 more JR train pages cached, found through 15 station pages (the 大崎 山手線 night trains' own
+pages and the own pages of the first train of every night record that ends where another night record leaves within
+10 min): 23 links, all 山手線 at 大崎 on 12/31 (the 7 above + 9466G->9166G, 9401G->9101G, 9421G->9121G, 9460G->9260G, 9461G->9261G, 9125G->9225G,
+9114G->9214G, 9123G->9223G, 9166G->9266G, 9101G->9201G, 9260G->9360G, 9261G->8361G, 9214G->9314G, 9223G->9323G,
+9266G->9366G, 9201G->9301G); the other 44 of the 60 such candidates are contradicted by the first train's own
+page (it ends there, or goes on under another number).  The second record is found at exactly (page 発 - page 着) after the first
+record ends, so 9201G -> 9301G (大崎 27:58 / 27:59, both '◆ 12月31日運転') links although 9301G's first departure
+(03:59 on 1/1) is past the 03:30 service-day line of the open data.  counts gain
+through_links_added_from_jr_train_pages; block 'train_page_links' lists added / already linked / one-side pairs.
 
 Output schema (superset of data/allnight_trains.json):
   note, source, calendar, counts, crosscheck (regular-train check, see below)
@@ -581,6 +623,107 @@ def piece_stations(tt, rails, a, b):
     return best
 
 
+PAGE_DATES = {'2026-12-31': 0, '2027-01-01': 1}
+
+
+def train_page_links(out, sidf, P=print):
+    """Through links that JR's train pages show but the line tables do not (2026-12-11).
+
+    A 山手線 loop train is printed in the line table as one column per number, each starting and ending at 大崎, and
+    the column carries no origin / dest note (the rule of the 'through links between renumbered extra trains'
+    above needs one), so e.g. 9361G (大崎 24:53) and 9461G (大崎 24:57) came out as two unlinked records although JR's
+    train page 'train/185/186401.html' (停車駅一覧 大崎－大崎－大崎, 列車番号 9361G 9461G, 大崎 24:53着 24:57発) shows one
+    train.  Rule: for every cached train page (data/raw/jreast_day, urls.tsv; src/jr_pages.py) that runs on 12/31 or
+    1/1 (run-day cell 'ok' for that date) and lists >= 2 train numbers, each consecutive pair n1 -> n2 and each page
+    stop with both 着 and 発: if the night file has exactly one record of n1 on that service day that ENDS there at
+    the page's 着 and exactly one record of n2 that STARTS there exactly (page 発 - page 着) minutes after that end
+    (on any service day: the continuation may leave after the 03:30 service-day line, e.g. 9201G 大崎 27:58着 ->
+    9301G 27:59発, both run on 12/31 by JR's page), the two are linked by next / prev (already linked: recorded only).  Without such an n1
+    record, n2 is looked up on that service day at the page's 発 (for the one-side list).  A record with another next / prev already is a contradiction and stops the
+    build.  Pairs with only one side in the night file are listed (the other side is open data; the scheduler links
+    only inside one day set)."""
+    import jr_pages as J
+
+    def pm(s):
+        h, m = s.split(':')
+        return int(h) * 60 + int(m)
+
+    recs = out['trains'] + out['replacements']
+    byid = {r['train_id']: r for r in recs}
+    by, by_no = defaultdict(list), defaultdict(list)
+    for r in recs:
+        by[(r['number'], 0 if r['stops'][0]['dep'] < 1440 + DAY_START else 1)].append(r)
+        by_no[r['number']].append(r)
+    added, already, one_side = [], [], []
+    pages = J.train_pages()
+    for pg in pages:
+        ns = pg['numbers']
+        if len(ns) < 2:
+            continue
+        for date, day in PAGE_DATES.items():
+            if pg['run_days'].get(date) is not True:
+                continue
+            for n1, n2 in zip(ns, ns[1:]):
+                for name, a, d in pg['stops']:
+                    if not (a and d):
+                        continue
+                    sid = sidf(name)
+                    if sid is None:
+                        continue
+                    r1 = [r for r in by[(n1, day)] if r['stops'][-1]['sid'] == sid
+                          and r['stops'][-1]['arr'] % 1440 == pm(a) % 1440]
+                    if len(r1) == 1:     # the continuation leaves exactly (page 発 - page 着) after r1 ends, even
+                        gap = (pm(d) - pm(a)) % 1440    # when it crosses the 03:30 service-day line (9301G 03:59)
+                        r2 = [r for r in by_no[n2] if r['stops'][0]['sid'] == sid
+                              and r['stops'][0]['dep'] == r1[0]['stops'][-1]['arr'] + gap]
+                    else:
+                        r2 = [r for r in by[(n2, day)] if r['stops'][0]['sid'] == sid
+                              and r['stops'][0]['dep'] % 1440 == pm(d) % 1440]
+                    if not r1 and not r2:
+                        continue
+                    row = {'numbers': [n1, n2], 'date': date, 'at': sid, 'arr': a, 'dep': d, 'page': pg['url'],
+                           'file': pg['file']}
+                    if len(r1) > 1 or len(r2) > 1:
+                        raise SystemExit(f'train page links {n1}->{n2} {date} {sid}: records not unique '
+                                         f'{[r["train_id"] for r in r1 + r2]}')
+                    if not (r1 and r2):
+                        one_side.append({**row, 'record': (r1 or r2)[0]['train_id']})
+                        continue
+                    x, y = r1[0], r2[0]
+                    row.update(first=x['train_id'], second=y['train_id'])
+                    if y['train_id'] in x['next'] and x['train_id'] in y['prev']:
+                        already.append(row)
+                        continue
+                    if x['next'] or y['prev']:
+                        raise SystemExit(f'train page links: {x["train_id"]} -> {y["train_id"]} ({pg["url"]}) '
+                                         f'contradicts existing links next {x["next"]} / prev {y["prev"]}')
+                    if y['stops'][0]['dep'] < x['stops'][-1]['arr']:
+                        raise SystemExit(f'train page links: {x["train_id"]} -> {y["train_id"]}: departs before arrival')
+                    x['next'].append(y['train_id'])
+                    y['prev'].append(x['train_id'])
+                    added.append(row)
+    for r in recs:                                   # every link (old and new) mirrored, same station, in time
+        for n in r['next']:
+            y = byid.get(n)
+            if y is None or r['train_id'] not in y['prev'] or y['stops'][0]['sid'] != r['stops'][-1]['sid'] \
+                    or y['stops'][0]['dep'] < r['stops'][-1]['arr']:
+                raise SystemExit(f'train page links: bad link {r["train_id"]} -> {n}')
+    out['counts']['through_links_added_from_jr_train_pages'] = len(added)
+    out['train_page_links'] = {
+        'rule': ' '.join(train_page_links.__doc__.split()),
+        'source': 'data/raw/jreast_day (urls.tsv), JR train pages train/NNN/NNNNNN.html, read by src/jr_pages.py',
+        'pages_read': len(pages), 'added': added, 'already_linked': already, 'one_side_in_night_file': one_side}
+    if added:
+        out['note'] += (f' Since 2026-12-11 also {len(added)} through links between night records that JR\'s train '
+                        f'pages show as one train but the line tables print as separate columns ('
+                        + ', '.join(f'{x["numbers"][0]}->{x["numbers"][1]} at {x["at"]}' for x in added)
+                        + '; see train_page_links).')
+    P(f'\n== through links from JR train pages ({len(pages)} cached pages): {len(added)} added, '
+      f'{len(already)} already linked, {len(one_side)} with one side only in the night file')
+    for x in added:
+        P(f"  added {x['first']} -> {x['second']} at {x['at']} {x['arr']}/{x['dep']} ({x['file']})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--csv', default=CSV)
@@ -589,7 +732,32 @@ def main():
     ap.add_argument('--allnight-outside-announced', action='store_true',
                     help='also put the stations outside the six announced all-night sections that see an extra '
                          'train in 25:00-28:30 (青梅線, 武蔵御嶽神社初日の出号) into allnight_stations')
+    ap.add_argument('--dated-notes', default=os.path.join(ROOT, 'data/raw/jreast_day/dated_notes.json'),
+                    help="JR's date-specific notes for the whole of 12/31 and 1/1 (made by src/build_dated_input.py "
+                         "from the cached pages of data/jreast_day_urls.txt; applied by src/build_dated_notes.py)")
+    ap.add_argument('--no-dated-notes', action='store_true',
+                    help='night window only (the file as built before 2026-12-10)')
+    ap.add_argument('--no-train-page-links', action='store_true',
+                    help="do not link night records that JR's cached train pages show as one train (the file as "
+                         "built before 2026-12-11)")
     args = ap.parse_args()
+    # local inputs (not in the repository): stop with a message that says what each one is and where it comes from
+    need = [(args.csv, "JR East's official New-Year night timetable as a CSV (see the docstring for its columns); "
+                       'a local input, not in the repository')]
+    need += [(os.path.join(ROOT, 'data', 'parquet', f), 'open timetable tables; run src/build_timetable.py first')
+             for f in ('tt_trains.parquet', 'tt_stops.parquet', 'tt_station_map.parquet')]
+    if not args.no_dated_notes:
+        need.append((args.dated_notes, "JR's date-specific notes; run src/build_dated_input.py first (it needs the "
+                                       'cached pages of data/jreast_day_urls.txt under data/raw/jreast_day/), or '
+                                       'pass --no-dated-notes'))
+    if not args.no_train_page_links:
+        need.append((os.path.join(ROOT, 'data', 'raw', 'jreast_day', 'urls.tsv'),
+                     "index of the cached JR train pages (URL<TAB>FILE per line, pages of data/jreast_day_urls.txt); "
+                     'a local input, or pass --no-train-page-links'))
+    miss = [(f, why) for f, why in need if not os.path.exists(f)]
+    if miss:
+        raise SystemExit('build_allnight_official: missing input(s):\n' +
+                         '\n'.join(f'  {os.path.relpath(f, ROOT)}: {why}' for f, why in miss))
     P = (lambda *a: None) if args.quiet else print
     con = duckdb.connect()
     sidf = sid_mapper(con)
@@ -794,9 +962,14 @@ def main():
            'extra_train_info': ex_info, 'replacement_info': rep_info, 'crosscheck': xc,
            'allnight_stations': sorted(A), 'trains': extras, 'replacements': replacements,
            'cancellations': cancellations}
+    if not args.no_dated_notes:
+        import build_dated_notes as BD
+        out = BD.apply(out, tt, sys.modules[__name__], P, args.dated_notes)
+    if not args.no_train_page_links:
+        train_page_links(out, sidf, P)
     with open(args.out, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
-    P(f'\n{counts}\n-> {args.out}')
+    P(f'\n{out["counts"]}\n-> {args.out}')
 
 
 if __name__ == '__main__':
