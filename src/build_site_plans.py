@@ -31,6 +31,7 @@ Output : site/data/plans.json  (compact arrays + one string table; consumed by s
 Times are absolute minutes since 2026-12-31 00:00 (1440 = 2027-01-01 00:00).
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -235,6 +236,36 @@ PROFILE_ZH = {'std': '稳妥', 'x075': '紧凑', 'x050': '极限'}
 PROFILE_FILE = {'std': 'transfer_times.json', 'x075': 'transfer_times_x075.json', 'x050': 'transfer_times_x050.json'}
 # the six station classes of the comparison table and their expected minutes (std, x075, x050)
 CLASS_EXPECT = [[4, 3, 2], [5, 4, 2], [6, 4, 3], [7, 5, 4], [10, 8, 5], [18, 14, 9]]
+# VERIFICATION RESULT of 2026-12-17 (feedback round 2, after the recompute 20261217a on the night file below; evidence
+# data/work/phase_p/v5_jr_page_legs/): the distinct legs (train, boarding station and minute, alighting station and
+# minute) of ALL published plans (plans, turnback, plans_strict, turnback_strict: stations 8 and 9, every profile
+# and reading, the alternatives and the example; 82,932 leg uses) were compared with JR's train page of the day:
+# boarding departure equal in every leg; arrival equal in all 1,369 legs where JR prints an arrival at the alighting
+# station (the others: JR prints only the departure there).  'legs' = that distinct count.  Tied to the night file
+# (nightSha) AND to the chain run of this tree (chainStamp, data/work/chain/status.json): with another night file or
+# another recompute the builder publishes null and the page hides the sentence (plans.json meta.arrivals.legsChecked;
+# index.html #arr-legs).  None = not verified.
+VER_ARRIVAL_LEGS = {'legs': 2694, 'asOf': '2026-12-17', 'chainStamp': '20261217a',
+                    'nightSha': '6167907de28675e13aae374eda8591e2ee2b9800fd87c17afd7e9ddcd0472105'}
+# VERIFICATION RESULT of 2026-12-17 (feedback round 2; evidence data/work/phase_m/audit/, ltd_runday.tsv): every
+# limited-express train number of the timetable data (numbers; trains: 16 numbers are shared by two trains) was looked
+# up on JR's train page of 12/31 and of 1/1 (trainDays = 2 x trains): run on that day / does not run; the data agreed
+# in every train-day (the trains that do not run were already cancelled by JR's dated notes).  The page shows it in
+# the cross-check table (plans.json meta.crosscheck.ltdRunDays; index.html #verify-ltdrun).  Both VER_* results below
+# are tied to the night file they were checked on (nightSha = sha256 of data/allnight_official.json): with any other
+# night file the builder publishes null and the page hides the row (check_ver_ltd_runday / check_ver_night_records);
+# with this one it still stops if notRun no longer equals the limited-express train-days cancelled by its dated notes.
+NIGHT_SHA_20261217 = '6167907de28675e13aae374eda8591e2ee2b9800fd87c17afd7e9ddcd0472105'
+VER_LTD_RUNDAY = {'numbers': 278, 'trains': 294, 'trainDays': 588, 'run': 574, 'notRun': 14, 'asOf': '2026-12-17',
+                  'nightSha': NIGHT_SHA_20261217}
+# VERIFICATION RESULT of 2026-12-17 (feedback round 2; evidence data/work/phase_m/confirm/): every record of the night
+# file data/allnight_official.json (trains + replacements) was compared stop by stop with the column of its own day
+# on JR's train page by an independent parser: 'equal' records agree in departures, arrivals and stops; the other
+# 'fromLineTable' records (青梅線 night trains) take an arrival minute from JR's line table where the train page
+# prints only the departure.  plans.json meta.crosscheck.nightRecords; index.html #verify-nightrec.  Tied to the
+# night file by nightSha like VER_LTD_RUNDAY; with that file the build stops if its record count is not 'records'.
+VER_NIGHT_RECORDS = {'records': 714, 'equal': 710, 'fromLineTable': 4, 'asOf': '2026-12-17',
+                     'nightSha': NIGHT_SHA_20261217}
 # VERIFIED FACTS (orchestrator's runs); the build stops if the data say anything else.  One set per overnight
 # reading (src/site_night.py): STRICT = the numbers published before 2026-12-11 (announced sections only), DEFAULT =
 # 拝島 allowed.  src/plans_profiles.py pins the recommended plans of station 9 (std) and the champion's recommended
@@ -431,6 +462,121 @@ def pp_compare(R, Rs):
     return {'changed': sum(out.values()), **out}
 
 
+def corrected_trains(night):
+    """meta.dated.corrected: the trains whose open-data minutes / stops disagree with JR's December pages on 12/31 and
+    1/1 and were corrected from them (night file base_corrections, counted by train number; since 2026-12-17) ->
+    {'trains', 'fromTables', 'fromPages', 'stopDropped'} or None for a night file without these counts.  A night file
+    built before the train-page corrections (base_correction_trains alone, without the two *_from_* counts) also gives
+    None: the page then hides the sentence, as it did for those files.  fromPages = applied entries with from == 'train page' (src/build_dated_notes.py step (f2)), fromTables = the rest
+    (JR's line tables); stopDropped = limited expresses whose open data has one stop JR's page does not show."""
+    cnt = night.get('counts') or {}
+    keys = ('base_correction_trains', 'base_correction_trains_from_line_tables', 'base_correction_trains_from_train_pages')
+    if all(k not in cnt for k in keys):
+        return None
+    if all(k not in cnt for k in keys[1:]):
+        applied = (night.get('base_corrections') or {}).get('applied')
+        if isinstance(applied, list) and any(isinstance(x, dict) and x.get('from') == 'train page' for x in applied):
+            die('base_corrections: the applied list has train-page corrections but the counts block does not count them')
+        print('[night] base_corrections without the *_from_* counts (night file built before 2026-12-17): '
+              'meta.dated.corrected = null', file=sys.stderr)
+        return None
+    if not all(isinstance(cnt.get(k), int) for k in keys):
+        die('base_corrections: the counts block lacks one of ' + ', '.join(keys))
+    applied = (night.get('base_corrections') or {}).get('applied')
+    if not isinstance(applied, list) or not all(isinstance(x, dict) and x.get('number') for x in applied):
+        die('base_corrections: no applied list beside the counts')
+    pages = {x['number'] for x in applied if x.get('from') == 'train page'}
+    tables = {x['number'] for x in applied if x.get('from') != 'train page'}
+    if pages & tables or (len(pages | tables), len(tables), len(pages)) != tuple(cnt[k] for k in keys):
+        die(f'base_corrections: the applied list ({len(pages | tables)} numbers: {len(tables)} from line tables, '
+            f'{len(pages)} from train pages) and the counts block ({", ".join(f"{k} {cnt[k]}" for k in keys)}) disagree')
+    rtype = {r.get('train_id'): r.get('type') for r in (night.get('trains') or []) + (night.get('replacements') or [])}
+    dropped = defaultdict(set)
+    for x in applied:
+        for s in x.get('stops_dropped') or []:
+            parts = s.split()          # '<open record> <station> HH:MM/HH:MM'
+            if len(parts) != 3:
+                die(f'base_corrections: cannot read the dropped stop {s!r} of {x["number"]}')
+            dropped[x['number']].add(parts[1])
+    for num, sts in dropped.items():
+        types = {rtype.get(rid) for x in applied if x['number'] == num for rid in x.get('records') or []}
+        if len(sts) != 1 or types != {'JR-East.LimitedExpress'}:
+            die(f'base_corrections: {num} drops the stops {sorted(sts)} (types {types}); the page says '
+                "'one stop of a limited express'")
+    return {'trains': cnt[keys[0]], 'fromTables': cnt[keys[1]], 'fromPages': cnt[keys[2]], 'stopDropped': len(dropped)}
+
+
+def ver_for_night(name, ver, night_sha):
+    """a VER_* result without its nightSha when it was checked on this night file, else None (the page hides it)"""
+    ver = dict(ver)
+    if ver.pop('nightSha', None) != night_sha:
+        print(f'[night] {name} was checked on another night file than this one ({night_sha[:8]}): published as null',
+              file=sys.stderr)
+        return None
+    return ver
+
+
+def chain_stamps(root):
+    """the set of run_chain stamps in <root>/data/work/chain/status.json (one per step; a full run has one stamp)"""
+    p = os.path.join(root, 'data', 'work', 'chain', 'status.json')
+    with open(p, encoding='utf-8') as f:
+        steps = json.load(f).get('steps', {})
+    return {e.get('stamp') for e in steps.values()}
+
+
+def check_ver_arrival_legs(night_sha, stamps, ver=None):
+    """meta.arrivals.legsChecked: VER_ARRIVAL_LEGS['legs'] when it was checked on this night file (night_sha) and on
+    the chain run of this tree (every step of status.json carries its chainStamp), else None (the page hides the
+    sentence); dies when the constant is malformed"""
+    if ver is None and VER_ARRIVAL_LEGS is None:
+        return None
+    ver = ver_for_night('VER_ARRIVAL_LEGS', VER_ARRIVAL_LEGS if ver is None else ver, night_sha)
+    if ver is None:
+        return None
+    if not isinstance(ver.get('legs'), int) or ver['legs'] <= 0 or not ver.get('chainStamp'):
+        die(f'VER_ARRIVAL_LEGS: malformed constant {ver}')
+    if set(stamps) != {ver['chainStamp']}:
+        print(f"[night] VER_ARRIVAL_LEGS was checked on the chain run {ver['chainStamp']}, this tree has "
+              f'{sorted(map(str, stamps))}: published as null', file=sys.stderr)
+        return None
+    return ver['legs']
+
+
+def check_ver_night_records(night, night_sha, ver=None):
+    """meta.crosscheck.nightRecords: VER_NIGHT_RECORDS when it was checked on this night file (night_sha = sha256 of
+    its bytes), else None; dies when the constant is inconsistent with that file"""
+    ver = ver_for_night('VER_NIGHT_RECORDS', VER_NIGHT_RECORDS if ver is None else ver, night_sha)
+    if ver is None:
+        return None
+    n = len(night.get('trains') or []) + len(night.get('replacements') or [])
+    if ver['records'] != n:
+        die(f"VER_NIGHT_RECORDS: verified {ver['records']} records, the night file has {n} (trains + replacements): "
+            'compare the night file with JR\'s train pages again and update the constant')
+    if ver['equal'] + ver['fromLineTable'] != ver['records']:
+        die(f'VER_NIGHT_RECORDS: equal + fromLineTable != records ({ver})')
+    return ver
+
+
+def check_ver_ltd_runday(night, night_sha, ver=None):
+    """meta.crosscheck.ltdRunDays: VER_LTD_RUNDAY when it was checked on this night file (night_sha), else None; dies
+    when the constant is inconsistent: notRun must be the number of limited-express train-days that JR's dated notes
+    cancel (dated_notes.applied.not_running)"""
+    ver = ver_for_night('VER_LTD_RUNDAY', VER_LTD_RUNDAY if ver is None else ver, night_sha)
+    if ver is None:
+        return None
+    if ver['run'] + ver['notRun'] != ver['trainDays'] or ver['trainDays'] != 2 * ver['trains'] \
+            or not 0 < ver['numbers'] <= ver['trains']:
+        die(f'VER_LTD_RUNDAY: inconsistent constant {ver}')
+    nr = ((night.get('dated_notes') or {}).get('applied') or {}).get('not_running')
+    if not isinstance(nr, list):
+        die('VER_LTD_RUNDAY: the night file has no dated_notes.applied.not_running list')
+    le_days = {(x.get('number'), x.get('day')) for x in nr if x.get('limited_express')}
+    if len(le_days) != ver['notRun']:
+        die(f"VER_LTD_RUNDAY: verified {ver['notRun']} limited-express train-days that do not run, the night file's "
+            f'dated notes cancel {len(le_days)}: audit the run days on JR\'s train pages again and update the constant')
+    return ver
+
+
 def main():
     global PINS
     args = parse_args()
@@ -453,7 +599,10 @@ def main():
     night_names = {names[i] for i in core['night']['st']}
     if set(SN.policy_listed()) & night_names:
         die(f'extra stations {extra} lie on the announced all-night sections of core.json')
-    night = json.load(open(P('data', 'allnight_official.json'), encoding='utf-8'))
+    with open(P('data', 'allnight_official.json'), 'rb') as f:
+        night_bytes = f.read()
+    night_file_sha = hashlib.sha256(night_bytes).hexdigest()
+    night = json.loads(night_bytes.decode('utf-8'))
 
     def nx(it, legs=True, tag=''):
         return SN.nx_of(it, sidx, extra, SN.leg_times(it['legs']) if legs else None, tag)
@@ -509,6 +658,43 @@ def main():
     dated['pageLinks'] = len(added)
     dated['openLinks'] = [[x['numbers'][0], x['numbers'][1], parse_t(f"{x['date'][5:7]}/{x['date'][8:10]} {x['arr']}")]
                           for x in sorted(open_links, key=lambda x: (x['date'], x['arr']))]
+    # ---- through links across the regular / night-file boundary (night file boundary_links, src/boundary_links.py;
+    # since 2026-12-17).  None with a night file built before (the page then keeps the sentence on the open links).
+    bl = night.get('boundary_links')
+    if bl is None:
+        dated['boundary'] = None
+    else:
+        bl_added = bl.get('added')
+        bl_sep = (cnt.get('boundary_pairs_not_linked') or {}).get('separate')
+        if not isinstance(bl_added, list) or cnt.get('boundary_links_added') != len(bl_added) or not isinstance(bl_sep, int) \
+                or bl_sep != sum(1 for x in bl.get('not_linked') or [] if x.get('outcome') == 'separate'):
+            die('boundary_links: the block and the counts block disagree')
+        if not all(x.get('day') in (0, 1) and re.fullmatch(r'\d\d:\d\d', x.get('arr', '')) for x in bl_added):
+            die('boundary_links: an added link without day 0 / 1 or arrival HH:MM')
+        absm = lambda s: int(s[:2]) * 60 + int(s[3:])   # noqa: E731  (absolute minutes since 12/31 00:00)
+        srt = sorted(bl_added, key=lambda x: (absm(x['arr']), x['numbers']))
+        dated['boundary'] = {'n': len(bl_added), 'n0': sum(1 for x in bl_added if x['day'] == 0),
+                             'n1': sum(1 for x in bl_added if x['day'] == 1),
+                             'at': sorted({x['at'] for x in bl_added}),
+                             'links1': [[x['numbers'][0], x['numbers'][1], absm(x['arr'])] for x in srt if x['day'] == 1],
+                             'separate': bl_sep}
+    # ---- JR's published arrival minutes for the records of the night file (night file jr_arrivals, src/jr_arrivals.py;
+    # since 2026-12-17): how many arrivals were taken from JR's train pages.  None with a night file built before.
+    ja = night.get('jr_arrivals')
+    if ja is None:
+        arr_applied = None
+    else:
+        arr_applied = (ja.get('counts') or {}).get('jr_arrivals_applied')
+        if not isinstance(arr_applied, int) or arr_applied != len(ja.get('applied') or []) \
+                or arr_applied != cnt.get('jr_arrivals_applied'):
+            die('jr_arrivals: counts, applied list and the counts block disagree')
+    arrivals = {'jrApplied': arr_applied,
+                'legsChecked': check_ver_arrival_legs(night_file_sha, chain_stamps(ROOT))}
+    # ---- trains corrected from JR's December pages (night file base_corrections) and the verification facts of
+    # 2026-12-17 (constants above, checked against this night file)
+    dated['corrected'] = corrected_trains(night)
+    ver_ltd = check_ver_ltd_runday(night, night_file_sha)
+    ver_night = check_ver_night_records(night, night_file_sha)
     # ---- the night: announced stations, extra / changed trains, and the 青梅線 special rapid
     n_allnight = len(night['allnight_stations'])
     n_extra = sum(1 for e in night['extra_train_info'] if e.get('records'))
@@ -552,14 +738,30 @@ def main():
         open_txt = (f"{'12 月 31 日' if days == {0} else '1 月 1 日'} {span} 之间还有 {len(ol)} 处"
                     f"（{'、'.join(f'{x}→{y}' for x, y, _ in ol)}）没有接上，本页在 大崎 按换车计算，"
                     "要留出换乘时间，所以结果只可能偏晚（或判为坐不完），不会偏早。")
+    bd = dated['boundary']
+    boundary_txt = ''
+    if bd and bd['n']:
+        at_txt = f"都在 {bd['at'][0]}" if len(bd['at']) == 1 else f"在 {'、'.join(bd['at'])}"
+        days_txt = '，'.join(t for t in (f"12/31 夜里 {bd['n0']} 处" if bd['n0'] else '',
+                                          f"1/1 清晨 {bd['n1']} 处：{'、'.join(f'{a}→{b}' for a, b, _ in bd['links1'])}" if bd['n1'] else '') if t)
+        boundary_txt = (f"另有 {bd['n']} 处是白天的时刻数据和夜间数据交界处的直通（{days_txt}），{at_txt}，"
+                        "按 JR 当天的列车页面接上，原车续乘、不算换车。"
+                        + (f"交界处另外 {bd['separate']} 对前后两趟车，JR 当天的页面显示是两趟独立的列车，仍按换车计算。" if bd['separate'] else ''))
+    cr = dated['corrected']
+    corrected_txt = ''
+    if cr and cr['trains']:
+        corrected_txt = (f"还有 {cr['trains']} 个车次，开放数据里的时刻或停站和 JR 12 月时刻表网页（土曜・休日）不一致，"
+                         f"本页这两天都按 JR 的网页更正（{cr['fromTables']} 个取自线路时刻表，{cr['fromPages']} 个取自列车页面）；"
+                         "差别多数是几分钟" + (f"；其中 {cr['stopDropped']} 个特急车次，开放数据里有一个 JR 页面上没有的停站" if cr['stopDropped'] else '')
+                         + '。这些更正在乘车表里不另加标记。')
     assumptions = [
         ['时刻表', '2026 年 3 月改点后的休日时刻表，12 月 31 日和 1 月 1 日都按休日ダイヤ运行；数据来自公共交通オープンデータセンター，经 mini-tokyo-3d 整理。'
                 f"JR 东日本 2026 年 12 月时刻表的网页上，有些列车注明 12 月 31 日或 1 月 1 日改时刻、停运或加开，"
                 f"本页把这些注记用在这两天的全天：改时刻的列车 {dated['changed']} 趟、停运 {dated['notRunning']} 趟、"
                 f"加开 {dated['extra']} 趟（其中 {dated['extraOrdinary']} 趟是普通列车，其余是特急），"
                 f"同一车次两天都有注记的按两趟算；另外 大崎 站有 {dated['links']} 处（日期注记）和 {dated['pageLinks']} 处"
-                f"（JR 的列车页面）前一趟 山手線 列车接着开成下一趟，也照此计算。" + open_txt],
-        ['夜间加开列车', f"取自 JR 东日本官方 2026 年 12 月时刻表：{n_allnight} 个通宵开放的车站，"
+                f"（JR 的列车页面）前一趟 山手線 列车接着开成下一趟，也照此计算。" + open_txt + boundary_txt + corrected_txt],
+        ['夜间加开列车', f"取自 JR 东日本官方 2026 年 12 月时刻表：JR 公布的 6 个夜间运行线区上有夜间列车停靠的 {n_allnight} 个车站，"
                     f"{n_extra} 趟加开列车，另有 {n_repl} 趟当晚改了时刻的列车按官方时刻计算。"
                     + outside_note],
         ['换乘最少时间', f"默认 {tt['default']} 分钟；東京站 京葉線 {pairs.get(('東京', ('Keiyo', '*')), 18)} 分钟、"
@@ -568,7 +770,7 @@ def main():
                     f"鶴見 换乘鶴見線 {pairs.get(('鶴見', ('Tsurumi', '*')), 6)} 分钟；"
                     + '、'.join(big) + '；' + '、'.join(five) + ' 等站 5 分钟。'],
         ['列车种类', '只坐普通列车和快速类列车，不使用特急（特急要另买特急券）。'],
-        ['过夜规则', '这是本页计算的设定，不是 JR 的规定：1 月 1 日 01:15–04:15 之间，只能在通宵开放的车站里候车，或者一直在车上。'],
+        ['过夜规则', '这是本页计算的设定，不是 JR 的规定：1 月 1 日 01:15–04:15 之间，只能在 JR 公布的 6 个夜间运行线区上有夜间列车停靠的车站里候车，或者一直在车上。'],
         ['搜索范围', '这是本页计算的设定，不是 JR 的规定：首班车在 12 月 31 日 04:00–16:00 之间从起点出发，'
                  '对每一班可乘的首班车都求一遍最早到达的走法。'],
         ['到达时间', '这也是本页计算的设定：时刻表只放进 12 月 31 日和 1 月 1 日这两天开行的列车，'
@@ -581,11 +783,13 @@ def main():
         'W': list(W), 'firstDep': list(FIRST_DEP),
         'assumptions': assumptions,
         'crosscheck': {'compared': cc['times_compared'], 'equal': cc['times_equal'],
-                       'different': cc['times_different'], 'edgeNotCompared': cc['edge_times_not_comparable']},
+                       'different': cc['times_different'], 'edgeNotCompared': cc['edge_times_not_comparable'],
+                       'ltdRunDays': ver_ltd, 'nightRecords': ver_night},
         'nAllnightStations': cnt['allnight_stations'], 'nExtraTrains': cnt['extra_trains'],
         'types': TYPE_CODES,
         'dated': dated,
-        'night': SN.meta_night(reading, [sidx[x] for x in SN.policy_listed()]),
+        'arrivals': arrivals,
+        'night': SN.meta_night(reading, [sidx[x] for x in SN.policy_listed()], [sidx[x] for x in extra]),
     }
 
     # ------------------------------------------------------------------ champion

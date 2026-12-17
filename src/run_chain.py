@@ -391,7 +391,8 @@ def check_variant_source(args):
         sys.path.insert(0, os.path.join(ROOT, 'src'))
         import strict_tree as STT
         for d in STT.CODE_DIRS:
-            for r in STT.walk_files(os.path.join(main, d), main, STT.code_excluded):
+            # exclusions are decided in the MAIN tree: its local-only folders under tests/ are not in this tree
+            for r in STT.walk_files(os.path.join(main, d), main, lambda rel: STT.code_excluded(rel, main)):
                 if r not in man['files']:
                     problems.append(f'new in the main tree since make: {r}')
         for p, kind, *_ in STT.WHITELIST:

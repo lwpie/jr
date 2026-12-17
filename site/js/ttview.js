@@ -6,7 +6,7 @@
 //            trs: [{st, arr, dep, wait, req, buf, crit, delay, missed, late, stdMin, below}], pieces, start, end, dur,
 //            nTr, night, ... }
 //   dir  = { key: 'fwd'|'rev', from, to, D: {deps, rec, paretoLatest, why?} }
-import { STAR, nxNeed, nxAt, thisSt, extraNames } from './night.js';
+import { STAR, nxNeed, nxAt, thisSt, extraNames, nightWhere, NIGHT_WHERE_ZH } from './night.js';
 
 export const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
@@ -62,7 +62,7 @@ const SPECIAL_BADGE = { 1: '<span class="badge sp">加开列车</span>', 2: '<sp
                  line of the switch「拝島 夜间候车」(#<idp>-nsw-desc)
       mapId, mapCaption, sideId, sideClass, legendExtra (timeline legend items after「在车上」), legsNote (extra
       sentence of the leg-table note)
-      N, nightSt, lineColor, W0, W1, stdZh, prof() → the current transfer profile {default}
+      N, nightSt (unused since 2026-12-17: night.js nightWhere), lineColor, W0, W1, stdZh, prof() → the current transfer profile {default}
       plan(dir, i) → plan object;  depId(dir, d) → id of a board button
       durSub(plan) → small text of the tile 全程时长;  extraTiles(plan, tile) → HTML of further tiles
       noteExtra(dir) → HTML appended to the board note;  side(plan, dir) → HTML of the side box
@@ -73,7 +73,7 @@ const SPECIAL_BADGE = { 1: '<span class="badge sp">加开列车</span>', 2: '<sp
  A plan with nx (it needs a wait at an extra overnight station, night.js) gets ☆ on its departure, a line above the
  tiles that says what it needs, and its wait is marked in the leg table. */
 export function createTimetable(root, cfg) {
-  const { idp: p, N, nightSt, lineColor, W0, W1 } = cfg;
+  const { idp: p, N, lineColor, W0, W1 } = cfg;
   const hl = cfg.hl || 3;
   const stdZh = cfg.stdZh || '稳妥';
   root.innerHTML = `
@@ -107,7 +107,8 @@ export function createTimetable(root, cfg) {
     <div class="tbl-wrap"><table class="tbl tbl-plan" id="${p}-legs">
       <thead><tr><th class="n">#</th><th class="n">发车</th><th>上车站</th><th class="n">到达</th><th>下车站</th><th>车次</th><th>线路</th><th class="n">km</th><th class="n">候车/最少</th><th>错过这班会怎样</th></tr></thead>
       <tbody></tbody>
-    </table></div>`;
+    </table></div>
+    <p class="measure plan-arr-note">「到达」一栏：没有公布到站时刻的车站，填的是发车时刻，实际到站一般会早一两分钟（见<a href="#arr-li">第 12 站</a>）。</p>`;
   const el = (s) => root.querySelector(`#${p}-${s}`);
   const board = el('board'), scrub = el('scrub'), playBtn = el('play'), readoutEl = el('readout');
   let dir = null, plan = null, tNow = 0, playRaf = 0, playTimer = 0;
@@ -254,8 +255,9 @@ export function createTimetable(root, cfg) {
       tile('到达', dn(hm(pl.end)), `${dayZh(pl.end)} <span class="jp">${N[dir.to]}</span>`, 'red') +
       tile('全程时长', `${dn(String(Math.floor(pl.dur / 60)))}<span class="u">小时</span>${dn(pad(pl.dur % 60))}<span class="u">分</span>`, cfg.durSub(pl)) +
       tile('换乘次数', `${dn(String(pl.nTr))}<span class="u">次</span>`, `${pl.legs.length} 趟列车`) +
-      tile('过夜车站', `<span class="jp">${esc(night)}</span>`, nightSt.has(pl.night) ? '在 JR 公布的 6 个线区上'
-        : pl.nx && pl.nx.u.some((u) => u[0] === pl.night) ? `不在公布的 6 个线区上；${STAR} 按默认设定可以候车` : '不在公布的 6 个线区上') +
+      tile('过夜车站', `<span class="jp">${esc(night)}</span>`, pl.night < 0 ? ''
+        : nightWhere(pl.night) !== 'on' && pl.nx && pl.nx.u.some((u) => u[0] === pl.night) ? `${NIGHT_WHERE_ZH[nightWhere(pl.night)]}；${STAR} 按默认设定可以候车`
+        : NIGHT_WHERE_ZH[nightWhere(pl.night)]) +
       tile('关键衔接', `${dn(String(critTs.length))}<span class="u">处</span>`, `${critTxt}；全程最紧的换乘余量 ${tight.buf} 分（<span class="jp">${N[tight.st]}</span>）`, critTs.length ? 'warn' : '') +
       (cfg.extraTiles ? cfg.extraTiles(pl, tile) : '') +
       (prof.default ? '' : belowTile(pl.trs, N, tile, stdZh));
@@ -311,7 +313,7 @@ export function createTimetable(root, cfg) {
         dayRow(Math.floor(tr.arr / 1440));
         const inW = Math.min(tr.dep, W1) - Math.max(tr.arr, W0);
         const nu = nxAt(pl.nx, tr.st, tr.arr);
-        rows.push(`<tr class="nightrow${nu ? ' nxrow' : ''}"><td>${nu ? `<span class="nxs" aria-hidden="true">${STAR}</span>` : ''}</td><td colspan="9"><div class="nr-in">夜间在 <span class="jp">${N[tr.st]}</span> 候车 ${Math.floor(tr.wait / 60) ? `${Math.floor(tr.wait / 60)} 小时 ` : ''}${tr.wait % 60} 分（${hm(tr.arr)}–${hm(tr.dep)}，其中 ${inW} 分在 ${hm(W0)}–${hm(W1)} 之内）${nightSt.has(tr.st) ? '，车站在 JR 公布的 6 个线区上' : ''}` +
+        rows.push(`<tr class="nightrow${nu ? ' nxrow' : ''}"><td>${nu ? `<span class="nxs" aria-hidden="true">${STAR}</span>` : ''}</td><td colspan="9"><div class="nr-in">夜间在 <span class="jp">${N[tr.st]}</span> 候车 ${Math.floor(tr.wait / 60) ? `${Math.floor(tr.wait / 60)} 小时 ` : ''}${tr.wait % 60} 分（${hm(tr.arr)}–${hm(tr.dep)}，其中 ${inW} 分在 ${hm(W0)}–${hm(W1)} 之内）${{ on: '，车站在 JR 公布的 6 个线区上', pass: '，车站在公布的线区内，但夜间列车不停' }[nightWhere(tr.st)] || ''}` +
           `${nu ? `<span class="nxnote">${STAR} 这个车站不在 JR 公布的 6 个夜间运行线区内，这里按本页默认的设定（可以在站内候车）计算</span>` : ''}</div></td></tr>`);
       }
       dayRow(Math.floor(l.dep / 1440));

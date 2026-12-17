@@ -14,8 +14,9 @@ Inputs
                                                 ~09:00): fixes the calendar day of night-window instances
   data/parquet/tt_trains.parquet, tt_stops.parquet, tokyo_stations.parquet   our open SaturdayHoliday data
   the NIGHT-WINDOW night file                   src/build_allnight_official.py --no-dated-notes
-                                                --no-train-page-links (built into a temporary file unless --night
-                                                gives one): the statuses below say how each note relates to it
+                                                --no-train-page-links --no-jr-arrivals (built into a temporary file
+                                                unless --night gives one): the statuses below say how each note
+                                                relates to it
 Output (--out, default data/raw/jreast_day/dated_notes.json)
   source, fetched_at, calendar_statement, time_convention, station_names, unmapped_stations, counts,
   time_changes, not_running, extra, unconfirmed, through_links, train_page_checks ([]), build (checks made),
@@ -62,6 +63,17 @@ station carries 着 under the first and 発 under the second gives a confirmed p
 arr_first_number, dep_second_number}; a page with one number gives a pair of one (confirmed false: JR shows the
 train alone).
 
+Departures of extra trains from the train page (2026-12-17, second round): a line table prints only 着 at some
+stations (東海道線 上り 品川), and a call with one time gets it as both arr and dep, which made the 踊り子 extras leave
+品川 1 min before JR's train page says (13:32着 13:33発).  For every extra entry whose train-page check agrees for the
+date, a call that is not the first or last, is printed with 着 only in every table of the entry and has arr = dep
+takes the 発 that the column of its number on that train page prints there, if the page's 着 equals the call's arr
+and the 発 lies 1-10 min later and not after the next call; listed per entry as dep_from_train_page, counted in
+counts.extra_calls_dep_from_train_page.
+
+Page cache: --cache-lines N reads only the first N lines of data/raw/jreast_day/urls.tsv (append-only; also passed to
+the night-window build); build.page_cache records the lines read and their sha256.
+
 Checks made (the build stops on a failure): every table in TABLES is cached for d2 / u2; each list is non-empty;
 every time_changes call has arr <= dep; every entry's day is 0 / 1 and its jr_date 2026-12-31 / 2027-01-01; every
 confirmed through link has both times; the two calendar pages show the 土曜・休日 rule for 12/28 - 1/4; a --night
@@ -72,7 +84,7 @@ an affected train.  src/build_dated_notes.py reads from the three lists number, 
 calls, ours_records, kind, note_text, name, limited_express, direction, dest; and unconfirmed (list, number, day,
 tables), through_links, calendar_statement.statement, source and verification.by.
 
-Run:  .venv/bin/python -I src/build_dated_input.py [--out PATH] [--night NIGHT_WINDOW_FILE]
+Run:  .venv/bin/python -I src/build_dated_input.py [--out PATH] [--night NIGHT_WINDOW_FILE] [--cache-lines N]
 Then: .venv/bin/python -I src/build_allnight_official.py   (reads the output through src/build_dated_notes.py)
 """
 import argparse
@@ -819,22 +831,81 @@ def calendar_statement(tp):
 
 
 # ------------------------------------------------------------------------------------------------ main
+NIGHT_WINDOW_FLAGS = ['--no-dated-notes', '--no-train-page-links', '--no-jr-arrivals']
+
+
 def night_window_file(path):
     if path:
         return json.load(open(path, encoding='utf-8')), path
     with tempfile.TemporaryDirectory() as td:
         f = os.path.join(td, 'night_window.json')
         subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'src/build_allnight_official.py'), '--quiet',
-                        '--no-dated-notes', '--no-train-page-links', '--out', f], check=True)
-        return json.load(open(f, encoding='utf-8')), 'built: src/build_allnight_official.py --no-dated-notes --no-train-page-links'
+                        *NIGHT_WINDOW_FLAGS, '--out', f], check=True)
+        return json.load(open(f, encoding='utf-8')), 'built: src/build_allnight_official.py ' + ' '.join(NIGHT_WINDOW_FLAGS)
+
+
+def deps_from_train_page(extra, cf):
+    """the 着-only calls of the extra entries get the 発 of their train page (see the docstring); -> count"""
+    import jr_pages as J
+    lines, n = {}, 0
+    for e in extra:
+        chk = e.get('train_page_check') or {}
+        r = cf.get((e['number'], e['jr_date']))
+        if not r or 'error' in r or r['run'].get(e['jr_date']) is not True or not chk.get('status', '').startswith('agrees'):
+            continue
+        ad = collections.defaultdict(set)
+        for t in e['tables']:
+            tbl, col = t.split('/')
+            if tbl not in lines:
+                lines[tbl] = L.parse_line(L.line_file(tbl))
+            for c in lines[tbl]['columns']:
+                if c['col'] == int(col):
+                    for x in c['calls']:
+                        ad[x['station']].add(x['ad'])
+        pg = J.train_page(r['train_page'], os.path.basename(r['train_raw_file']))
+        cols = [c for c in pg['columns'] if c['number'] == e['number']]
+        if len(cols) != 1:
+            continue
+        C, done = e['calls'], []
+        for k in range(1, len(C) - 1):
+            c = C[k]
+            if ad.get(c['jr_station']) != {'着'} or c['arr'] != c['dep']:
+                continue
+            rows = [x for x in cols[0]['stops'] if x[1] == c['jr_station']]
+            if len(rows) != 1 or rows[0][2] is None or rows[0][3] is None:
+                continue
+            mn = lambda t: int(t.split(':')[0]) * 60 + int(t.split(':')[1])  # noqa: E731
+            ja, jd, ours = mn(rows[0][2]), mn(rows[0][3]), mn(c['arr'])
+            gap = (jd - ja) % 1440
+            if ja % 1440 != ours % 1440 or not 1 <= gap <= 10:
+                continue
+            dep = ours + gap
+            nxt = C[k + 1]['arr'] or C[k + 1]['dep']
+            if nxt and dep > mn(nxt):
+                continue
+            done.append({'station': c['jr_station'], 'line_table': f"{c['arr']}着 only",
+                         'train_page': f"{rows[0][2]}着 {rows[0][3]}発", 'dep': f'{c["dep"]} -> {hm(dep)}'})
+            c['dep'] = hm(dep)
+        if done:
+            e['dep_from_train_page'] = {'page': r['train_page'], 'calls': done}
+            n += len(done)
+    return n
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=OUT)
     ap.add_argument('--night', help='night-window file (src/build_allnight_official.py --no-dated-notes '
-                                    '--no-train-page-links --out PATH); built into a temporary file when absent')
+                                    '--no-train-page-links --no-jr-arrivals --out PATH); built into a temporary file '
+                                    'when absent')
+    ap.add_argument('--cache-lines', type=int, default=None,
+                    help='read only the first N lines of data/raw/jreast_day/urls.tsv (append-only): the page cache '
+                         'as it was (also passed to the night-window build); default: all')
     args = ap.parse_args()
+    import jr_pages as J
+    J.CACHE_LINES = args.cache_lines
+    if args.cache_lines is not None:
+        NIGHT_WINDOW_FLAGS.extend(['--cache-lines', str(args.cache_lines)])
     night, night_src = night_window_file(args.night)
     if any(r.get('dated') for k in ('trains', 'replacements', 'cancellations') for r in night[k]):
         raise SystemExit('--night must be the night-window file (built with --no-dated-notes)')
@@ -868,6 +939,7 @@ def main():
         for e in lst:
             e['train_page_check'] = check(e, kind, cf)
     tls = through_links(cf, night)
+    n_dep = deps_from_train_page(extra, cf)
     for key, lst in (('time_changes', time_changes), ('not_running', not_running), ('extra', extra)):
         for e in lst:
             st = e['train_page_check']['status']
@@ -880,7 +952,7 @@ def main():
 
     # checks
     checks = {'line_tables_cached': len(TABLES) * 4 - len(missing), 'weekday_tables_not_cached': missing,
-              'night_window_file': night_src}
+              'night_window_file': night_src, 'page_cache': J.cache_state()}
     for name, lst in (('time_changes', time_changes), ('not_running', not_running), ('extra', extra)):
         if not lst:
             raise SystemExit(f'{name}: empty')
@@ -926,7 +998,7 @@ def main():
             'not_running_ordinary': sum(1 for e in not_running if not e['limited_express']),
             'extra': len(extra), 'extra_by_status': cnt(extra, lambda e: e['status']),
             'extra_ordinary': sum(1 for e in extra if not e['limited_express']),
-            'unconfirmed': len(unconfirmed),
+            'unconfirmed': len(unconfirmed), 'extra_calls_dep_from_train_page': n_dep,
             'jr_dated_runs_not_applying_and_absent_from_ours': dict(run_absent),
             'train_page_checks': {f'{a}: {b}': n for (a, b), n in tpc},
             'through_links': len(tls), 'through_links_confirmed': sum(1 for t in tls if t['confirmed']),

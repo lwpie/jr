@@ -175,6 +175,12 @@ async function main() {
       xvHighsN: xv.highsModels, xvHighsBad: xv.highsWrong, xvRelabel: xv.relabel,
     });
   } else document.querySelectorAll('.xv-need').forEach((n) => { n.hidden = true; });
+  // station 2: can the longest routes be ridden on one ordinary day? (core.oneday, src/oneday.py)
+  Object.assign(V, onedayBind(core.oneday, N, km));
+  // the stations where a night train stops (core.night.st) and those the night trains pass (sections[].pass)
+  const passNames = [...new Set(core.night.sections.flatMap((s) => s.pass || []))].map((i) => N[i]);
+  V.nNightSt = core.night.st.length;
+  V.nightPassTxt = passNames.length ? `（区间内的 ${passNames.join('、')} 夜间列车不停）` : '';
   $$('[data-bind]').forEach((n) => {
     const k = n.dataset.bind;
     if (!(k in V)) return;
@@ -193,7 +199,9 @@ async function main() {
 
   // ---------- night ----------
   $('#night-list').innerHTML = core.night.sections.map((s) =>
-    `<li><span class="sw" aria-hidden="true"></span><span>${esc(s.label)}<span class="muted nb len">${km(s.km10)} km</span></span><span class="w">${esc(s.window.replace('-', '–'))}</span></li>`).join('');
+    `<li><span class="sw" aria-hidden="true"></span><span>${esc(s.label)}<span class="muted nb len">${km(s.km10)} km</span>` +
+    `${s.pass && s.pass.length ? `<span class="muted nl-pass">区间内的 ${s.pass.map((i) => `<span class="jp">${esc(N[i])}</span>`).join('、')} 夜间列车不停</span>` : ''}</span>` +
+    `<span class="w">${esc(s.window.replace('-', '–'))}</span></li>`).join('');
   const nightMap = new RailMap($('#map-night'), core, { label: '跨年夜整夜运行的 6 个线区和最长路线', legend: '<span><i class="n"></i>跨年夜整夜有车</span><span><i></i>最长路线</span><span><i class="b"></i>其余线路</span>' });
   nightMap.setLayer('night', true);
   nightMap.setRoute(champ.st);
@@ -297,6 +305,7 @@ async function main() {
   // delay nor break them: if it does not arrive, the switch stays hidden.
   NIGHT.N = N;
   NIGHT.nightSt = new Set(core.night.st);
+  NIGHT.passSt = new Set(core.night.sections.flatMap((s) => s.pass || []));
   await initPlans({ core, lineColor });
   await initTurnback({ core, lineColor });
   renderNightNotes();
@@ -429,6 +438,57 @@ function renderModel(core) {
       '少掉的主要是开放时刻表数据没有收录的线路（大糸線、篠ノ井線 等）、只有列车通过而没有列车停靠的车站，以及停运的这一段。');
   }
   li.innerHTML = parts.join('');
+}
+
+// Station 2: the one-day evidence (core.oneday from out/oneday.json, src/oneday.py).  Returns the data-bind values of
+// the paragraph and fills the table「逐项结果」.  Every sentence is checked against the data: if the data say
+// something else (a one-day run completes, or a field is missing), the bound part (.od-need) is hidden instead.
+// Times are minutes of a generic operating day (>= 1440: after midnight / the second day), not 12/31.
+const CAL_ZH = { Weekday: '平日', SaturdayHoliday: '土休日' };
+const hmPad = (t) => `${String(Math.floor((t % 1440) / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+// an arrival of the same operating day: after midnight written 0:12 (no leading zero), as the paragraph does
+const hmDay = (t) => (t >= 1440 ? `${Math.floor((t - 1440) / 60)}:${String(t % 60).padStart(2, '0')}` : hmPad(t));
+function onedayBind(O, N, km) {
+  const hide = () => { $$('.od-need').forEach((n) => { n.hidden = true; }); return {}; };
+  if (!O || !Array.isArray(O.routes) || !O.routes.length) return hide();
+  // the wording names the settings of the three variants: check them
+  const Vr = O.variants || {};
+  const is = (v, d, l, s) => v && v.days === d && v.ltdexp === l && v.minTransferScale === s;
+  if (!(is(Vr.day, 1, 'no', 1) && is(Vr.ltd, 1, 'all', 0.5) && is(Vr.two, 2, 'no', 1))) return hide();
+  const runs = O.routes.flatMap((r) => (r.runs || []).map((x) => ({ r, x })));
+  const ok = (v) => v && Number.isInteger(v.km10) && Number.isInteger(v.arr) && Number.isInteger(v.dep) && Number.isInteger(v.st);
+  if (!runs.length || !runs.every(({ x }) => ok(x.day) && ok(x.ltd) && ok(x.two))) return hide();
+  if (runs.some(({ x }) => x.day.ok)) return hide();          // the paragraph says no one-day run completes
+  const champ = O.routes[0];
+  const cr = runs.filter(({ r }) => r === champ);
+  const best = cr.reduce((a, b) => (b.x.day.km10 > a.x.day.km10 || (b.x.day.km10 === a.x.day.km10 && b.x.day.arr < a.x.day.arr) ? b : a));
+  const startOf = (r, dir) => (dir === 'rev' ? r.to : r.from);
+  const two = cr.filter(({ x }) => x.two.ok).map(({ x }) => x.two.arr);
+  if (!two.length || Math.min(...two) < 1440) return hide();
+  const ltdDone = runs.filter(({ x }) => x.ltd.ok).length;
+  const V = {
+    odKm: km(best.x.day.km10), odCal: CAL_ZH[best.x.cal] || best.x.cal, odFrom: N[startOf(champ, best.x.dir)],
+    odDep: hmPad(best.x.day.dep), odArr: hmDay(best.x.day.arr), odSt: N[best.x.day.st],
+    odChampKm: km(champ.km10), odGap: km(champ.km10 - best.x.day.km10),
+    odLtd: ltdDone ? `允许坐特急、换乘时间减半时，${runs.length} 种情形里有 ${ltdDone} 种坐得完` : '允许坐特急、换乘时间减半，也还是坐不完',
+    odTwoArr: hmPad(Math.min(...two) - 1440),
+  };
+  // the table: route x direction x calendar
+  const tb = $('#oneday-table tbody');
+  if (tb) {
+    const cell = (v) => (v.ok ? `坐完，${hmDay(v.arr)} 到` : `<span class="jp">${esc(N[v.st])}</span> ${km(v.km10)} km，${hmDay(v.arr)} 到`);
+    tb.innerHTML = O.routes.map((r, k) => (r.runs || []).map((x) => `<tr><td class="nowrap">第 ${k + 1} 名 ${km(r.km10)} km</td>` +
+      `<td class="nowrap"><span class="jp">${esc(N[startOf(r, x.dir)])}</span>→<span class="jp">${esc(N[x.dir === 'rev' ? r.from : r.to])}</span></td>` +
+      `<td class="nowrap">${CAL_ZH[x.cal] || esc(x.cal)}</td><td>${cell(x.day)}</td><td>${cell(x.ltd)}</td>` +
+      `<td class="n">${x.two.ok ? (x.two.arr >= 1440 ? `第二天 ${hmPad(x.two.arr - 1440)}` : hmPad(x.two.arr)) : `坐不完（最远 <span class="jp">${esc(N[x.two.st])}</span>）`}</td></tr>`).join('')).join('');
+  }
+  const note = $('#oneday-note');
+  if (note) {
+    note.textContent = '时刻表是 2026 年 3 月改点后的平日和土休日时刻（开放数据），不含跨年夜的加开列车和 JR 的日期注记；时刻是平时某一天的时刻，不是 12/31。' +
+      '每一种情形都从起点的每一班车出发试一遍，取走得最远的；0:xx 是过了午夜、仍属当天运行的末班车到达。前两栏只坐一天，' +
+      '第三栏把同一份时刻表接连用两天，并假定夜里在任何车站都可以候车，这只是假设。km 从这个方向的起点算起。';
+  }
+  return V;
 }
 
 main().catch((e) => {

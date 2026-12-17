@@ -4,7 +4,7 @@
 //「拝島 夜间候车」re-renders every part that comes from them (onVariant below).
 import { RailMap } from './map.js';
 import { createTimetable, dirSeg, hm, dt, durZh, km1, esc, dn, plain, pad, TYPE_ZH, SPECIAL_ZH } from './ttview.js';
-import { NIGHT, cur, loadDefault, variantOf, nightSeg, bindSwitch, onVariant, STAR, nxNeed, thisSt } from './night.js';
+import { NIGHT, cur, loadDefault, variantOf, nightSeg, bindSwitch, onVariant, STAR, nxNeed, thisSt, nightWhere, NIGHT_WHERE_ZH, allowedOf } from './night.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -207,7 +207,8 @@ function renderAssumptions(P, N) {
     const ex = (NI.extra || []).map((i) => N[i]).join('、') || '拝島';
     const W = NI.W || P.meta.W;
     const nA = P.meta.nAllnightStations;
-    let t = `这是本页计算的设定，不是 JR 的规定：1 月 1 日 ${hm(W[0])}–${hm(W[1])} 之间，只能在 JR 公布的 6 个夜间运行线区上的${nA ? ` ${nA} 个` : ''}车站里候车，或者一直在车上。` +
+    const pass = NIGHT.passSt && NIGHT.N ? [...NIGHT.passSt].map((i) => NIGHT.N[i]) : [];
+    let t = `这是本页计算的设定，不是 JR 的规定：1 月 1 日 ${hm(W[0])}–${hm(W[1])} 之间，只能在 JR 公布的 6 个夜间运行线区上有夜间列车停靠的${nA ? ` ${nA} 个` : ''}车站里候车${pass.length ? `（区间内的 ${pass.join('、')} 夜间列车不停）` : ''}，或者一直在车上。` +
       `${ex} 不在这些线区内，元旦凌晨只有几班临时快速停靠；本页作者根据实际经验判断，大概率可以在站内候车，JR 没有公布，也没有确认。`;
     t += NIGHT.has
       ? (NI.variant === 'strict'
@@ -232,14 +233,47 @@ function bindPv(P, W0, W1) {
   const d = P.meta.dated;
   if (d) Object.assign(V, { datedChanged: d.changed, datedNotRunning: d.notRunning, datedExtra: d.extra, datedExtraOrd: d.extraOrdinary, datedLinks: d.links });
   if (d && d.pageLinks != null) V.datedPageLinks = d.pageLinks;
-  // the continuations at 大崎 that stay unlinked (the model changes trains there): one sentence, or none
+  // the through links across the boundary of the regular and the night data (dated.boundary, night files built
+  // since 2026-12-17): one sentence; with older data, the continuations at 大崎 that stay unlinked (openLinks)
   const dOpen = $('#dated-open');
-  if (dOpen && d && Array.isArray(d.openLinks)) {
+  const bd = d && d.boundary;
+  if (dOpen && bd && Number.isInteger(bd.n)) {
+    const days = [bd.n0 ? `12/31 夜里 ${bd.n0} 处` : '', bd.n1 ? `1/1 清晨 ${bd.n1} 处${(bd.links1 || []).length ? `：${bd.links1.map((x) => `${x[0]}→${x[1]}`).join('、')}` : ''}` : ''].filter(Boolean).join('，');
+    const at = (bd.at || []).length === 1 ? `都在 ${bd.at[0]}` : `在 ${(bd.at || []).join('、')}`;
+    dOpen.textContent = (bd.n ? `另有 ${bd.n} 处是白天的时刻数据和夜间数据交界处的直通（${days}），${at}，按 JR 当天的列车页面接上，原车续乘、不算换车。` : '') +
+      (bd.separate ? `交界处另外 ${bd.separate} 对前后两趟车，JR 当天的页面显示是两趟独立的列车，仍按换车计算。` : '');
+  } else if (dOpen && d && Array.isArray(d.openLinks)) {
     const ol = d.openLinks;
     const days = new Set(ol.map((x) => Math.floor(x[2] / 1440)));
-    dOpen.textContent = !ol.length ? '' : days.size !== 1 ? dOpen.textContent
+    // (the static text of #dated-open describes the night file of 2026-12-17; data built before get their own text)
+    dOpen.textContent = !ol.length || days.size !== 1 ? ''
       : `${[...days][0] === 0 ? '12 月 31 日' : '1 月 1 日'} ${hm(Math.min(...ol.map((x) => x[2])))}–${hm(Math.max(...ol.map((x) => x[2])))} 之间还有 ${ol.length} 处（${ol.map((x) => `${x[0]}→${x[1]}`).join('、')}）没有接上，本页在 大崎 按换车计算，要留出换乘时间，所以结果只可能偏晚（或判为坐不完），不会偏早。`;
-  }
+  } else if (dOpen) dOpen.textContent = '';
+  // arrival times (#arr-li): JR's arrival minutes taken into the night file (null: night file built before
+  // 2026-12-17) and the legs of the published plans checked against JR's train pages (null: not verified yet).
+  // A sentence whose number is null stays hidden.
+  const ar = P.meta.arrivals || {};
+  if (Number.isInteger(ar.jrApplied)) V.arrRows = nf(ar.jrApplied);
+  if (Number.isInteger(ar.legsChecked)) V.arrLegs = nf(ar.legsChecked);
+  const showIf = (id, on) => { const n = $(id); if (n) n.hidden = !on; };
+  showIf('#arr-rows', Number.isInteger(ar.jrApplied) && ar.jrApplied > 0);
+  showIf('#arr-legs', Number.isInteger(ar.legsChecked));
+  // trains corrected from JR's December pages (dated.corrected, night files built since 2026-12-17; null without the
+  // counts): the static sentence of #dated-corr is hidden for a data file without them
+  const cr = d && d.corrected;
+  const crOk = !!cr && Number.isInteger(cr.trains) && cr.trains > 0;
+  if (crOk) Object.assign(V, { corrTrains: cr.trains, corrTables: cr.fromTables, corrPages: cr.fromPages, corrStop: cr.stopDropped });
+  showIf('#dated-corr', crOk);
+  showIf('#dated-corr-stop', crOk && cr.stopDropped > 0);
+  // verification facts of the cross-check table (crosscheck.ltdRunDays / nightRecords; the builder publishes null when
+  // the night file is not the one they were checked on): a data file without them hides the row (its static numbers
+  // describe the night file of 2026-12-17)
+  const lr = cc && cc.ltdRunDays;
+  if (lr) Object.assign(V, { ltdNumbers: nf(lr.numbers), ltdTrains: nf(lr.trains), ltdTrainDays: nf(lr.trainDays), ltdRun: nf(lr.run), ltdNotRun: nf(lr.notRun) });
+  showIf('#verify-ltdrun', !!lr);
+  const nr = cc && cc.nightRecords;
+  if (nr) Object.assign(V, { nrRecords: nf(nr.records), nrEqual: nf(nr.equal), nrLine: nf(nr.fromLineTable) });
+  showIf('#verify-nightrec', !!nr);
   V.wWin = `${hm(W0)}–${hm(W1)}`;
   // the end of the timetable chain these plans come from (the stamp under「复现」)
   if (P.meta.generated_at) { V.chainEnd = P.meta.generated_at; document.querySelectorAll('.pv-chain').forEach((n) => { n.hidden = false; }); }
@@ -271,8 +305,9 @@ function nightHtml(p, N, S, W0, W1, nightSt) {
   if (lastBefore) items.push(`${dt(lastBefore.arr)}：${lastBefore.special === 1 || lastBefore.special === 3 ? SPECIAL_ZH[lastBefore.special] : '列车'} ${esc(lastBefore.train)} 到 <span class="jp">${N[lastBefore.to]}</span>。`);
   for (const [st, a, b, trainS] of p.pieces) {
     if (st >= 0) {
-      const ex = !nightSt.has(st) && p.nx && p.nx.u.some((u) => u[0] === st);
-      items.push(`${hm(a)}–${hm(b)}：在 <span class="jp">${N[st]}</span> 站内候车（${b - a} 分钟）${nightSt.has(st) ? '' : `，这个车站不在 JR 公布的 6 个夜间运行线区上${ex ? `；${STAR} 本页默认允许在这里候车` : ''}`}。`);
+      const w = nightWhere(st);
+      const ex = w !== 'on' && p.nx && p.nx.u.some((u) => u[0] === st);
+      items.push(`${hm(a)}–${hm(b)}：在 <span class="jp">${N[st]}</span> 站内候车（${b - a} 分钟）${w === 'on' ? '' : `，这个车站${w === 'pass' ? '在公布的线区内，但夜间列车不停' : '不在 JR 公布的 6 个夜间运行线区上'}${ex ? `；${STAR} 本页默认允许在这里候车` : ''}`}。`);
     }
     else {
       const l = p.legs.find((x) => x.dep <= a && x.arr >= b) || p.legs.find((x) => x.arr > a && x.dep < b);
@@ -292,7 +327,7 @@ function nightHtml(p, N, S, W0, W1, nightSt) {
   }
   const nxTxt = p.nx ? `<p class="nx-side">${STAR} 这个方案${nxNeed(p.nx, N, [W0, W1])}。${thisSt([p.nx])}不在 JR 公布的 6 个夜间运行线区内${NIGHT.has ? '；开关切到「不可以」，可以看不在这里候车的方案' : ''}。</p>` : '';
   return `<h4>夜里怎么过</h4><ol>${items.map((x) => `<li>${x}</li>`).join('')}</ol>` +
-    `<p>JR 公布的 6 个夜间运行线区上的车站整夜开放，可以在站内等车。对大多数方案来说，元旦清晨的首班车接续是全程最关键的一环：夜里停在哪个站，决定了天亮后能接上哪一班。${crux}</p>` + nxTxt;
+    `<p>按本页的假定，JR 公布的 6 个夜间运行线区上有夜间列车停靠的车站整夜开放，可以在站内等车。对大多数方案来说，元旦清晨的首班车接续是全程最关键的一环：夜里停在哪个站，决定了天亮后能接上哪一班。${crux}</p>` + nxTxt;
 }
 
 // ==================================================================== alternatives
@@ -307,7 +342,7 @@ function renderAlternatives(P, N, DIRS) {
     const nx = r[14] || null;   // the earliest plan of this row needs a wait at an extra overnight station
     const durNx = r.length > 15 && r[15] === 1;   // its shortest duration needs one (the strict reading's is longer)
     const note = rid === 'mf002' ? '<span class="rnote">同一对站的第 2 名路线，不走鶴見線和南武支線</span>' : '';
-    const ovTxt = ov >= 0 ? `<span class="jp">${N[ov]}</span>${off === 0 ? '<span class="flag">⚠ 不在公布的 6 个线区上</span>' : ''}` : '<span class="muted">—</span>';
+    const ovTxt = ov >= 0 ? `<span class="jp">${N[ov]}</span>${off === 0 ? `<span class="flag">⚠ ${nightWhere(ov) === 'pass' ? NIGHT_WHERE_ZH.pass : NIGHT_WHERE_ZH.off}</span>` : ''}` : '<span class="muted">—</span>';
     const key = `${rid}|${d}`;
     const lg = legs[key];
     let more = '';
@@ -369,7 +404,7 @@ function renderAlternatives(P, N, DIRS) {
           // is worded by the ☆ sentence below) or a station where the rider does not wait inside the window
           const isEx = !!x[14] && x[14].u.some((u) => u[0] === x[9]);
           const ome = OME.has(N[x[9]]) ? '，那一夜有开往 御嶽 的临时快速「武蔵御嶽神社初日の出号」经停' : '';
-          t += `。${st} 不在 JR 公布的 6 个夜间运行线区上${ome}${isEx ? '' : '；JR 没有公布能不能在站内等车，要先向车站确认'}`;
+          t += `。${st} ${nightWhere(x[9]) === 'pass' ? '在公布的线区内，但夜间列车不停' : '不在 JR 公布的 6 个夜间运行线区上'}${ome}${isEx ? '' : '；JR 没有公布能不能在站内等车，要先向车站确认'}`;
         }
       }
       if (x[14]) t += `。${STAR} 这个最早到达的方案${nxNeed(x[14], N, P.meta.W)}，本页默认按可以候车计算（JR 没有确认）`;
@@ -381,11 +416,11 @@ function renderAlternatives(P, N, DIRS) {
   const none = A.overnight.find((x) => x[0] < 0);
   const nNx = A.rows.filter((r) => r[14]).length;
   const nDur = A.rows.filter((r) => r.length > 15 && r[15] === 1).length;
-  const exSet = new Set((P.meta.night && P.meta.night.variant === 'default' && P.meta.night.extra) || []);
+  const exSet = allowedOf(P) || new Set();
   const exNames = [...new Set(A.rows.flatMap((r) => (r[14] ? r[14].u.map((u) => u[0]) : [])))].map((i) => `<span class="jp">${N[i]}</span>`).join('、') ||
     `<span class="jp">${[...exSet].map((i) => N[i]).join('、') || '拝島'}</span>`;
   $('#alt-overnight').innerHTML = `${c.pairs} 条路线的 ${c.feasibleDirs} 个可行方向里，最早到达方案的过夜车站：` +
-    ovs.map(([s, n, off]) => `<span class="nb"><span class="jp">${N[s]}</span> ${n}${off ? '' : exSet.has(s) ? '（不在 JR 公布的 6 个线区内，本页默认允许）' : '（不在 JR 公布的 6 个线区内）'}</span>`).join('、') +
+    ovs.map(([s, n, off]) => `<span class="nb"><span class="jp">${N[s]}</span> ${n}${off ? '' : exSet.has(s) ? '（不在 JR 公布的 6 个线区内，本页默认允许）' : nightWhere(s) === 'pass' ? `（${NIGHT_WHERE_ZH.pass}）` : '（不在 JR 公布的 6 个线区内）'}</span>`).join('、') +
     (none ? `；另有 ${none[1]} 个方向的路线很短，夜里之前就到了。` : '。') +
     (nNx ? `「最早到达」一栏带 ${STAR} 的 ${nNx} 行，最早到达的方案要在 ${exNames} 候车，本页默认允许。` : '') +
     (nDur ? `「最短全程」一栏带 ${STAR} 的 ${nDur} 行，最短的走法要在 <span class="jp">${[...exSet].map((i) => N[i]).join('、') || '拝島'}</span> 候车；不能在那里候车时，这些行的最短全程更长。` : '');

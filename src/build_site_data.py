@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Build site/data/core.json for the explainer page from out/results.json.
 
-Usage:  .venv/bin/python -I src/build_site_data.py
+Usage:  .venv/bin/python -I src/build_site_data.py [--out PATH] [--oneday PATH]
+        (defaults: --out site/data/core.json, --oneday out/oneday.json)
 
 Inputs : out/results.json (src/pipeline.py), data/junction_graph.json (src/build_graph.py),
+         out/oneday.json (src/oneday.py: core.json 'oneday'; must match the current timetable, see read_oneday),
          research/shuya_sections.json, data/unsold_pairs.json, data/segment_overrides.json,
          data/service_suspensions.json, data/parquet/tokyo_segments.parquet (src/build_data.py),
          data/parquet/tt_station_map.parquet, tt_trains.parquet, tt_stops.parquet (src/build_timetable.py, so run
@@ -254,12 +256,103 @@ def read_xval():
             "stationGraphQueries": sg["queries"], "relabel": rl["relabellings"]}
 
 
-def main():
+ONEDAY = os.path.join(ROOT, "out", "oneday.json")
+# the inputs out/oneday.json must record (src/oneday.py INPUTS): the file's own list must be exactly this set, and every
+# sha256 must match the current file (so an edit of src/oneday.py or of the timetable makes the file stale)
+ONEDAY_INPUTS = {"data/parquet/tt_trains.parquet", "data/parquet/tt_stops.parquet", "data/parquet/tt_station_map.parquet",
+                 "data/parquet/tokyo_segments.parquet", "data/transfer_times.json", "out/routes/mf001.json",
+                 "out/routes/mf002.json", "src/schedule.py", "src/oneday.py"}
+# VERIFIED FACTS of out/oneday.json (src/oneday.py, reproduced 2026-12-17 against the engine runs of the review of the
+# feedback): the build stops if the data say anything else.  Times = minutes after 00:00 of the first operating day.
+ONEDAY_PINS = {
+    "routes": ["mf001", "mf002"],
+    "none_completes": ("day", "ltd"),            # 16 one-day runs (2 routes x 2 directions x 2 calendars x 2), none ends
+    # mf001 SaturdayHoliday forward, one day: furthest 松岸 700.1 km, from 北小金 04:52, there at 24:12
+    "furthest": {("mf001", "fwd", "SaturdayHoliday"): {"sid": "松岸", "km10": 7001, "dep": 292, "arr": 1452}},
+    # ordinary timetable on two days, overnight waiting anywhere: mf001 ends on the second day 15:35 / 16:11
+    "two": {("mf001", "fwd", "SaturdayHoliday"): 1440 + 15 * 60 + 35,
+            ("mf001", "rev", "SaturdayHoliday"): 1440 + 16 * 60 + 11},
+}
+
+
+def read_oneday(path, names, idx, top):
+    """core.json 'oneday' from out/oneday.json (src/oneday.py): can the longest routes be ridden on one ordinary day?
+
+    {source, variants: {day|ltd|two: {days, ltdexp, minTransferScale}},
+     routes: [{id, from, to (core station indices), km10, runs: [{dir: fwd|rev, cal: Weekday|SaturdayHoliday,
+               day, ltd, two: {ok, i, st, km10, dep, depLatest, arr}}]}]}
+    day = one operating day of the ordinary timetable without night trains; ltd = the same with limited expresses
+    and halved minimum transfer times; two = ordinary timetable on two consecutive days, waiting overnight allowed
+    at any station.  ok = completes the route; i = furthest route position reached (route index in riding order,
+    = last when ok), st = its core station index, km10 = distance along the route to it; dep = first departure
+    (the earliest-arrival itinerary's), depLatest = latest first departure with the same arrival, arr = arrival at
+    i; minutes after 00:00 of the first operating day (>= 1440: after midnight / second day)."""
+    import hashlib
+    d = json.load(open(path, encoding="utf-8"))
+    if d["meta"].get("script") != "src/oneday.py" or set(d["meta"]["inputs"]) != ONEDAY_INPUTS:
+        raise SystemExit(f"out/oneday.json records the inputs {sorted(d['meta']['inputs'])}, expected "
+                         f"{sorted(ONEDAY_INPUTS)}: rerun .venv/bin/python -I src/oneday.py")
+    for f, sha in d["meta"]["inputs"].items():
+        h = hashlib.sha256(open(os.path.join(ROOT, f), "rb").read()).hexdigest()
+        if h != sha:
+            raise SystemExit(f"out/oneday.json is stale ({f} changed since): rerun .venv/bin/python -I src/oneday.py")
+    pins = ONEDAY_PINS
+    if [r["id"] for r in d["routes"]] != pins["routes"]:
+        raise SystemExit(f"oneday: routes {[r['id'] for r in d['routes']]} != {pins['routes']}")
+    tops = {r["id"]: r for r in top}
+    routes = []
+    for r in d["routes"]:
+        st = json.load(open(os.path.join(ROOT, "out", "routes", f"{r['id']}.json"), encoding="utf-8"))["stations"]
+        if r["id"] not in tops or [names[i] for i in tops[r["id"]]["st"]] != st or tops[r["id"]]["t"] != r["km10"]:
+            raise SystemExit(f"oneday: route {r['id']} is not the route of that id in core.json top")
+        runs = []
+        for x in r["runs"]:
+            R = st[::-1] if x["dir"] == "rev" else st
+            o = {"dir": x["dir"], "cal": x["cal"]}
+            for key in ("day", "ltd", "two"):
+                v = x[key]
+                if R[v["idx"]] != v["sid"] or v["completes"] != (v["idx"] == len(R) - 1) or \
+                        not all(isinstance(v[q], int) for q in ("dep", "depLatest", "arr")):
+                    raise SystemExit(f"oneday: {r['id']} {x['dir']} {x['cal']} {key}: inconsistent {v}")
+                if key in pins["none_completes"] and v["completes"]:
+                    raise SystemExit(f"oneday: VERIFIED FACT broken: {r['id']} {x['dir']} {x['cal']} {key} completes")
+                o[key] = {"ok": v["completes"], "i": v["idx"], "st": idx[v["sid"]], "km10": v["km10"],
+                          "dep": v["dep"], "depLatest": v["depLatest"], "arr": v["arr"]}
+            k = (r["id"], x["dir"], x["cal"])
+            f = pins["furthest"].get(k)
+            if f is not None and {q: x["day"][q] for q in f} != f:
+                raise SystemExit(f"oneday: VERIFIED FACT broken: {k} one day reaches "
+                                 f"{ {q: x['day'][q] for q in f} }, expected {f}")
+            t = pins["two"].get(k)
+            if t is not None and (not x["two"]["completes"] or x["two"]["arr"] != t):
+                raise SystemExit(f"oneday: VERIFIED FACT broken: {k} two days: arrival {x['two']['arr']}, expected {t}")
+            runs.append(o)
+        routes.append({"id": r["id"], "from": idx[r["from"]], "to": idx[r["to"]], "km10": r["km10"], "runs": runs})
+    n_one = sum(1 for r in routes for x in r["runs"] for key in pins["none_completes"])
+    if n_one != 16:
+        raise SystemExit(f"oneday: {n_one} one-day runs, expected 16")
+    variants = {k: {"days": v["days"], "ltdexp": v["ltdexp"], "minTransferScale": v["min_transfer_scale"]}
+                for k, v in d["meta"]["variants"].items()}
+    print(f"[oneday] {n_one} one-day runs, none completes; two days: "
+          + ", ".join(f"{r['id']} {x['dir']} {x['cal']} {x['two']['arr']}" for r in routes for x in r["runs"]),
+          file=sys.stderr)
+    return {"source": "out/oneday.json", "variants": variants, "routes": routes}
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description="build the page's core.json")
+    ap.add_argument('--out', default=OUT, help='output path (default site/data/core.json)')
+    ap.add_argument('--oneday', default=ONEDAY, help='one-day evidence (default out/oneday.json, src/oneday.py)')
+    args = ap.parse_args(argv)
+    out_path = os.path.abspath(args.out)
     PQD = os.path.join(ROOT, "data", "parquet")
     need = [(RES, "run src/pipeline.py all first"), (JG, "run src/build_graph.py first"),
             (os.path.join(PQD, "tt_station_map.parquet"), "run src/build_timetable.py first"),
             (os.path.join(PQD, "tt_stops.parquet"), "run src/build_timetable.py first"),
-            (os.path.join(ROOT, "data", "allnight_official.json"), "run src/build_allnight_official.py first")]
+            (os.path.join(ROOT, "data", "allnight_official.json"), "run src/build_allnight_official.py first"),
+            (os.path.abspath(args.oneday), "run .venv/bin/python -I src/oneday.py first (one-day evidence for the "
+             "longest routes; needs out/routes from src/pipeline.py and the timetable of src/build_timetable.py)")]
     miss = [(f, why) for f, why in need if not os.path.exists(f)]
     if miss:
         raise SystemExit("build_site_data: missing input(s):\n" +
@@ -301,8 +394,19 @@ def main():
         return path[::-1], dist[t]
 
     # ---- night network
+    # sections[].st / seg and night.seg = the geographic path of each announced section (the map's band: trains run
+    # through every station of it); night.st = the stations where a night train STOPS = the night file's
+    # allnight_stations; sections[].pass = path stations no night train serves (JR: 東千葉駅には停車しません; station
+    # indices like st, in path order), which is the night file's announced_sections[].missing, checked against path
+    # minus served.
     shuya = json.load(open(SHUYA, encoding="utf-8"))
     src = {x["line"]: x for x in shuya if x["season"] == "2026-27" and x["category"] == "allnight"}
+    nf = json.load(open(os.path.join(ROOT, "data", "allnight_official.json"), encoding="utf-8"))
+    served = set(nf["allnight_stations"])
+    ann = {a["section"]: a for a in nf["announced_sections"]}
+    if set(ann) != {label for _k, label, _w in NIGHT} or len(ann) != len(nf["announced_sections"]):
+        raise SystemExit(f"night: announced_sections of data/allnight_official.json {sorted(ann)} are not the six "
+                         f"sections of this page {[label for _k, label, _w in NIGHT]}")
     night_sections = []
     night_st, night_seg = set(), set()
     for key, label, wps in NIGHT:
@@ -314,12 +418,32 @@ def main():
             km += d
         sg = [segidx[(path[i], path[i + 1])] for i in range(len(path) - 1)]
         s = src[key]
+        a = ann[label]
+        pnames = [names[i] for i in dict.fromkeys(path)]
+        if set(pnames) != set(a["stations"]):
+            raise SystemExit(f"night: {label}: path on the network {sorted(set(pnames) - set(a['stations']))} / JR's "
+                             f"station list {sorted(set(a['stations']) - set(pnames))} differ")
+        pas = [n for n in pnames if n in set(a["missing"])]
+        if set(pas) != set(a["missing"]) or set(pas) != {n for n in pnames if n not in served}:
+            raise SystemExit(f"night: {label}: stations passed without a stop: announced_sections.missing "
+                             f"{a['missing']} != path minus allnight_stations "
+                             f"{[n for n in pnames if n not in served]}")
         night_sections.append({"line": key, "label": label, "from": s["from"], "to": s["to"],
-                               "window": s["window"], "km10": km, "st": path, "seg": sg})
-        night_st.update(path)
+                               "window": s["window"], "km10": km, "st": path, "seg": sg, "pass": [idx[n] for n in pas]})
+        night_st.update(i for i in path if names[i] in served)
         night_seg.update(sg)
-        print(f"[night] {label}: {len(path)} stations, {km/10:.1f} km : "
+        print(f"[night] {label}: {len(path)} stations, {km/10:.1f} km, passed without a stop: {pas or '-'} : "
               + " ".join(names[i] for i in path), file=sys.stderr)
+    got = {names[i] for i in night_st}
+    if got != served:
+        raise SystemExit(
+            f"night: the stations served on the six announced sections ({len(got)}) differ from the night file's "
+            f"allnight_stations ({len(served)}): only in the sections {sorted(got - served)}, only in "
+            f"allnight_stations {sorted(served - got)}.  (The {len(nf.get('allnight_stations_outside_announced', []))} "
+            f"青梅線 stations served outside the announced sections, allnight_stations_outside_announced, are kept "
+            f"separately on purpose and belong to neither set.)")
+    print(f"[night] {len(night_st)} all-night stations (= allnight_stations), {len(night_seg)} segments; passed "
+          f"without a stop: {[names[i] for s in night_sections for i in s['pass']]}", file=sys.stderr)
 
     # ---- junction graph
     jg = json.load(open(JG, encoding="utf-8"))
@@ -404,6 +528,7 @@ def main():
         ladder.append(o)
 
     model = build_model(names, segs, net)
+    oneday = read_oneday(os.path.abspath(args.oneday), names, idx, top)
 
     core = {
         "model": model,
@@ -438,11 +563,12 @@ def main():
         "jgraph": {"nodes": jnodes, "chains": chains},
         "night": {"sections": night_sections, "st": sorted(night_st), "seg": sorted(night_seg)},
         "mini": mini,
+        "oneday": oneday,
     }
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
         json.dump(core, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"wrote {OUT}: {os.path.getsize(OUT)/1024:.0f} KB; jnodes {len(jnodes)} = {n_jct} junctions + "
+    print(f"wrote {out_path}: {os.path.getsize(out_path)/1024:.0f} KB; jnodes {len(jnodes)} = {n_jct} junctions + "
           f"{n_end} dead ends, {len(chains)} chains, {cycles} cycles, "
           f"{sum(c['dead'] for c in chains)} dead-end chains", file=sys.stderr)
 

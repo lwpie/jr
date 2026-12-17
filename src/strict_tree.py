@@ -31,7 +31,7 @@ What the tree holds
 
 ORDER: run the main tree's timetable-independent builders first (build_data, build_graph, export_jgraph,
 build_coords, the solver, pipeline all, build_timetable, build_dated_input, build_allnight_official, variant_tadpole,
-build_site_data), then `make` (again) before running the strict chain: the copies are snapshots, and
+oneday (writes out/oneday.json, which build_site_data requires), build_site_data), then `make` (again) before running the strict chain: the copies are snapshots, and
 variants/strict/src/run_chain.py refuses to run when they differ from the main tree.  Then the strict tree's
 src/run_chain.py, and its two page builders with --core <main>/site/data/core.json --out
 <main>/site/data/{plans,turnback}_strict.json.
@@ -71,28 +71,32 @@ def opt_dirs(main):
 _LOCAL_ONLY = {}
 
 
-def local_only(top, name):
+def local_only(top, name, root=None):
     """is <top>/<name>/ of the main tree a local folder that git ignores (.gitignore or .git/info/exclude)?  Asked
-    once per folder with a read-only `git check-ignore`; without git (or outside a repository) nothing is excluded."""
-    key = (top, name)
+    once per folder with a read-only `git check-ignore`; without git (or outside a repository) nothing is excluded.
+    root = the MAIN tree (default: this script's tree; the variant tree's run_chain passes its main tree, because
+    the question is about the main tree's folders and the variant tree does not hold them)."""
+    root = root or ROOT
+    key = (root, top, name)
     if key not in _LOCAL_ONLY:
         import subprocess
         try:
-            r = subprocess.run(['git', '-C', ROOT, 'check-ignore', '-q', f'{top}/{name}/'], capture_output=True)
+            r = subprocess.run(['git', '-C', root, 'check-ignore', '-q', f'{top}/{name}/'], capture_output=True)
             _LOCAL_ONLY[key] = r.returncode == 0
         except OSError:
             _LOCAL_ONLY[key] = False
     return _LOCAL_ONLY[key]
 
 
-def code_excluded(rel):
+def code_excluded(rel, root=None):
     """rel = path relative to the tree root; True for parts of src/ and tests/ that are not copied: __pycache__,
-    every 'work' folder, and the local-only folders directly under tests/ that git ignores"""
+    every 'work' folder, and the local-only folders directly under tests/ that git ignores.  root as in local_only."""
+    root = root or ROOT
     parts = rel.split(os.sep)
     if '__pycache__' in parts or 'work' in parts:
         return True
-    return len(parts) >= 2 and parts[0] == 'tests' and os.path.isdir(os.path.join(ROOT, 'tests', parts[1])) \
-        and local_only('tests', parts[1])
+    return len(parts) >= 2 and parts[0] == 'tests' and os.path.isdir(os.path.join(root, 'tests', parts[1])) \
+        and local_only('tests', parts[1], root)
 
 
 # ---------------------------------------------------------------------------------------------- whitelist
@@ -429,7 +433,7 @@ def cmd_make(args):
     # code
     rep = {}
     for d in CODE_DIRS:
-        rep[d] = mirror(G, main, T, d, code_excluded, purge_pycache=True)
+        rep[d] = mirror(G, main, T, d, lambda rel: code_excluded(rel, main), purge_pycache=True)
 
     # small data files directly under data/ + data/routes/
     G.makedirs(os.path.join(T, 'data'))
@@ -542,7 +546,7 @@ def cmd_status(args):
         print(f'night file sha256 ({lab}): {sha256(p) if os.path.exists(p) else "MISSING"}')
     rc = 0
     for d in CODE_DIRS:
-        ch, only_main, only_tree = diff_dir(main, T, d, code_excluded)
+        ch, only_main, only_tree = diff_dir(main, T, d, lambda rel: code_excluded(rel, main))
         if ch or only_main or only_tree:
             rc = 1
         print(f'{d}/ differing from the main tree: {len(ch)} changed, {len(only_main)} only in main, '

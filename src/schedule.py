@@ -181,6 +181,11 @@ def short_rail(r):
 HOP_VIA = {
     ('赤羽', '池袋'): ('赤羽', '田端', '池袋'),             # 湘南新宿ライン: 東北貨物線+山手貨物線 (王子・田端・駒込), not 赤羽線
     ('浦和', '池袋'): ('浦和', '赤羽', '田端', '池袋'),     # same track, limited expresses not calling at 赤羽
+    # 特急 犬吠初日の出3号 (9342M, 1/1 only, night file): 大宮 - 浦和 (stop) - 新宿, not calling at 赤羽 / 池袋.  JR files
+    # it at 浦和 under the 湘南新宿ライン (南行): the same track as the two entries above, then 池袋-新宿.  The part
+    # 赤羽-田端-池袋 is not printed on JR's page (no stop there); it follows from the line the train is filed under.
+    # No other record of either calendar or of the night file runs non-stop 浦和-新宿 (checked 2026-12-17).
+    ('浦和', '新宿'): ('浦和', '赤羽', '田端', '池袋', '新宿'),
     ('上野', '赤羽'): ('上野', '尾久', '赤羽'),             # 宇都宮・高崎線 rapid/ltd-exp: always via 尾久, not 王子
     ('渋谷', '東京'): ('渋谷', '品川', '東京'),             # 成田エクスプレス: 山手貨物線 → 品川 → 東京
     ('東京', '海浜幕張'): ('東京', '二俣新町', '海浜幕張'),  # 京葉線 ltd-exp (ties with 総武線+西船橋-南船橋)

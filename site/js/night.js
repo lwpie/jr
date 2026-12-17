@@ -19,8 +19,22 @@ export const NIGHT = {
   has: false,        // both strict files loaded: the switch is shown
   data: { plans: {}, turnback: {} },
   N: null,           // station names (core.json)
-  nightSt: null,     // Set of the stations on the announced all-night sections (core.json night.st)
+  nightSt: null,     // Set of the stations where a night train stops on the announced all-night sections
+                     // (core.json night.st = the night file's allnight_stations, 113 in 2026-27)
+  passSt: null,      // Set of the stations on an announced section's path that the night trains pass without a
+                     // stop (core.json night.sections[].pass; 2026-27: 東千葉 on 千葉–成田)
 };
+// Where a station lies with respect to JR's announced all-night sections (one rule for every text of the page):
+//   'on'   a night train stops there (NIGHT.nightSt): 「在 JR 公布的 6 个线区上」
+//   'pass' on a section's path, but the night trains pass it (NIGHT.passSt): 「在公布的线区内，但夜间列车不停」
+//   'off'  anything else: 「不在公布的 6 个线区上」
+export function nightWhere(st) {
+  if (NIGHT.nightSt && NIGHT.nightSt.has(st)) return 'on';
+  if (NIGHT.passSt && NIGHT.passSt.has(st)) return 'pass';
+  return 'off';
+}
+export const NIGHT_WHERE_ZH = { on: '在 JR 公布的 6 个线区上', pass: '在公布的线区内，但夜间列车不停', off: '不在公布的 6 个线区上' };
+export const nightWhereZh = (st) => NIGHT_WHERE_ZH[nightWhere(st)];
 const subs = [];
 // fn(v) re-renders one part of the page; called in the order of registration
 export function onVariant(fn) { subs.push(fn); }
@@ -60,21 +74,30 @@ export async function getJSON(url, idle) {
   } finally { clearTimeout(to); }
 }
 
-// nx is checked once, when a file is loaded: only waits at the extra stations of meta.night.extra are kept (without
-// meta.night: at stations off the announced sections, NIGHT.nightSt); an nx left without a wait becomes null.  The
-// contract never sends such data; this keeps one slip of a builder from breaking a station.
+// The extra stations a plan of ONE file may wait at during the night window: meta.night.allowed (since 2026-12-17:
+// [拝島] in the default files, [] in the strict ones); files built before it: the strict reading allows none, the
+// default one every station of meta.night.extra.  null = no meta.night (data built before the switch).
+export function allowedOf(D) {
+  const M = D && D.meta && D.meta.night;
+  if (!M) return null;
+  if (Array.isArray(M.allowed)) return new Set(M.allowed);
+  return new Set(M.variant === 'strict' ? [] : (Array.isArray(M.extra) ? M.extra : []));
+}
+// nx is checked once, when a file is loaded: only waits at the extra stations the file allows (allowedOf) are kept
+// (without meta.night: at stations off the announced sections, NIGHT.nightSt); an nx left without a wait becomes
+// null.  The contract never sends such data; this keeps one slip of a builder from breaking a station.
 function cleanNx(nx, ex, where) {
   if (nx == null) return null;
   const u0 = nx && Array.isArray(nx.u) ? nx.u : [];
   const u = u0.filter((x) => Array.isArray(x) && x.length >= 4 && Number.isInteger(x[0]) &&
-    (ex ? ex.has(x[0]) : !(NIGHT.nightSt && NIGHT.nightSt.has(x[0]))));
+    (ex ? ex.has(x[0]) : nightWhere(x[0]) !== 'on'));
   if (u.length !== u0.length || !u.length) console.warn('night: nx wait(s) dropped (not an extra station, or no wait) at', where, nx);
   if (!u.length) return null;
   return u.length === u0.length ? nx : { ...nx, u };
 }
 function normalize(D, which) {
   if (!D || typeof D !== 'object') return D;
-  const ex = D.meta && D.meta.night && Array.isArray(D.meta.night.extra) && D.meta.night.extra.length ? new Set(D.meta.night.extra) : null;
+  const ex = allowedOf(D);
   // every key "nx" (plans of the viewers, alternatives.legs, tadpoleTb tt / ob, example, scen dirs)
   const walk = (o, path) => {
     if (Array.isArray(o)) { for (const x of o) if (x && typeof x === 'object') walk(x, path); return; }
@@ -289,12 +312,13 @@ export function nightCounts() {
   const Ps = variantOf('plans', 'strict'), Ds = variantOf('turnback', 'strict');
   const md = viewerPlans(Pd, Dd);
   const ms = NIGHT.has ? viewerPlans(Ps, Ds) : null;
-  const c = { total: md.size, nx: 0, full: 0, span3: 0, later: 0, laterNx: 0, gone: 0, onlyStrict: 0, other: 0, champChanged: 0, champTotal: 0 };
+  const c = { total: md.size, nx: 0, full: 0, span3: 0, early: 0, later: 0, laterNx: 0, gone: 0, onlyStrict: 0, other: 0, champChanged: 0, champTotal: 0 };
   for (const [k, x] of md) {
     if (x.nx) {
       c.nx++;
       if (x.nx.m === 'full') c.full++;
       if (x.nx.u.some((u) => u[1] < 1620 && u[2] > 1620)) c.span3++;   // spans 03:00 of 1/1
+      if (x.nx.u.some((u) => u[1] >= 1620)) c.early++;                 // arrives after 03:00: waits for the first train
     }
     if (k.startsWith('8|')) c.champTotal++;
     if (!ms) continue;
@@ -365,10 +389,15 @@ export function renderNightNotes() {
     el.innerHTML = parts.join('');
     el.hidden = false;
   }
+  // station 10: the other project's current version (2026-12-11) allows no wait off the announced stations that
+  // overlaps W; this page's default allows it at the extra station.  With「不可以」the two RULES are the same.
   if (vc) {
     const span = c.span3 > 0 || c.tadSpan3;
-    vc.innerHTML = `按本页的默认设定，清晨在 ${ex} 等首班车（03:00 以后才到）这一处，两边都允许` +
-      (span ? `；整夜在 ${ex} 候车、跨过 03:00 的走法${c.span3 ? `（第 8、9 站有 ${c.span3} 个方案这样候车）` : c.tadN ? `（「6の字」加折返的 ${c.tadN} 个出发时刻）` : '（「6の字」加折返的一部分出发时刻）'}，对方不允许，本页默认允许` : '') +
-      (NIGHT.has ? `。开关「拝島 夜间候车」切到「不可以」，就是只按 JR 公布的 6 个线区计算，这时清晨在 ${ex} 等首班车，对方允许，本页不允许` : '');
+    const W = (Pd.meta.night && Pd.meta.night.W) || Pd.meta.W || [1515, 1695];
+    const what = [c.early ? `清晨在 ${ex} 等首班车（第 8、9 站有 ${c.early} 个方案这样候车）` : '',
+      span ? `整夜在 ${ex} 候车、跨过 03:00 的走法${c.span3 ? `（第 8、9 站有 ${c.span3} 个方案这样候车）` : c.tadN ? `（「6の字」加折返的 ${c.tadN} 个出发时刻）` : '（「6の字」加折返的一部分出发时刻）'}` : ''].filter(Boolean);
+    vc.innerHTML = `具体地说，在 ${ex} 候车、和 ${hm(W[0])}–${hm(W[1])} 有重叠的走法，本页默认允许，对方现版不允许` +
+      (what.length ? `：${what.join('，以及')}` : '') +
+      (NIGHT.has ? `。开关「拝島 夜间候车」切到「不可以」，两边的夜间候车规则就相同了` : '') + '。';
   }
 }

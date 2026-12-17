@@ -103,10 +103,17 @@ def chain_state(root):
     return list(pol.pop()), sha.pop(), max(ends).replace('T', ' ')[:16]
 
 
-def meta_night(variant, extra_idx):
+def meta_night(variant, extra_idx, allowed_idx):
     """meta.night of a page-data file (without alt / pp, which the default builders add); extra_idx = page indices
-    of the stations the switch is about (policy_listed: the same in both readings)"""
-    return {'variant': variant, 'extra': list(extra_idx), 'W': list(W)}
+    of the stations the switch is about (policy_listed: the same in both readings); allowed_idx = page indices of
+    the extra stations a plan of THIS file may wait at during W (tree_policy: the enabled ones; [] in the strict
+    reading).  The page decides what a file allows from 'allowed' (since 2026-12-17)."""
+    allowed = sorted(allowed_idx)
+    if not set(allowed) <= set(extra_idx):
+        raise NightError(f'site_night: allowed extra stations {allowed} are not among the listed ones {list(extra_idx)}')
+    if bool(allowed) != (variant == 'default'):
+        raise NightError(f'site_night: reading {variant} with allowed extra stations {allowed}')
+    return {'variant': variant, 'extra': list(extra_idx), 'allowed': allowed, 'W': list(W)}
 
 
 def leg_times(legs):

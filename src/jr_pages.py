@@ -6,9 +6,19 @@ dated note whose open-data minutes are earlier than JR's December tables) and th
 
   line_page(tbl)   'timetable-v/<tbl>.html' (e.g. '240d2' = 常磐線 下り 土曜・休日) ->
                    {title, url, file, columns: [{col, no, name, note, calls: [{station, ad ('着'/'発'), hhmm}]}]}
-  train_pages()    every cached 'train/NNN/NNNNNN.html' -> [{file, url, title, numbers, run_days, stops}]
+  train_pages()    every cached 'train/NNN/NNNNNN.html' -> [{file, url, title, numbers, run_days, stops, columns}]
                    run_days {'YYYY-MM-DD': True (this page's times run that day) / False / 'NNNNNN.html' (runs with
-                   the times of that other page)}; stops [(station, arr 'HH:MM' | None, dep 'HH:MM' | None)]
+                   the times of that other page)}; stops [(station, arr 'HH:MM' | None, dep 'HH:MM' | None)]: the
+                   page's rows with the FIRST 着 and the first 発 printed in any column (the path of the physical
+                   train; on a page of two numbers the junction row carries the first number's 着 and the second
+                   number's 発); columns (2026-12-17) [{col, number, stops: [(row, station, arr, dep)]}]: the same
+                   per column of the page (one column per train number, header row 駅名 / 時刻 / 番線), only the rows
+                   where that column prints a time (row = index into stops); run_note (2026-12-17, fourth round) the
+                   column's 運転日 text as printed ('' if the page has none); run_notes the whole 運転日 row
+  train_page(url, file)   one of them
+  cache_state()    {urls_tsv_lines, urls_tsv_sha256, cached_urls}: the part of urls.tsv that was read
+  CACHE_LINES      None (read all of urls.tsv) or N: read only its first N lines (urls.tsv is append-only, so a
+                   build can be repeated on the cache as it was; set by --cache-lines of the builders)
   all_days(note)   True for a line-table column note that means every day of the table's calendar
                    ('全日', '土休日', '土曜・休日', '')
 
@@ -25,16 +35,38 @@ RAW = os.path.join(ROOT, 'data/raw/jreast_day')
 URLBASE = 'https://timetables.jreast.co.jp/2612/'
 
 
+CACHE_LINES = None
+_STATE = {}
+
+
 def url_index():
-    """url -> cached file name (first line of urls.tsv whose file exists and is a real page)"""
+    """url -> cached file name (first line of urls.tsv whose file exists and is a real page); with CACHE_LINES = N
+    only the first N lines of urls.tsv are read (the build stops if the file has fewer)"""
+    import hashlib
     d = {}
-    for ln in open(os.path.join(RAW, 'urls.tsv'), encoding='utf-8'):
-        p = ln.rstrip('\n').split('\t')
+    lines = open(os.path.join(RAW, 'urls.tsv'), 'rb').read().split(b'\n')
+    if lines and lines[-1] == b'':
+        lines.pop()
+    if CACHE_LINES is not None:
+        if len(lines) < CACHE_LINES:
+            raise SystemExit(f'jr_pages: urls.tsv has {len(lines)} lines, fewer than --cache-lines {CACHE_LINES}')
+        lines = lines[:CACHE_LINES]
+    _STATE.update(urls_tsv_lines=len(lines),
+                  urls_tsv_sha256=hashlib.sha256(b''.join(x + b'\n' for x in lines)).hexdigest())
+    for ln in lines:
+        p = ln.decode('utf-8').split('\t')
         if len(p) >= 2 and p[0].startswith('http'):
             f = os.path.join(RAW, p[1])
             if os.path.exists(f) and os.path.getsize(f) > 5000:
                 d.setdefault(p[0], p[1])
+    _STATE['cached_urls'] = len(d)
     return d
+
+
+def cache_state():
+    """the part of urls.tsv read by url_index (recorded in the built files)"""
+    _idx()
+    return dict(_STATE)
 
 
 _IDX = None
@@ -196,20 +228,38 @@ def _stop(cells):
 
 
 def train_pages():
-    out = []
-    for url, f in sorted(_idx().items()):
-        if not re.search(r'/2612/train/\d+/\d+\.html$', url):
-            continue
-        p = _Train()
-        p.feed(open(os.path.join(RAW, f), encoding='utf-8', errors='replace').read())
-        pg = {'file': os.path.join('data/raw/jreast_day', f), 'url': url, 'title': p.title.strip(),
-              'run_days': p.cells, 'numbers': [], 'stops': []}
-        for r in p.rows:
-            if r[0] == '列車番号':
-                pg['numbers'] = ' '.join(r[1:]).split()
-            elif len(r) >= 2 and r[0] not in ('列車種別', '運転日') and re.search(r'\d{1,2}:\d{2}', ' '.join(r[1:])):
-                a, d = _stop(r[1:])
-                if a or d:
-                    pg['stops'].append((r[0], a, d))
-        out.append(pg)
-    return out
+    return [train_page(url, f) for url, f in sorted(_idx().items())
+            if re.search(r'/2612/train/\d+/\d+\.html$', url)]
+
+
+def train_page(url, f):
+    """one cached train page (f: file name under data/raw/jreast_day) -> the dict of train_pages()"""
+    p = _Train()
+    p.feed(open(os.path.join(RAW, f), encoding='utf-8', errors='replace').read())
+    pg = {'file': os.path.join('data/raw/jreast_day', f), 'url': url, 'title': p.title.strip(),
+          'run_days': p.cells, 'numbers': [], 'stops': [], 'columns': []}
+    tcol = None                                   # indices of the 時刻 cells (header row 駅名 時刻 番線 ...)
+    for r in p.rows:
+        if r[0] == '列車番号':
+            pg['numbers'] = ' '.join(r[1:]).split()
+        elif r[0] == '運転日' and tcol is None:
+            pg['run_notes'] = r[1:]
+        elif r[0] == '駅名' and tcol is None:
+            tcol = [i for i, x in enumerate(r) if x == '時刻']
+            if len(tcol) != len(pg['numbers']):
+                raise SystemExit(f'jr_pages: {f}: {len(tcol)} time columns for numbers {pg["numbers"]}')
+            notes = pg.get('run_notes') or []
+            pg['columns'] = [{'col': c, 'number': n, 'stops': [],
+                              'run_note': notes[c] if len(notes) == len(pg['numbers']) else ' '.join(notes)}
+                             for c, n in enumerate(pg['numbers'])]
+        elif len(r) >= 2 and r[0] not in ('列車種別', '運転日') and re.search(r'\d{1,2}:\d{2}', ' '.join(r[1:])):
+            a, d = _stop(r[1:])
+            if a or d:
+                pg['stops'].append((r[0], a, d))
+                if tcol is None or len(r) <= max(tcol):
+                    raise SystemExit(f'jr_pages: {f}: row {r[0]} outside the time columns')
+                for c, i in enumerate(tcol):
+                    ca, cd = _stop([r[i]])
+                    if ca or cd:
+                        pg['columns'][c]['stops'].append((len(pg['stops']) - 1, r[0], ca, cd))
+    return pg

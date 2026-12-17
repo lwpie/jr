@@ -989,3 +989,16 @@ h4.plan-legs-title { margin: 1.8em 0 .5em; font-size: var(--fs-m); }
    the switch, and the strict wording for data built before the switch (.night-legacy) never shows */
 .night-ctrl[hidden], .night-desc[hidden], .night-def[hidden], .night-legacy[hidden], .night-sw-only[hidden] { display: none !important; }
 .no-js .night-sw-only, .no-js .night-legacy { display: none !important; }
+
+/* ---- 2026-12-17 feedback round 2 ---- */
+/* #night-list: the stations of a section that the night trains pass without a stop (core.night.sections[].pass) */
+.nightlist .nl-pass { display: block; font-size: var(--fs-xs); }
+/* station 2: the table「逐项结果」of the one-day runs (core.oneday) */
+#oneday-details { max-width: none; }
+#oneday-details .tbl-wrap { margin: 10px 0 8px; }
+#oneday-details .cite { max-width: var(--measure); }
+.tbl-oneday { min-width: 600px; }
+.tbl-oneday td { white-space: nowrap; }
+.tbl-oneday th { white-space: normal; }
+/* the small print under the leg table of the timetable viewer (stations 8, 9) */
+.plan-arr-note { margin: -14px 0 18px; font-size: var(--fs-xs); color: var(--ink-2); }

@@ -47,13 +47,13 @@
       <div>
         <p class="eyebrow"><span class="op">JR 东日本</span> · <span>東京近郊区間</span> · <span>2026-12-31 → 2027-01-01</span></p>
         <h1><span class="ph">一张 <span data-bind="fare">160</span> 日元的车票，</span><span class="ph">合法坐完 <span class="red"><span data-bind="champKm">1035.4</span> 公里</span></span></h1>
-        <p class="lede">从千叶县的<span data-bind="champA">北小金</span>站进站，绕关东平原一大圈，在 <span data-bind="champDist">2.9</span> 公里外的<span data-bind="champB">馬橋</span>站出站；这是日本铁路规则明文允许的「大回り乗車」（绕远乘车）。本页说明它为什么合法、为什么只有跨年夜坐得完、最长路线怎么算出来，以及票价稍微放宽后答案如何变化。</p>
+        <p class="lede">从千叶县的<span data-bind="champA">北小金</span>站进站，绕关东平原一大圈，在 <span data-bind="champDist">2.9</span> 公里外的<span data-bind="champB">馬橋</span>站出站；这是日本铁路规则明文允许的「大回り乗車」（绕远乘车）。本页说明它为什么合法、为什么要等到跨年夜、最长路线怎么算出来，以及票价稍微放宽后答案如何变化。</p>
 
         <div class="ticket" role="img" aria-label="示意车票：北小金到馬橋，160 日元，2026 年 12 月 31 日当日有效，下车前途无效，东京近郊区间">
           <div class="t-top"><span>乗車券</span><span>東京近郊区間</span></div>
           <div class="t-route"><span data-bind="champA">北小金</span><span class="arr">→</span><span data-bind="champB">馬橋</span></div>
           <div class="t-row">
-            <div class="t-meta">2026.-12.-31<br>当日限り有効<br>下車前途無効</div>
+            <div class="t-meta">2026.12.31<br>当日限り有効<br>下車前途無効</div>
             <div class="t-fare">¥<span data-bind="fare">160</span><small>円</small></div>
           </div>
           <div class="t-serial">C 0001 · 大回り乗車 · <span class="zh">示意图</span></div>
@@ -82,14 +82,14 @@
 <section class="sec" id="rules">
   <div class="wrap prose">
     <header class="sec-head"><span class="sign" aria-hidden="true"><span class="code">JM</span><span class="no">01</span></span><h2><span class="kicker">第 1 站</span>「大回り」是什么</h2></header>
-    <p>JR 的普通车票只写起点和终点，不写路线。在东京周边一块很大的区域里，规则说得更彻底。票价按最便宜的走法算，你实际怎么走，由你自己定。只要守住下面三条，就是合法乘车。</p>
+    <p>JR 的车票一般按实际要走的路线收费，票面上可以印出经由。在东京周边一块很大的区域里，规则不一样：票价按最便宜的走法算，不管票面印的是哪条经由，实际怎么走由你自己定。只要守住下面三条，就是合法乘车。</p>
 
     <ol class="rules">
       <li>
         <span class="rn">1</span>
         <div>
           <h3>按最短算钱，路线自己选</h3>
-          <p>起点和终点都在「東京近郊区間」之内、全程也不出这个区域时，票价按最便宜的路线计算，实际走哪条路线可以自由选择。依据是《旅客営業規則》第 157 条第 2 项。JR 东日本给乘客的说明写得很直白：</p>
+          <p>起点和终点都在「東京近郊区間」之内、全程也不出这个区域时，票价按最便宜的路线计算（JR 东日本的说明：<span class="jp" lang="ja">「実際にご乗車になる経路にかかわらず、最も安くなる経路で計算した運賃」</span>）。《旅客営業規則》第 157 条第 2 项规定，持这样的车票，不管票面印的是哪条经由，都可以在区间内另选路线乘车：<span class="jp" lang="ja">「その乗車券の券面に表示された経路にかかわらず、同区間内の他の経路を選択して乗車することができる」</span>。JR 东日本给乘客的说明写得很直白：</p>
           <blockquote class="quote"><span class="ja" lang="ja">重複しない限り乗車経路は自由に選べますが、途中下車はできません。</span><span class="gl">只要路线不重复，可以自由选择乘车路线，但不能中途出站。</span></blockquote>
         </div>
         <div class="ill diagram">
@@ -124,11 +124,11 @@
       <li>
         <span class="rn">3</span>
         <div>
-          <h3>中途不出站，车票当天有效</h3>
-          <p>途中不能走出检票口。近郊区間内的车票只在购买当天有效（第 154 条、第 156 条）。平时这一条最难守，因为车站深夜关门，你得在当天出站。</p>
+          <h3>中途不出站，车票有效期 1 天</h3>
+          <p>途中不能走出检票口（第 156 条：近郊区間内的车票不能中途下车）。车票的有效期是 1 天（第 154 条）。进站以后过了零点也没关系：只要不出站、接着往前坐，纸质车票可以用到票面上的终点（第 155 条「継続乗車」；IC 卡没有这一条，见<a href="#newyear">第 2 站</a>）。难的是夜里：末班车开走以后就没有车了，能不能留在站内等首班车，本页读到的条文没有明确规定（见<a href="#newyear">第 2 站</a>）。</p>
         </div>
         <div class="ill diagram">
-          <svg viewBox="0 0 190 120" role="img" aria-label="示意：左边是检票口，穿过它出站的箭头被打了叉；右边是一页日历，车票只在当天有效">
+          <svg viewBox="0 0 190 120" role="img" aria-label="示意：左边是检票口，穿过它出站的箭头被打了叉；右边是一页日历，车票有效期 1 天">
             <defs><marker id="ar4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="currentColor"/></marker></defs>
             <rect x="18" y="32" width="12" height="46" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
             <rect x="66" y="32" width="12" height="46" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -141,14 +141,14 @@
             <path d="M112,50 L172,50" stroke="currentColor" stroke-width="2"/>
             <path d="M126,30 L126,41 M158,30 L158,41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             <text x="142" y="74" text-anchor="middle" style="font-size:13px;font-weight:700">当日</text>
-            <text x="142" y="110" text-anchor="middle">当天有效</text>
+            <text x="142" y="110" text-anchor="middle">有效期 1 天</text>
           </svg>
         </div>
       </li>
     </ol>
 
     <p class="puzzle">于是问题变成：在这张铁路网上，找一条<span class="red">不重复经过任何车站</span>、首尾两站之间最便宜票价为 <span data-bind="fare">160</span> 日元（两站最短距离 3.0 km 以内）的<span class="red">最长路径</span>。</p>
-    <p class="note">新干线不在近郊区間的范围内，不能用来绕远（2026-03-14 起规则里加了明确注记）。纸质车票 <span data-bind="fare">160</span> 円、IC 卡 <span data-bind="ic">155</span> 円是 2026-03-14 运价调整后的最低票价，此前是 150 円。</p>
+    <p class="note">新干线不在東京近郊区間内，不能当作绕远的路线。2026-03-14 起，第 157 条第 2 项加了一条注记：東京–那須塩原、大宮–高崎 等几段新干线不属于近郊区間；但只在近郊区間内使用的车票，如果计价路线经过规则视为同一线路的在来线（包括经过第 70 条的「太線区間」、区间内不指定经路的情形），JR 可以让乘客坐这几段。<span data-bind="champA">北小金</span>→<span data-bind="champB">馬橋</span> 的车票计价路线只有 常磐線，用不上这条注记；本页的路线只用在来线。東海道新幹線 東京–熱海 本来就不在近郊区間内（2026-03-14 起改在第 156 条的注记里写明），也不在这条例外里。纸质车票 <span data-bind="fare">160</span> 円、IC 卡 <span data-bind="ic">155</span> 円是 2026-03-14 运价调整后的最低票价，此前是 150 円。页首的车票是示意图。据一则公开的购票实例，在车站的近距离自动售票机买的初乗り车票是「金額式」，票面不印到站；在指定席售票机买，票面会印到站。</p>
   </div>
 </section>
 
@@ -156,9 +156,16 @@
 <section class="sec" id="newyear">
   <div class="wrap prose">
     <header class="sec-head"><span class="sign" aria-hidden="true"><span class="code">JM</span><span class="no">02</span></span><h2><span class="kicker">第 2 站</span>为什么是跨年夜</h2></header>
-    <p>平常的日子，末班车开走以后车站就关门，你必须在当天出站，车票也只到当天有效。从首班车坐到末班车，大约能坐 800 多公里。公开的实乘记录里，不坐特急大约是 830 km，够不到 1035 km。</p>
-    <p>规则里还有一条第 155 条「継続乗車」：进站以后，车票在旅途中过了有效期，只要不出站、继续往前坐，就仍然可以用到票面上的终点。</p>
-    <p>每年 12 月 31 日夜里，JR 东日本会在首都圈的部分线路上整夜加开临时列车。这些线路上的车站通宵开放，你可以在站内等车、坐夜车，元旦早上接着坐。日期跨过零点时车票本来已经过期，靠第 155 条它继续有效。一年里只有这一夜，时间才够坐完全程。</p>
+    <p>平常的日子，夜里没有车。末班车之后能不能留在站内等首班车，本页读到的条文没有明确规定；本页找到的说法大多是不可以：一则爱好者转述的 JR 答复（「不可」），几篇媒体文章也说末班车之后通常要出站；一位实乘者的博客提到在 松岸 站过夜要带睡袋，没有说规则上可不可以。这些都没有向 JR 确认过。<span class="js-only od-need">本页把最长的那条路线（<span data-bind="odChampKm">—</span> km）放进平时的时刻表（2026 年 3 月改点后的平日和土休日时刻，不含跨年夜的加开列车）算过：从首班车坐到末班车，一天之内坐不完。两个方向、两种日历里，它最远只到 <b data-bind="odKm">—</b> km（<span data-bind="odCal">—</span>，<span data-bind="odFrom">—</span> <span data-bind="odDep">—</span> 出发，<span data-bind="odArr">—</span> 到 <span data-bind="odSt">—</span>），离全程 <span data-bind="odChampKm">—</span> km 还差 <span data-bind="odGap">—</span> km；<span data-bind="odLtd">允许坐特急、换乘时间减半，也还是坐不完</span>。假如可以在任何车站过夜、接着坐第二天的车，最早也要第二天 <span data-bind="odTwoArr">—</span> 才到。</span>本页找到的公开实乘记录里，一天之内、没有记载坐付费列车的有 829.8 km（2010 年，另一条路线）。</p>
+    <details class="assume js-only od-need" id="oneday-details">
+      <summary>逐项结果</summary>
+      <div class="tbl-wrap"><table class="tbl tbl-oneday" id="oneday-table">
+        <thead><tr><th>路线</th><th>方向</th><th>日历</th><th>一天之内最远（车站、km、到达时刻）</th><th>允许特急且换乘减半时最远</th><th>假如可以在任何车站过夜：第二天到达</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="cite" id="oneday-note"></p>
+    </details>
+    <p>近年 12 月 31 日夜里（2020–21 年因疫情取消），JR 东日本在首都圈的部分线路上整夜加开临时列车。JR 的公告列的是线区和大致的运行时段，没有逐站写明车站的开放时间；本页假定这些线区上有夜间列车停靠的车站可以整夜留在站内等车（历年的实乘记录里，乘客在 成田、千葉、佐倉、品川、大宮 等车站里等过首班车）。于是可以在站内等车、坐夜车，元旦早上接着坐；到了元旦，车票的有效期（1 天）已经过了，靠第 1 站说的第 155 条「継続乗車」继续有效：不出站、接着往前坐，就可以用到票面上的终点。这条路线一天坐不完，必须跨过一夜。本页只查了跨年夜这一夜；一年里其他的夜晚有没有整夜运行的列车、车站是否开放，本页没有查。</p>
 
     <figure class="diagram">
       <div class="scroll-x">
@@ -206,7 +213,7 @@
       <figure style="margin:0">
         <div class="toggle-row"><label><input type="checkbox" id="night-toggle" checked> 显示夜间运行线区</label><label><input type="checkbox" id="night-route-toggle" checked> 显示最长路线</label></div>
         <div id="map-night"></div>
-        <figcaption>宽的蓝色带子是 2026–27 跨年夜整夜有车的 6 个线区，彩色粗线是最长路线。两者只在一部分区间重合，所以末班车开走的时候，你必须正好坐到蓝色带子上<span class="night-def">（本页默认另外允许在 拝島 候车，见第 11 站）</span>。</figcaption>
+        <figcaption>宽的蓝色带子是 2026–27 跨年夜整夜有车的 6 个线区，彩色粗线是最长路线。两者只在一部分区间重合。按本页的假定，夜里可以候车的是 JR 公布的 6 个夜间运行线区上有夜间列车停靠的<span class="js-only"> <span data-bind="nNightSt">—</span> 个</span>车站<span class="js-only" data-bind="nightPassTxt">（区间内的 東千葉 夜间列车不停）</span>，所以末班车开走的时候，你必须正好坐到蓝色带子上的这些车站或者车上<span class="night-def">（本页默认另外允许在 拝島 候车，见第 11 站）</span>。</figcaption>
       </figure>
     </div>
   </div>
@@ -403,7 +410,7 @@
 <section class="sec" id="timetable">
   <div class="wrap prose">
     <header class="sec-head"><span class="sign" aria-hidden="true"><span class="code">JM</span><span class="no">08</span></span><h2><span class="kicker">第 8 站</span><span class="ph">真的坐得完吗：</span><span class="ph">时刻表与可选方案</span></h2></header>
-    <p>地图上画得出来，不等于时间上接得上。三十多个小时里要换乘三十多次，每一次都得有车可接；末班车开走以后，人还必须待在通宵开放的车站里<span class="night-def">（本页默认另外允许在 拝島 候车）</span>，或者正坐在夜间加开的列车上。这一节把最长路线放进 2026 年 12 月 31 日和 2027 年 1 月 1 日的真实时刻表，逐班车计算。</p>
+    <p>地图上画得出来，不等于时间上接得上。三十多个小时里要换乘三十多次，每一次都得有车可接；末班车开走以后，按本页的假定，人还必须待在 JR 公布的 6 个夜间运行线区上有夜间列车停靠的车站里<span class="night-def">（本页默认另外允许在 拝島 候车）</span>，或者正坐在夜间加开的列车上。这一节把最长路线放进 2026 年 12 月 31 日和 2027 年 1 月 1 日的真实时刻表，逐班车计算。</p>
     <p class="tt-lead" id="tt-lead">结论：<b>坐得完，而且有很多个出发时刻可选。</b>正向 <span class="nb">北小金→馬橋</span> 有 <b data-pb="fN">29</b> 个可行的首班出发时刻（12/31 <span data-pb="fWin">04:52–09:43</span>），最早一批 <span data-pb="fFirstN">11</span> 个在元旦 <b data-pb="fArr">16:35</b> 到达；全部 <span data-pb="fN">29</span> 个方案的全程在 <span data-pb="fDur">33 小时 21 分 到 37 小时 04 分</span> 之间；反向 <span class="nb">馬橋→北小金</span> 有 <b data-pb="rN">47</b> 个（12/31 <span data-pb="rWin">04:45–11:43</span>），最早一批 <span data-pb="rFirstN">3</span> 个在元旦 <b data-pb="rArr">17:21</b> 到达；全部 <span data-pb="rN">47</span> 个方案的全程在 <span data-pb="rDur">33 小时 38 分 到 37 小时 31 分</span> 之间。<span class="pb-prof js-only">以上都按本页按调研资料估计的、偏保守的「<span data-pb="zh">—</span>」换乘表。假如每次换乘都更快：按「<span data-pb="x075_zh">—</span>」表，正向最早 <span data-pb="x075_fArr">—</span>、反向最早 <span data-pb="x075_rArr">—</span> 到达，可行的首班出发 <span data-pb="x075_fN">—</span> 个和 <span data-pb="x075_rN">—</span> 个；按「<span data-pb="x050_zh">—</span>」表是 <span data-pb="x050_fArr">—</span> 和 <span data-pb="x050_rArr">—</span>，<span data-pb="x050_fN">—</span> 个和 <span data-pb="x050_rN">—</span> 个。下面的「换乘余量」开关可以切换。</span></p>
     <details class="assume" id="tt-assume">
       <summary>计算时的假设</summary>
@@ -411,7 +418,7 @@
     </details>
   </div>
   <div class="wrap">
-    <noscript><p class="nojs-note">这里的出发时刻、逐班乘车表和换乘检查需要启用 JavaScript。夜里候车按本页默认的设定：除了 JR 公布的 6 个夜间运行线区上的车站，也允许在 拝島 候车；切换成只按公布的 6 个线区计算的开关同样需要 JavaScript。</p></noscript>
+    <noscript><p class="nojs-note">这里的出发时刻、逐班乘车表和换乘检查需要启用 JavaScript。夜里候车按本页默认的设定：除了 JR 公布的 6 个夜间运行线区上有夜间列车停靠的车站，也允许在 拝島 候车；切换成只按公布的 6 个线区计算的开关同样需要 JavaScript。</p></noscript>
     <div id="plans-root" class="pending" data-pending></div>
   </div>
 
@@ -455,7 +462,7 @@
       <ul>
         <li>列车晚点会打乱衔接。表里标着「之后无法完成」的换乘需要特别留意，「到达推迟」的换乘错过了还能补救。</li>
         <li>内房線 姉ケ崎–長浦 在 2026 年 9 月的台风中受损，11 月 8 日恢复运行；按 JR 东日本 2026-12-09 的运行信息，千叶县内这几条线都在正常运行。最长路线和表里的大多数路线都要经过这一段，出发前务必再确认。</li>
-        <li>12 月 8 日以后，JR 仍可能调整夜间加开的列车。</li>
+        <li>夜间加开的列车取自 JR 2026 年 12 月 8 日公布的资料，JR 12 月时刻表的列车页面读取于 12 月 17 日；此后 JR 仍可能调整。</li>
         <li>这里的时刻数据只供个人参考，一切以车站的公告为准。</li>
       </ul>
     </div>
@@ -703,15 +710,17 @@
           <tr><td>时刻表：元旦上午的接续</td><td>历年实乘者的固定接续：成田線 423M 到 松岸 6:39 → 成東 8:04 → 上総一ノ宮 9:23 → 安房鴨川 10:59 → 君津 12:50 → 蘇我 13:35 → 東京 14:16</td><td>实乘记录（2025–26 年到达 馬橋 16:25）</td><td class="tt-ours" id="verify-tt-ours">本页推荐的 12/31 07:14 方案：423M（千葉→松岸） 松岸 06:39 → 成東 08:04 → 上総一ノ宮 09:23 → 安房鴨川 10:59 → 君津 12:50 → 蘇我 13:35 → 東京 14:16，到达 馬橋 16:35</td><td id="verify-tt-ok"><span class="ok">✓</span> 由时刻表独立算出，7 个时刻全部相同。到达 馬橋 的时刻：本页的 2026–27 方案 16:35，2025–26 年的实乘记录 16:25</td></tr>
           <tr class="tb-need"><td>加上折返特例的最长实际乘车</td><td>「折り返し有」<span class="nb"><span data-tb="cmKm">—</span> km</span>：北小金–馬橋 加 日暮里⇄東京、神田⇄東京，<span data-tb="cmYear">—</span> 实乘（<span data-tb="cmRideDir">—</span>，<span data-tb="cmRideLtdFrom">—</span> <span data-tb="cmRideLtdDep">—</span> <span data-tb="cmRideTrain">—</span> → <span data-tb="cmRideLtdTo">—</span>）；<span data-tb="cmPlanDir">—</span> 方向的计划用 東京 <span data-tb="cmLtdDep">—</span> <span data-tb="cmTrain">—</span> → 新宿 <span data-tb="cmLtdArr">—</span></td><td>大回りWiki「最長大回り経路」、78P 实乘记录、atwiki 计划</td><td class="n tt-ours">同一走法 <span data-tb="cmKm">—</span> km 排得出；本页最长 <span data-tb="ltdKm">—</span> km</td><td><span class="ok">✓</span> 计划最后的 <span data-tb="cmLegs">—</span> 班车里 <span data-tb="cmSame">—</span> 班分钟不差，按「<span data-tb="zh_std">—</span>」换乘表到达 馬橋 <span data-tb="cmOurArr">—</span>（计划 <span data-tb="cmPubArr">—</span>，差在换乘时间）；换成更快的「<span data-tb="zh_x075">—</span>」表，本页重排的到达是 <span data-tb="cmArr_x075">—</span>，正是计划的时刻。本页的 <span data-tb="ltdKm">—</span> km 多 <span data-tb="ltdMinusCm">—</span> km：换成第 2 名路线，多一段 代々木⇄新宿，同样要坐一程特急，在本页模型下已证明是最长，但同样依赖「折返段可以和路线重叠」这一读法。只坐普通列车最多 <span data-tb="endsKm">—</span> km。见<a href="#turnback">第 9 站</a></td></tr>
           <tr><td>时刻数据</td><td class="nowrap">JR 东日本官方 12 月时刻表</td><td>官方时刻表与开放数据，12/31 傍晚到 1/1 上午逐站核对</td><td class="n"><span data-pv="ccCompared">46,387</span> 个时刻</td><td><span data-pv="ccEqual">46,347</span> 个相同；<span data-pv="ccDiff">40</span> 个差异全部在 JR 与东京地铁交界的 綾瀬 站（列车始发站和终点站的 <span data-pv="ccEdge">616</span> 个时刻没有比较）</td></tr>
+          <tr id="verify-ltdrun"><td>特急的开行日</td><td>JR 东日本官方 12 月时刻表的列车页面</td><td>时刻数据里的 <span data-pv="ltdNumbers">278</span> 个特急车次（<span data-pv="ltdTrains">294</span> 趟列车）在 12/31 和 1/1 是否开行，逐趟查对</td><td class="n"><span data-pv="ltdTrainDays">588</span> 趟次</td><td><span class="ok">✓</span> <span data-pv="ltdRun">574</span> 趟次开行，<span data-pv="ltdNotRun">14</span> 趟次不开行；本页采用的开行日全部一致（不开行的 <span data-pv="ltdNotRun">14</span> 趟次已按 JR 的日期注记停运）</td></tr>
+          <tr id="verify-nightrec"><td>夜间和当日的列车</td><td>JR 东日本官方 12 月时刻表的列车页面</td><td>本页另外整理的 <span data-pv="nrRecords">714</span> 条列车记录（夜间加开和当日加开的列车、当晚和当日改时刻的列车、按 JR 时刻表更正过的列车，以及为了在 大崎 原车续乘而一并整理的 山手線 列车），逐站对照 JR 当天那一栏</td><td class="n"><span data-pv="nrRecords">714</span> 条</td><td><span class="ok">✓</span> <span data-pv="nrEqual">710</span> 条的发车时刻、到站时刻和停站全部相同；另外 <span data-pv="nrLine">4</span> 条是 青梅線 的夜间列车，在 拝島、青梅 的到站时刻取自 JR 的线路时刻表，列车页面在这两站只印发车时刻</td></tr>
           <tr><td>「6の字」变体，不含折返</td><td class="nowrap">本千葉→蘇我 1051.9 km</td><td>大回りWiki</td><td class="n"><span data-pv="tadKm">1052.4</span> km</td><td class="muted">两个数字都不含折返特例。我们长 <span data-pv="tadMinusWiki">0.5</span> km，原因见下文「灰色地带」；本页主结果不采用这种走法</td></tr>
           <tr><td>「6の字」加折返特例</td><td class="nowrap">本千葉→蘇我 1060.6 km</td><td>大回りWiki</td><td class="n tt-ours">只坐普通列车 <span data-pv="tbOrd">1058.0</span> km；加一程特急 <span data-pv="tbLtd">1060.6</span> km</td><td id="verify-tadtb"><span class="ok">✓</span> 加特急的 1060.6 km 和公开的数字相同，但在 2026–27 年的时刻表里排不出来；只坐普通列车的 1058.0 km 排得出。见<a href="#grey">灰色地带</a></td></tr>
-          <tr><td>另一个独立项目的交叉验证</td><td>另一位爱好者的开源项目：用约束求解器搜索路线，时刻主要取自 JR 东日本官方 12 月时刻表的网页，另用了和本页相同的开放数据和换乘查询网站</td><td>开源代码仓库，2026-12-10 核对</td><td class="n tt-ours"><span data-bind="champKm">1035.4</span>、<span data-bind="runnerKm">1035.1</span>、<span data-tb="endsKm">1048.1</span>、<span data-tb="ltdKm">1050.7</span> km；「6の字」<span data-pv="tadKm">1052.4</span> km，加折返 <span data-pv="tbOrd">1058.0</span> km</td><td><span class="ok">✓</span> 六个数字都相同，路线逐站相同（<span data-tb="ltdKm">1050.7</span> km 对方要假设一班不存在的列车才算得出，用真实列车是 1049.6 km，见下文）。对方的 10 个结果文件用本页的里程表重算，精确到 0.1 km 全部一致。把对方的换乘表和过夜规则放进本页的时刻表引擎，对方的 13 组出发、到达时刻一组不差地重现出来</td></tr>
+          <tr><td>另一个独立项目的交叉验证</td><td>另一位爱好者的开源项目：用约束求解器搜索路线，时刻主要取自 JR 东日本官方 12 月时刻表的网页，另用了和本页相同的开放数据和换乘查询网站</td><td>开源代码仓库：逐项对照的是 2026-12-10 的版本；2026-12-11 的更新版另行核对了数字和规则</td><td class="n tt-ours"><span data-bind="champKm">1035.4</span>、<span data-bind="runnerKm">1035.1</span>、<span data-tb="endsKm">1048.1</span>、<span data-tb="ltdKm">1050.7</span> km；「6の字」<span data-pv="tadKm">1052.4</span> km，加折返 <span data-pv="tbOrd">1058.0</span> km</td><td><span class="ok">✓</span> 六个数字都相同，路线逐站相同。对方 2026-12-11 版的 10 个结果文件用本页的里程表重算，精确到 0.1 km 全部一致；其中「折返段完全不碰路线」的口径是 1041.0 km，路线与本页逐站相同。<span data-tb="ltdKm">1050.7</span> km：对方 12-11 版用一程真实的特急（例如 12/31 的「かいじ51号」，東京 19:15 → 新宿 19:29，中途不停，全车指定席）同时满足 神田、代々木 两处折返的条件，与本页相同；1049.6 km 在那里是另一条有实乘记录的路线。对方 12-10 版只为 神田 一端建模了一程从 新宿 上车的特急，用真实列车是 1049.6 km。把对方 12-10 版的换乘表和过夜规则放进本页的时刻表引擎，对方当时的 13 组出发、到达时刻一组不差地重现出来（只比较首尾两个时刻；这项重现用的是 2026-12-17 之前的夜间数据，没有用现在的夜间数据重做）；12-11 版改了过夜规则，13 组里有一组的到达时刻变了（对方换乘 3 分钟的一档，馬橋 05:08 出发，到达从 13:18 变为 15:11），<span id="verify-13new">新版的这一组尚未用本页引擎重新对照</span>。</td></tr>
         </tbody>
       </table>
     </div>
   </div>
   <div class="wrap prose">
-    <p>和那个独立项目只是口径不同的地方有这几处：夜里候车的规则（本页<span class="night-def">默认</span>在 01:15–04:15 之间只允许待在 JR 公布的 6 个夜间运行线区上的车站里<span class="night-def">、拝島 </span>或车上；对方只检查跨过 03:00 的那一次候车，要求它在公布的 6 个线区的车站上。<span class="night-def"><span id="verify-night">按本页的默认设定，清晨在 拝島 等首班车（03:00 以后才到）这一处，两边都允许；整夜在 拝島 候车、跨过 03:00 的走法（「6の字」加折返的 16 个出发时刻），对方不允许，本页默认允许<span class="night-sw-only">。开关「拝島 夜间候车」切到「不可以」，就是只按 JR 公布的 6 个线区计算，这时清晨在 拝島 等首班车，对方允许，本页不允许</span></span></span><span class="night-legacy" hidden>两边的结果只在一处不同：清晨在 拝島 等首班车，对方允许，本页不允许</span>）；折返段能不能经过路线自己的起点或终点（本页不允许，对方允许，<span data-bind="fare">160</span> 円下最长值相同）；一班特急能不能同时用于 神田 和 代々木 两处折返（本页允许，对方不允许，用真实列车时对方是 1049.6 km）；「6の字」是否当作头条（本页只作对照，对方列为第二个头条）。</p>
+    <p>和那个独立项目只是口径不同的地方有这几处（按对方 2026-12-11 的版本）：夜里候车的规则（两边都规定 01:15–04:15 之间只能在 JR 公布的 6 个夜间运行线区上有夜间列车停靠的<span class="js-only"> <span data-bind="nNightSt">—</span> 个</span>车站里或车上候车；<span class="night-def">本页默认另外允许 拝島，对方不允许。<span id="verify-night">具体地说，在 拝島 候车、和 01:15–04:15 有重叠的走法，本页默认允许，对方现版不允许：清晨在 拝島 等首班车，以及整夜在 拝島 候车、跨过 03:00 的走法（「6の字」加折返的一部分出发时刻）<span class="night-sw-only">。开关「拝島 夜间候车」切到「不可以」，两边的夜间候车规则就相同了</span>。</span>对方 2026-12-10 的版本只检查跨过 03:00 的那一次候车，现版把它留作选项</span><span class="night-legacy" hidden>两边的夜间候车规则相同；对方 2026-12-10 的版本只检查跨过 03:00 的候车，那时清晨在 拝島 等首班车对方允许、本页不允许</span>）；到达期限（本页不设到达期限，1/1 的末班车过了 24:00 才到也算坐完；对方要求在 1/1 24:00 之前到达）；折返段能不能经过路线自己的起点或终点（本页不允许，对方允许，<span data-bind="fare">160</span> 円下最长值相同）；一班特急同时用于 神田 和 代々木 两处折返（两边现在都按这种读法算出 <span data-tb="ltdKm">1050.7</span> km，都要另买特急券；对方 12-10 版只为 神田 一端建模了特急，用真实列车时是 1049.6 km）；「6の字」是否当作头条（本页只作对照，对方列为第二个头条）。</p>
     <p>公开资料里没有一份给出完整证明。这里的结论来自对全部站对的穷尽计算，并由几套独立实现互相核对。时刻表部分，元旦上午那一串接续是历年实乘者反复用过的；我们的搜索并不知道这些记录，从时刻表里独立找出了同样的车次。</p>
     <p>数据本身也做了交叉检查：区间总长 <span data-bind="totalKm">2506.2</span> km、<span data-bind="nStations">751</span> 个车站，与调研时从 Wikipedia 和国土数値情報独立统计的结果一致；区间范围与 2026-12-08 当天 JR 东日本规则原文（第 156 条第 2 号イ）逐项对应。</p>
   </div>
@@ -740,9 +749,10 @@
       <li>票价表是 2026-03-14 起的公布值。</li>
       <li id="model-li">模型假设：路线是简单路径（不重复经过车站）；不计特定区間运价。北千住–綾瀬 这一对站，JR 不发售车票（旅客営業規則 第16条の5），所以不算进站对。南越谷–越谷レイクタウン 和 越谷レイクタウン–吉川 两段按 2.8 km 和 1.9 km 计算，来源数据库里是 2.7 km 和 2.0 km。南柏 → 越谷レイクタウン 的车票是 260 円：经过的 吉川–越谷レイクタウン 按 1.9 km 算正好是这个票价，按 2.0 km 算会是 350 円；南越谷–吉川 合计 4.7 km 不变，所以另一段 南越谷–越谷レイクタウン 是 2.8 km。久留里線 久留里–上総亀山 从 2026-09-22 起因台风停运，JR 用巴士和出租车代行到 2027-03-31；规则仍把这一段列在区间内，所以路线和里程的计算保留它，但时刻表里这一段没有列车，以这里的车站为起点或终点的路线不做时刻判定。同一次台风影响过的 内房線、外房線、総武本線、成田線，在 JR 东日本 2026-12-09 的运行信息里都是正常运行，出发前请再确认。如果只算时刻表里有列车停靠的车站和有列车经过的区间，是 666 个车站、715 段区间（不坐特急时是 683 段），而不是 751 个车站、782 段；少掉的主要是开放时刻表数据没有收录的线路（大糸線、篠ノ井線 等）、只有列车通过而没有列车停靠的车站，以及停运的这一段。</li>
       <li>时刻表搜索：对每一个可乘的首班车，按发车时间顺序把全部列车扫一遍（一种叫「连接扫描」的方法），沿着固定的车站顺序求最早到达，并满足各站的最少换乘时间。每个换乘再单独检查一遍：错过这一班时，后面还能不能坐完、到达推迟多少。</li>
-      <li id="settings-li">下面三条是本页计算的设定，不是 JR 的规定：过夜时，1/1 <span data-pv="wWin">01:15–04:15</span> 只能待在 JR 公布的 6 个夜间运行线区上的车站里或者一直在车上<span class="night-def">，本页默认另外允许在 拝島 候车<span class="night-sw-only">（第 8、9 站的开关「拝島 夜间候车」可以切到「不可以」）</span></span>；首班车在 12/31 <span data-pv="firstWin">04:00–16:00</span> 之间从起点出发；到达没有截止时间，1/1 24:00 以后坐 1/1 的末班车到达也算坐完，页面标成 1/2。JR 的规则里没有这样的时限：第 155 条规定，进站以后车票过了有效期，只要不中途出站、继续旅行，就可以用到票面上的终点。</li>
-      <li id="dated-li">JR 的日期注记：JR 东日本 2026 年 12 月时刻表的网页上，有些列车注明 12 月 31 日或 1 月 1 日改时刻、停运或加开。本页把这些注记用在这两天的全天：改时刻 <span data-pv="datedChanged">23</span> 趟，停运 <span data-pv="datedNotRunning">35</span> 趟，加开 <span data-pv="datedExtra">67</span> 趟（其中普通列车 <span data-pv="datedExtraOrd">3</span> 趟，其余是特急）；同一车次两天都有注记的按两趟算。另外 大崎 站有 <span data-pv="datedLinks">12</span> 处（日期注记）和 <span data-pv="datedPageLinks">23</span> 处（JR 的列车页面）前一趟 山手線 列车接着开成下一趟，也照此计算。<span id="dated-open">1 月 1 日 05:32–05:51 之间还有 3 处（403G→503G、400G→500G、402G→502G）没有接上，本页在 大崎 按换车计算，要留出换乘时间，所以结果只可能偏晚（或判为坐不完），不会偏早。</span>乘车表里，上车站或下车站的时刻因此和平时不同的车次标着「当日改时刻」，只在这一天开行的车次标着「当日加开」。</li>
-      <li>另写了一个独立的回放校验器，按方案里的车次逐班核对：列车确实在这两站停车、时刻一致、换乘时间够、经过的车站与路线完全对上、夜里待的车站确实通宵开放<span class="night-def">（两种设定分别核对：默认设定的方案按允许 拝島 的规则，另一种只认 JR 公布的 6 个线区）</span>。时刻表一节里可以选择的全部 <span data-pb="frN">76</span> 个方案（正向 <span data-pb="fN">29</span> 个、反向 <span data-pb="rN">47</span> 个）都通过了它。</li>
+      <li id="settings-li">下面三条是本页计算的设定，不是 JR 的规定：过夜时，1/1 <span data-pv="wWin">01:15–04:15</span> 只能待在 JR 公布的 6 个夜间运行线区上有夜间列车停靠的<span class="js-only"> <span data-bind="nNightSt">—</span> 个</span>车站<span class="js-only" data-bind="nightPassTxt">（区间内的 東千葉 夜间列车不停）</span>里，或者一直在车上<span class="night-def">，本页默认另外允许在 拝島 候车<span class="night-sw-only">（第 8、9 站的开关「拝島 夜间候车」可以切到「不可以」）</span></span>；首班车在 12/31 <span data-pv="firstWin">04:00–16:00</span> 之间从起点出发；到达没有截止时间，1/1 24:00 以后坐 1/1 的末班车到达也算坐完，页面标成 1/2。JR 的规则里没有这样的时限：第 155 条规定，进站以后车票过了有效期，只要不中途出站、继续旅行，就可以用到票面上的终点。</li>
+      <li id="dated-li">JR 的日期注记：JR 东日本 2026 年 12 月时刻表的网页上，有些列车注明 12 月 31 日或 1 月 1 日改时刻、停运或加开。本页把这些注记用在这两天的全天：改时刻 <span data-pv="datedChanged">23</span> 趟，停运 <span data-pv="datedNotRunning">35</span> 趟，加开 <span data-pv="datedExtra">67</span> 趟（其中普通列车 <span data-pv="datedExtraOrd">3</span> 趟，其余是特急）；同一车次两天都有注记的按两趟算。另外 大崎 站有 <span data-pv="datedLinks">12</span> 处（日期注记）和 <span data-pv="datedPageLinks">23</span> 处（JR 的列车页面）前一趟 山手線 列车接着开成下一趟，也照此计算。<span id="dated-open">另有 7 处是白天的时刻数据和夜间数据交界处的直通（12/31 夜里 4 处，1/1 清晨 3 处：403G→503G、400G→500G、402G→502G），都在 大崎，按 JR 当天的列车页面接上，原车续乘、不算换车。交界处另外 98 对前后两趟车，JR 当天的页面显示是两趟独立的列车，仍按换车计算。</span>乘车表里，上车站或下车站的时刻因此和平时不同的车次标着「当日改时刻」，只在这一天开行的车次标着「当日加开」。<span id="dated-corr">还有 <span data-pv="corrTrains">14</span> 个车次，开放数据里的时刻或停站和 JR 12 月时刻表网页（土曜・休日）不一致，本页这两天都按 JR 的网页更正（<span data-pv="corrTables">5</span> 个取自线路时刻表，<span data-pv="corrPages">9</span> 个取自列车页面）；差别多数是几分钟<span id="dated-corr-stop">；其中 <span data-pv="corrStop">6</span> 个特急车次，开放数据里有一个 JR 页面上没有的停站</span>。这些更正在乘车表里不另加标记。</span></li>
+      <li id="arr-li">到站时刻：开放数据和 JR 时刻表的网页，在大多数中间站只公布发车时刻。这样的车站，本页把发车时刻当作到站时刻；列车实际一般会早到一两分钟（例如 12/31 的 519S 在 柏 06:37 发车，换乘查询网站显示 06:35 到）。所以乘车表里的「到达」在这些车站其实是发车时刻，换乘余量按它计算，只会偏保守：本页判为接得上的换乘，实际不会更紧。换乘查询网站的到站时刻是第三方数据，本页没有采用；采用的话，一部分方案的到达时刻可能会提前。<span id="arr-legs">已发布方案中去重后的全部 <span data-pv="arrLegs">2,694</span> 程列车都对照了 JR 当天的列车页面：上车站的发车时刻全部相同；JR 在下车站印有到站时刻的，到站时刻也全部相同。其余下车站 JR 只印发车时刻，本页的「到达」或者就是这个发车时刻，或者取自开放数据或 JR 线路时刻表的到站时刻，比 JR 的发车时刻早。</span><span id="arr-rows">本页另外整理的列车里（夜间加开和当日加开的列车，以及按 JR 时刻表更正过时刻的列车），JR 印有到站时刻而原来按发车时刻记的 <span data-pv="arrRows">393</span> 处，已改用 JR 的到站时刻。</span></li>
+      <li>另写了一个独立的回放校验器，按方案里的车次逐班核对：列车确实在这两站停车、时刻一致、换乘时间够、经过的车站与路线完全对上、夜里待的车站确实是本页假定可以候车的车站，即 JR 公布的 6 个夜间运行线区上有夜间列车停靠的车站<span class="night-def">（两种设定分别核对：默认设定的方案按允许 拝島 的规则，另一种只认 JR 公布的 6 个线区上有夜间列车停靠的车站）</span>。时刻表一节里可以选择的全部 <span data-pb="frN">76</span> 个方案（正向 <span data-pb="fN">29</span> 个、反向 <span data-pb="rN">47</span> 个）都通过了它。</li>
       <li class="tb-need">折返特例的规则表：第160条の2、第160条の4第2項在东京近郊区间里的各号，逐号写成 <span data-tb="ver57">—</span> 种用法，附条文原文；其中 <span data-tb="nInstGrey">—</span> 种是条文之外的「尾久問題」，单独标成灰色；「鶴見問題」明确不收；重叠、次数、折返站等条文没写的事项，单独列成建模假设。</li>
       <li class="tb-need">时刻表搜索的折返扩展：同一套最早到达搜索里允许越过分岔站进入折返区间、在区间里换车、再越过分岔站回来；第160条の4 要求进出的两班车至少一班不停分岔站。<span data-tb="verEngAsOf">—</span> 那一次与一个独立写的参考程序（把每一种折返走法逐条列出来再查时刻表）比对了 <span data-tb="verPlans">—</span> 个方案，这项比对之后没有重跑；<span data-tb="verMutAsOf">—</span> 那一次，故意埋入的错误发现了 <span data-tb="verMut">—</span> 个。加这个扩展的时候（2026-12-08），关掉折返时的输出和加扩展之前逐字节相同；之后这部分结果的每一处改动都记在项目的修订记录里。</li>
       <li class="tb-need">折返扫描：全部候选路线 × 两个方向 × 七种设定（三种读法，加上是否用「尾久」、是否允许特急的组合），现在共 <span data-tb="verRows">—</span> 行可行性结果。<span data-tb="verAsOf">—</span> 那一次核对，参考程序独立重算了 <span data-tb="verRef">—</span> 行；最低票价的最长实际乘车，用穷举的 <span data-tb="verPaths">—</span> 条简单路径给出上限，比结果更长的候选全部放进时刻表，逐一排除。</li>
@@ -763,6 +773,7 @@ g++ -O2 -std=c++17 -pthread -o build/solver src/solver.cpp
 .venv/bin/python -I src/build_dated_input.py
 .venv/bin/python -I src/build_allnight_official.py
 .venv/bin/python -I src/variant_tadpole.py
+.venv/bin/python -I src/oneday.py
 .venv/bin/python -I src/build_site_data.py
 .venv/bin/python -I src/run_chain.py
 .venv/bin/python -I src/strict_tree.py make

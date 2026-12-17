@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))         # tests/night_policy.py 
 import night_policy as NP  # noqa: E402
 PQ = os.path.join(ROOT, 'data/parquet')
 VIA = {('赤羽', '池袋'): ['赤羽', '田端', '池袋'], ('浦和', '池袋'): ['浦和', '赤羽', '田端', '池袋'],
+       ('浦和', '新宿'): ['浦和', '赤羽', '田端', '池袋', '新宿'],
        ('上野', '赤羽'): ['上野', '尾久', '赤羽'], ('渋谷', '東京'): ['渋谷', '品川', '東京'],
        ('東京', '海浜幕張'): ['東京', '二俣新町', '海浜幕張'], ('東京', '蘇我'): ['東京', '二俣新町', '蘇我']}
 # (railway short name, x, y) -> waypoints (both directions; looked up before VIA when the hop's railway is known)

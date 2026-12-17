@@ -1227,7 +1227,7 @@ def main():
             'grey': {'pp': mfp[GREY]['feasible'], 'flip': flip_n[GREY]},
         },
     }
-    out['meta']['night'] = SN.meta_night(reading, [sid[x] for x in SN.policy_listed()])
+    out['meta']['night'] = SN.meta_night(reading, [sid[x] for x in SN.policy_listed()], [sid[x] for x in extra])
     if root_strict:
         out['meta']['night']['alt'] = STRICT_ALT
     PINS.finish()

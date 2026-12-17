@@ -49,6 +49,31 @@ page (it ends there, or goes on under another number).  The second record is fou
 record ends, so 9201G -> 9301G (大崎 27:58 / 27:59, both '◆ 12月31日運転') links although 9301G's first departure
 (03:59 on 1/1) is past the 03:30 service-day line of the open data.  counts gain
 through_links_added_from_jr_train_pages; block 'train_page_links' lists added / already linked / one-side pairs.
+Pairs between a night record and a REGULAR record (e.g. 1/1 403G -> 503G at 大崎) are linked earlier, by
+src/build_dated_notes.py step (g) (src/boundary_links.py: the regular side and its chain are copied into the night
+file); this step then lists them as already linked.  What stays in the one-side list (2026-12-17) are pairs whose
+other number is not in our data (踊り子 8077M / 8078M, きぬがわ 5111M / 5112M), portions named by a split-train
+page (成田エクスプレス 2030M / 2230M), and matches at a stop other than the real change station (e.g. 9342M ->
+9403M at 成田, 9042M -> 9044M at 錦糸町, 2213M -> 2013M at 渋谷: linked where they change, at 新宿 / 千葉 / 東京);
+none of them is a missing link (checked on 2026-12-17).
+
+JR's arrivals (since 2026-12-17, very last step, unless --no-jr-arrivals; src/jr_arrivals.py): every night record is
+matched to the column of its number on the cached JR train page of its own day (run calendar 'ok', every printed 発
+equal to the record's departure at its stops, the record's last stop excepted); where that column prints an earlier
+着 at a stop k >= 1 (previous departure <= 着 < our arrival), the arrival takes it.  Departures, open-data records and
+the Dated.T copies of open-data records are not changed; a row that would move an arrival at a station outside
+allnight_stations inside the overnight span 24:30-29:00 (every window the project computes, and the 拝島 thresholds
+inside them) stops the build.  Block 'jr_arrivals' lists the applied rows (record, stop, old / new arrival, page URL,
+column, cached file), the rows only reported, and the records without a matching page; counts gain jr_arrivals_*.
+
+Missing stops (since 2026-12-17, fourth round; just before the arrivals, unless --no-missing-stops or
+--no-jr-arrivals; src/jr_arrivals.missing_stops): a stop that the record's own right-day page column prints inside
+the record and the record lacks is inserted with JR's 着 / 発; a record whose railway does not serve it takes the one
+railway that serves all its stops; the build stops if such a stop cannot be placed (on the 2026-12-17 cache: 浦和
+26:25 of 特急犬吠初日の出3号 9342M, which moves to JR-East.ShonanShinjuku).  Block 'missing_stops'.
+
+Page cache: the page steps read data/raw/jreast_day/urls.tsv (append-only); 'page_cache' records how many of its lines
+were read and their sha256.  --cache-lines N repeats a build on the cache as it was (first N lines only).
 
 Output schema (superset of data/allnight_trains.json):
   note, source, calendar, counts, crosscheck (regular-train check, see below)
@@ -740,7 +765,19 @@ def main():
     ap.add_argument('--no-train-page-links', action='store_true',
                     help="do not link night records that JR's cached train pages show as one train (the file as "
                          "built before 2026-12-11)")
+    ap.add_argument('--no-jr-arrivals', action='store_true',
+                    help="keep the arrivals as built; do not take JR's 着 from the cached train page of each record's "
+                         "day (src/jr_arrivals.py; the file as built before 2026-12-17)")
+    ap.add_argument('--no-missing-stops', action='store_true',
+                    help="do not add the stops a night record's own JR train page prints inside the record "
+                         "(src/jr_arrivals.missing_stops; the file as built before 2026-12-17, fourth round); also "
+                         'off with --no-jr-arrivals')
+    ap.add_argument('--cache-lines', type=int, default=None,
+                    help='read only the first N lines of data/raw/jreast_day/urls.tsv (append-only), i.e. the page '
+                         'cache as it was when a build was made (its page_cache.urls_tsv_lines); default: all')
     args = ap.parse_args()
+    import jr_pages as J
+    J.CACHE_LINES = args.cache_lines
     # local inputs (not in the repository): stop with a message that says what each one is and where it comes from
     need = [(args.csv, "JR East's official New-Year night timetable as a CSV (see the docstring for its columns); "
                        'a local input, not in the repository')]
@@ -750,10 +787,10 @@ def main():
         need.append((args.dated_notes, "JR's date-specific notes; run src/build_dated_input.py first (it needs the "
                                        'cached pages of data/jreast_day_urls.txt under data/raw/jreast_day/), or '
                                        'pass --no-dated-notes'))
-    if not args.no_train_page_links:
+    if not (args.no_train_page_links and args.no_jr_arrivals):
         need.append((os.path.join(ROOT, 'data', 'raw', 'jreast_day', 'urls.tsv'),
                      "index of the cached JR train pages (URL<TAB>FILE per line, pages of data/jreast_day_urls.txt); "
-                     'a local input, or pass --no-train-page-links'))
+                     'a local input, or pass --no-train-page-links --no-jr-arrivals'))
     miss = [(f, why) for f, why in need if not os.path.exists(f)]
     if miss:
         raise SystemExit('build_allnight_official: missing input(s):\n' +
@@ -967,6 +1004,16 @@ def main():
         out = BD.apply(out, tt, sys.modules[__name__], P, args.dated_notes)
     if not args.no_train_page_links:
         train_page_links(out, sidf, P)
+    if not args.no_jr_arrivals:                      # last: every record and every link exists
+        import jr_arrivals as JA
+        import jr_pages as J
+        pages = J.train_pages()
+        if not args.no_missing_stops:
+            JA.missing_stops(out, pages, sidf, tt.st_rails, P)
+        JA.apply(out, pages, sidf, P)
+    if J._IDX is not None:                           # the part of the page cache this build read
+        out['page_cache'] = {**J.cache_state(), 'how': 'data/raw/jreast_day/urls.tsv, first urls_tsv_lines lines '
+                             '(sha256 of those lines); rebuild on the same cache with --cache-lines urls_tsv_lines'}
     with open(args.out, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     P(f'\n{out["counts"]}\n-> {args.out}')
